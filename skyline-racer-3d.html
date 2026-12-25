@@ -191,6 +191,61 @@
   .start-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b96c00; }
   .keys { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 13px; color: #dbe7f5; }
   .loading { font-size: 13px; color: #7df9ff; }
+/* ---------- Mobile / touch controls ---------- */
+.touch-pad { display: none; position: absolute; inset: auto 0 0 0;
+  padding: 0 12px 14px; justify-content: space-between; align-items: flex-end;
+  pointer-events: none; }
+.t-left, .t-right { display: flex; gap: 8px; pointer-events: auto; }
+.t-right { flex-wrap: wrap; justify-content: flex-end; max-width: 160px; }
+.t-btn {
+  width: 58px; height: 58px; border-radius: 17px; font-size: 24px; font-weight: 900;
+  padding: 0; color: #fff; background: rgba(10,16,30,.58);
+  border: 2px solid rgba(255,255,255,.35); backdrop-filter: blur(8px);
+  touch-action: none; box-shadow: 0 6px 16px rgba(0,0,0,.35);
+}
+.t-btn.on { background: rgba(0,229,255,.45); border-color: #7df9ff; transform: scale(.95); }
+.t-btn.gas { background: rgba(78,240,182,.35); }
+.t-btn.transform { width: 50px; height: 50px; font-size: 21px; }
+
+@media (pointer: coarse), (max-width: 760px) {
+  html, body { touch-action: manipulation; overscroll-behavior: none; }
+  #game canvas { touch-action: none; }
+  .touch-pad { display: flex; }
+  .bottom-right { display: none; }
+  .top-left { top: 8px; left: 8px; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .mode { font-size: 10px; padding: 4px 9px; }
+  .score { padding: 6px 9px; font-size: 11px; }
+  .top-right { top: 8px; right: 8px; gap: 5px; }
+  .top-right button { font-size: 10px; padding: 6px 8px; min-height: 34px; }
+  .bottom-left { top: 90px; bottom: auto; left: 8px; min-width: 0; width: 128px;
+    padding: 7px 10px; }
+  .speed { font-size: 28px; }
+  .unit { font-size: 9px; }
+  .alt { font-size: 9px; margin-top: 3px; }
+  #phys { display: none; }
+  .nitro-wrap { bottom: 18px; }
+  .nitro-btn { font-size: 13px; padding: 10px 18px; min-height: 44px; }
+  .nitro-meter { width: 108px; }
+  .toast { top: 18%; font-size: 20px; }
+  .garage { padding: 10px 12px; }
+  .garage-head h2 { font-size: 20px; }
+  .garage-head .panel { font-size: 12px; padding: 6px 10px; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1; font-size: 11px; padding: 7px 4px; }
+  .garage-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 7px; }
+  .vcard { padding: 7px; }
+  .vpic { height: 40px; font-size: 26px; }
+  .vname { font-size: 11px; }
+  .vclass { font-size: 9px; }
+  .garage-foot { flex-wrap: wrap; gap: 7px; }
+  .garage-foot .hint2 { display: none; }
+  .garage-foot .start-btn { flex: 1; min-height: 44px; font-size: 13px !important; }
+  .overlay h1 { font-size: clamp(28px, 9vw, 44px); }
+  .overlay p { font-size: 12px; }
+  .overlay .keys { font-size: 11px; gap: 6px; }
+  .start-btn { min-height: 48px; }
+}
+@media (hover: none) { button:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -225,6 +280,17 @@
   <div class="nitro-wrap">
     <button class="nitro-btn" id="nitroBtn">⚡ NITRO</button>
     <div class="nitro-meter"><i id="nitroMeter"></i></div>
+  </div>
+  <div class="touch-pad" id="touchPad">
+    <div class="t-left">
+      <button class="t-btn" data-key="KeyA" aria-label="Steer left">◀</button>
+      <button class="t-btn" data-key="KeyD" aria-label="Steer right">▶</button>
+    </div>
+    <div class="t-right">
+      <button class="t-btn gas" data-key="KeyW" aria-label="Accelerate">▲</button>
+      <button class="t-btn" data-key="KeyS" aria-label="Brake or descend">▼</button>
+      <button class="t-btn transform" id="touchTransform" aria-label="Transform car to jet">🔄</button>
+    </div>
   </div>
   <div class="toast" id="toast"></div>
 </div>
@@ -787,6 +853,21 @@ function setNitro(on) { keys.nitro = on; nitroBtn.classList.toggle('on', on); }
 nitroBtn.addEventListener('pointerdown', e => { e.preventDefault(); setNitro(true); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => nitroBtn.addEventListener(ev, () => setNitro(false)));
 window.addEventListener('pointerup', () => setNitro(false));
+// Touch steering / gas / brake / transform for phones & tablets
+document.querySelectorAll('.t-btn[data-key]').forEach(b => {
+  const code = b.dataset.key;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); keys[code] = true; b.classList.add('on'); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev =>
+    b.addEventListener(ev, () => { keys[code] = false; b.classList.remove('on'); }));
+});
+document.getElementById('touchTransform').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (G.started && !G.crashed) transform();
+});
+window.addEventListener('pointerup', () => {
+  document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('on'));
+  ['KeyW','KeyS','KeyA','KeyD'].forEach(k => { keys[k] = false; });
+});
 const GRAVITY = 9.81;
 applyVehicle(selectedVehicle);
 renderGarage();
