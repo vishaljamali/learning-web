@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚀 Rocket's Rainbow Adventure — My HTML5 Movie!</title>
+<style>
+  :root {
+    --pink: #ff4fa3;
+    --purple: #7b2ff7;
+    --cyan: #00e5ff;
+    --yellow: #ffd93d;
+    --mint: #4ef0b6;
+    --ink: #1b1140;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+    color: #fff;
+    background: radial-gradient(circle at 15% 10%, #3b1d7a 0%, transparent 45%),
+                radial-gradient(circle at 85% 30%, #0b4f7a 0%, transparent 40%),
+                linear-gradient(160deg, #140b36, #24114d 50%, #100a2b);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* CSS trick #1: twinkling animated star background */
+  .sky-stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+      radial-gradient(2px 2px at 90px 80px, #ffe66d, transparent),
+      radial-gradient(1.5px 1.5px at 160px 40px, #7df9ff, transparent),
+      radial-gradient(2px 2px at 240px 140px, #fff, transparent);
+    background-size: 280px 190px;
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .35; } to { opacity: .95; } }
+
+  .wrap { position: relative; z-index: 1; max-width: 1060px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* CSS trick #2: rainbow animated gradient text */
+  .title {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    text-align: center;
+    margin: 6px 0 4px;
+    background: linear-gradient(90deg, #ff4fa3, #ffd93d, #4ef0b6, #00e5ff, #b388ff, #ff4fa3);
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: rainbow 5s linear infinite;
+    text-shadow: 0 0 30px rgba(255, 79, 163, .25);
+  }
+  @keyframes rainbow { to { background-position: 250% center; } }
+  .subtitle { text-align: center; color: #c8b8ff; margin: 0 0 22px; font-size: 15px; }
+
+  /* CSS trick #3: glassmorphism card + glowing border */
+  .card {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2);
+    backdrop-filter: blur(12px);
+    padding: 18px;
+  }
+
+  .screen-shell {
+    position: relative;
+    padding: 8px;
+    border-radius: 24px;
+    background: linear-gradient(120deg, var(--pink), var(--yellow), var(--cyan), var(--purple));
+    background-size: 300% 300%;
+    animation: rainbow 8s ease infinite;
+    box-shadow: 0 0 45px rgba(123, 47, 247, .5), 0 25px 60px rgba(0,0,0,.45);
+  }
+  .screen-inner { position: relative; border-radius: 18px; overflow: hidden; background: #080420; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+
+  /* CSS trick #4: captions with pop-in animation */
+  .caption {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: rgba(12, 6, 36, .82);
+    border: 2px solid rgba(255,255,255,.35);
+    color: #fff; padding: 7px 16px; border-radius: 999px;
+    font-size: clamp(12px, 2vw, 17px); font-weight: 700; text-align: center;
+    max-width: 88%; pointer-events: none;
+    animation: pop .25s ease-out;
+    transition: opacity .2s;
+  }
+  .caption.hidden { opacity: 0; }
+  @keyframes pop { from { transform: translateX(-50%) scale(.8); } to { transform: translateX(-50%) scale(1); } }
+
+  .badge {
+    position: absolute; top: 14px; left: 14px;
+    background: rgba(12,6,36,.7); border: 1px solid rgba(255,255,255,.3);
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    letter-spacing: .5px; pointer-events: none;
+  }
+  .rec-dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: #ff4fa3; margin-right: 6px; animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* Controls */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+  button {
+    font: inherit; font-weight: 800; cursor: pointer; border: none;
+    color: var(--ink); border-radius: 14px; padding: 10px 16px;
+    background: linear-gradient(180deg, #fff, #dcd2ff);
+    box-shadow: 0 4px 0 #8d76c9, 0 8px 18px rgba(0,0,0,.25);
+    transition: transform .12s, box-shadow .12s;
+  }
+  button:hover { transform: translateY(-2px); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8d76c9; }
+  button.main {
+    background: linear-gradient(180deg, var(--yellow), #ffae00);
+    box-shadow: 0 4px 0 #b96c00, 0 8px 18px rgba(255,174,0,.35);
+    min-width: 118px;
+  }
+  button.ghost {
+    background: rgba(255,255,255,.12); color: #fff;
+    border: 1px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+  }
+  button.active { outline: 3px solid var(--cyan); }
+
+  .timeline { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 12px;
+    border-radius: 999px; background: linear-gradient(90deg, var(--pink), var(--yellow), var(--mint));
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 4px solid var(--purple);
+    box-shadow: 0 0 12px var(--cyan);
+  }
+  .time { font-variant-numeric: tabular-nums; font-size: 13px; color: #d8caff; min-width: 82px; text-align: right; }
+
+  .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 16px; }
+  .chapter {
+    text-align: left; padding: 12px 14px; border-radius: 16px;
+    background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14);
+    color: #fff; cursor: pointer; transition: .2s;
+    box-shadow: none;
+  }
+  .chapter:hover { transform: translateY(-3px); background: rgba(255,255,255,.14); }
+  .chapter.on { border-color: var(--yellow); background: rgba(255,217,61,.16); box-shadow: 0 0 18px rgba(255,217,61,.3); }
+  .chapter .num { font-size: 11px; opacity: .7; letter-spacing: 1px; }
+  .chapter .name { font-size: 15px; font-weight: 800; margin-top: 3px; }
+
+  h2 { margin: 34px 0 6px; font-size: 24px; }
+  .hint { color: #c8b8ff; margin: 0 0 14px; font-size: 14px; }
+  .director { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  label { display: block; font-size: 13px; font-weight: 800; color: #e6dcff; margin-bottom: 6px; }
+  input[type="text"] {
+    width: 100%; padding: 10px 12px; border-radius: 12px;
+    border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25);
+    color: #fff; font: inherit; font-size: 15px;
+  }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch {
+    width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6);
+    cursor: pointer; padding: 0; box-shadow: 0 4px 10px rgba(0,0,0,.3);
+  }
+  .swatch.on { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 16px #fff; }
+  .toggles { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .lesson { padding: 16px; }
+  .lesson h3 { margin: 0 0 6px; font-size: 16px; color: var(--yellow); }
+  .lesson p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: #dcd2ff; }
+  code {
+    display: block; padding: 10px; border-radius: 10px; font-size: 12px;
+    background: #0b0626; color: #7df9ff; white-space: pre-wrap;
+    border: 1px solid rgba(125,249,255,.25);
+  }
+  footer { text-align: center; margin-top: 36px; color: #a99bd8; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="sky-stars"></div>
+<div class="wrap">
+  <div class="badge"><span class="rec-dot"></span>MADE WITH HTML5 + JAVASCRIPT</div>
+  <h1 class="title">🚀 Rocket's Rainbow Adventure</h1>
+  <p class="subtitle">A mini movie you can play, scrub, remix, and learn from! ✨</p>
+
+  <div class="screen-shell">
+    <div class="screen-inner">
+      <canvas id="screen" width="960" height="540" aria-label="Animated rocket movie"></canvas>
+      <div class="caption hidden" id="caption"></div>
+    </div>
+  </div>
+
+  <div class="controls card">
+    <button class="main" id="playBtn">▶ PLAY</button>
+    <button class="ghost" id="restartBtn" title="Back to the start">↺ Restart</button>
+    <div class="timeline">
+      <input type="range" id="scrub" min="0" max="36" step="0.05" value="0" aria-label="Movie timeline">
+      <span class="time" id="time">0:00 / 0:36</span>
+    </div>
+    <button class="ghost active" id="soundBtn" title="Toggle sound">🔊 Sound</button>
+    <button class="ghost active" id="capBtn" title="Toggle captions">💬 Captions</button>
+    <button class="ghost" id="shotBtn" title="Save a picture of this frame">📸 Poster</button>
+  </div>
+
+  <div class="chapters" id="chapters"></div>
+
+  <h2>🎨 Be the Director!</h2>
+  <p class="hint">Change these and watch the movie update right away — that's JavaScript changing the canvas!</p>
+  <div class="director card">
+    <div>
+      <label for="heroName">Hero name (shown at the end)</label>
+      <input type="text" id="heroName" value="Captain You" maxlength="20">
+    </div>
+    <div>
+      <label>Rocket color</label>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div>
+      <label>Extra magic</label>
+      <div class="toggles">
+        <button class="ghost" id="sparkleBtn">✨ Sparkle trail</button>
+        <button class="ghost" id="partyBtn">🎉 Party confetti</button>
+      </div>
+    </div>
+  </div>
+
+  <h2>🧠 How the magic works</h2>
+  <div class="lessons">
+    <div class="lesson card">
+      <h3>1. The <code style="display:inline">canvas</code> is our movie screen</h3>
+      <p>JavaScript draws shapes on it 60 times every second. A movie is really just lots of pictures, fast!</p>
+      <code>const c = document.getElementById("screen");
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#7b2ff7";
+ctx.fillRect(0, 0, 960, 540);</code>
+    </div>
+    <div class="lesson card">
+      <h3>2. Time makes things move</h3>
+      <p>We keep a number <b>t</b> = seconds since the movie started. Every position is worked out from <b>t</b>, so you can scrub backwards and forwards!</p>
+      <code>let y = 420 - (t - 3) * (t - 3) * 14;
+drawRocket(480, y);</code>
+    </div>
+    <div class="lesson card">
+      <h3>3. CSS makes the page sparkle</h3>
+      <p>Animated rainbow gradients, glow shadows, twinkling stars and glass cards — all without a single image file.</p>
+      <code>background: linear-gradient(90deg,
+  #ff4fa3, #ffd93d, #4ef0b6);
+animation: rainbow 5s linear infinite;</code>
+    </div>
+  </div>
+
+  <footer>Built with HTML5 + JavaScript + CSS ✦ No downloads, no external files ✦ Click PLAY!</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("screen");
+  const ctx = canvas.getContext("2d");
+  const W = 960, H = 540, DURATION = 36;
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    t: 0, playing: false, sound: true, captions: true,
+    rocketColor: "#ff4fa3", heroName: "Captain You",
+    sparkles: true, party: true, lastFrame: 0, lastBeep: -1
+  };
+
+  const rand = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+
+  const CHAPTERS = [
+    { start: 0,  name: "1. Blast Off!",   icon: "🚀" },
+    { start: 9,  name: "2. Star Hop",     icon: "⭐" },
+    { start: 18, name: "3. Candy Planet", icon: "🍭" },
+    { start: 27, name: "4. The Big End",  icon: "🎆" }
+  ];
+  const CAPTIONS = [
+    [0, 3,   "Hi! I'm a little rocket. Today is a BIG day!"],
+    [3, 6,   "Three... two... one..."],
+    [6, 9,   "LIFTOFF! 🚀 Whoosh!"],
+    [9, 13,  "Zooming through the sparkly stars!"],
+    [13, 18, "Catch the stars — one, two, three, four!"],
+    [18, 22, "Hooray! We landed on the Candy Planet! 🍭"],
+    [22, 27, "My new alien friends are dancing!"],
+    [27, 31, "You did it! Time for fireworks! 🎆"],
+    [31, 36, "The End — made by YOU with HTML5!"]
+  ];
+
+  // ---------- Drawing helpers ----------
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  }
+  function star(x, y, r, color, rot = 0) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI / 5) - Math.PI / 2;
+      const rr = i % 2 ? r * 0.45 : r;
+      i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
+        : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+  }
+  function gradient(x0, y0, x1, y1, stops) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    stops.forEach(([p, c]) => g.addColorStop(p, c));
+    return g;
+  }
+  function drawRocket(x, y, angle, scale = 1, flame = 0) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+    // flame
+    if (flame > 0) {
+      const f = flame * (0.85 + 0.3 * Math.sin(state.t * 45));
+      const fg = gradient(0, 48, 0, 48 + 75 * f, [[0, "#fff6a0"], [0.4, "#ffae00"], [1, "rgba(255,79,163,0)"]]);
+      ctx.beginPath(); ctx.moveTo(-17, 46); ctx.quadraticCurveTo(0, 48 + 90 * f, 17, 46); ctx.closePath();
+      ctx.fillStyle = fg; ctx.fill();
+    }
+    // fins
+    ctx.fillStyle = "#00e5ff";
+    ctx.beginPath(); ctx.moveTo(-22, 22); ctx.lineTo(-44, 56); ctx.lineTo(-18, 48); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(22, 22); ctx.lineTo(44, 56); ctx.lineTo(18, 48); ctx.closePath(); ctx.fill();
+    // body
+    ctx.fillStyle = "#fffdf7";
+    ctx.beginPath(); ctx.moveTo(0, -62);
+    ctx.bezierCurveTo(30, -38, 28, 20, 20, 50);
+    ctx.lineTo(-20, 50); ctx.bezierCurveTo(-28, 20, -30, -38, 0, -62);
+    ctx.closePath(); ctx.fill();
+    // colored stripe
+    ctx.fillStyle = state.rocketColor;
+    ctx.beginPath(); ctx.moveTo(-24, 18); ctx.lineTo(24, 18); ctx.lineTo(20, 38); ctx.lineTo(-20, 38); ctx.closePath(); ctx.fill();
+    // nose cone
+    ctx.fillStyle = state.rocketColor;
+    ctx.beginPath(); ctx.moveTo(0, -62); ctx.bezierCurveTo(15, -48, 20, -34, 22, -24);
+    ctx.lineTo(-22, -24); ctx.bezierCurveTo(-20, -34, -15, -48, 0, -62); ctx.closePath(); ctx.fill();
+    // window
+    ctx.beginPath(); ctx.arc(0, -6, 13, 0, Math.PI * 2);
+    ctx.fillStyle = "#7df9ff"; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "#1b1140"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-4, -10, 4, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
+    // tiny waving astronaut hand
+    ctx.fillStyle = "#ffd93d";
+    ctx.beginPath(); ctx.arc(0, 0, 0, 0, 0); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(x, y, s, alpha = 1) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(x, y, 24 * s, 0, Math.PI * 2);
+    ctx.arc(x + 26 * s, y - 10 * s, 30 * s, 0, Math.PI * 2);
+    ctx.arc(x + 58 * s, y, 22 * s, 0, Math.PI * 2);
+    ctx.rect(x, y, 58 * s, 22 * s);
+    ctx.fill(); ctx.restore();
+  }
+  function starfield(t, speed, tint = "#ffffff") {
+    for (let i = 0; i < 110; i++) {
+      const sx = ((rand(i * 3) * W - t * speed * (0.4 + rand(i * 7))) % W + W) % W;
+      const sy = rand(i * 5 + 1) * H;
+      const r = 0.8 + rand(i * 11) * 2.2;
+      ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 2 + i));
+      ctx.fillStyle = i % 7 === 0 ? "#7df9ff" : (i % 11 === 0 ? "#ffd93d" : tint);
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function sparkleTrail(x, y, t) {
+    if (!state.sparkles) return;
+    for (let i = 0; i < 10; i++) {
+      const age = ((t * 2.4 + i * 0.17) % 1);
+      const px = x - age * 150 + (rand(i + Math.floor(t * 2.4) * 13) - .5) * 20;
+      const py = y + 30 + Math.sin(t * 3 + i) * 18 + age * 35;
+      ctx.globalAlpha = 1 - age;
+      star(px, py, 4 + rand(i * 2) * 7, ["#ffd93d", "#00e5ff", "#ff4fa3", "#4ef0b6"][i % 4], t + i);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function confetti(t, amount = 70) {
+    if (!state.party) return;
+    for (let i = 0; i < amount; i++) {
+      const x = (rand(i * 2 + 9) * W + Math.sin(t * 1.7 + i) * 40 + W) % W;
+      const y = (rand(i * 4 + 3) * H + t * (40 + rand(i) * 55)) % H;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3 + i);
+      ctx.fillStyle = ["#ff4fa3", "#ffd93d", "#4ef0b6", "#00e5ff", "#b388ff"][i % 5];
+      ctx.fillRect(-5, -3, 10, 6); ctx.restore();
+    }
+  }
+
+  // ---------- Scene 1: Blast Off (0 - 9s) ----------
+  function scene1(t) {
+    ctx.fillStyle = gradient(0, 0, 0, H, [[0, "#2b1055"], [0.45, "#7b2ff7"], [0.78, "#ff6e9c"], [1, "#ffd93d"]]);
+    ctx.fillRect(0, 0, W, H);
+    // glowing sun
+    const sun = ctx.createRadialGradient(770, 150, 10, 770, 150, 170);
+    sun.addColorStop(0, "#fff7b0"); sun.addColorStop(0.35, "rgba(255,217,61,.6)"); sun.addColorStop(1, "rgba(255,217,61,0)");
+    ctx.fillStyle = sun; ctx.fillRect(580, 0, 380, 340);
+    starfield(t, 6);
+    for (let i = 0; i < 5; i++) cloud(((rand(i * 9) * 1200 - t * 22) % 1200 + 1200) % 1200 - 100, 140 + i * 42, .7 + rand(i) * .7, .5);
+    // ground
+    ctx.fillStyle = "#4ef0b6";
+    ctx.beginPath(); ctx.moveTo(0, 470); ctx.quadraticCurveTo(W / 2, 420, W, 470); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = "#2cc995";
+    ctx.beginPath(); ctx.moveTo(0, 500); ctx.quadraticCurveTo(W / 2, 455, W, 500); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    // launch pad
+    ctx.fillStyle = "#d8caff"; roundRect(390, 452, 180, 18, 8); ctx.fill();
+    // rocket
+    const lift = Math.max(0, t - 3);
+    const y = 400 - lift * lift * 15 - lift * 18;
+    const x = 480 + Math.sin(t * 2) * Math.min(lift * 2, 10);
+    const angle = Math.sin(t * 3) * Math.min(lift * 0.015, 0.1);
+    if (t > 3) sparkleTrail(x, y, t);
+    drawRocket(x, y, angle, 1, t > 3 ? 1 : 0.15);
+    // countdown / liftoff text
+    ctx.textAlign = "center";
+    if (t < 6) {
+      const n = 3 - Math.floor(t);
+      ctx.font = "900 92px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = ["#00e5ff", "#ffd93d", "#ff4fa3"][3 - n];
+      ctx.strokeStyle = "#1b1140"; ctx.lineWidth = 8;
+      ctx.strokeText(n > 0 ? n : "GO!", 480, 210);
+      ctx.fillText(n > 0 ? n : "GO!", 480, 210);
+    } else {
+      const pulse = 1 + 0.05 * Math.sin(t * 12);
+      ctx.save(); ctx.translate(480, 150); ctx.scale(pulse, pulse);
+      ctx.font = "900 54px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#ffd93d"; ctx.strokeStyle = "#1b1140"; ctx.lineWidth = 7;
+      ctx.strokeText("LIFTOFF!", 0, 0); ctx.fillText("LIFTOFF!", 0, 0);
+      ctx.restore();
+    }
+    ctx.textAlign = "left";
+  }
+
+  // ---------- Scene 2: Star Hop (9 - 18s) ----------
+  function scene2(t) {
+    const u = t - 9;
+    ctx.fillStyle = gradient(0, 0, W, H, [[0, "#070326"], [0.5, "#171052"], [1, "#3b126b"]]);
+    ctx.fillRect(0, 0, W, H);
+    starfield(t, 110);
+    // background ringed planet
+    ctx.save(); ctx.translate(770, 140);
+    ctx.strokeStyle = "rgba(125,249,255,.5)"; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.ellipse(0, 0, 115, 30, -0.3, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = gradient(-60, -60, 60, 60, [[0, "#ff4fa3"], [1, "#7b2ff7"]]);
+    ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // shooting star
+    const sx = (W + 150 - ((u * 240) % (W + 300)));
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(sx, 90); ctx.lineTo(sx + 90, 60); ctx.stroke();
+    star(sx, 90, 10, "#fff6a0");
+    // rocket
+    const rx = 60 + u * 82;
+    const ry = 265 + Math.sin(u * 1.6) * 75;
+    const angle = Math.cos(u * 1.6) * 0.28;
+    sparkleTrail(rx, ry, t);
+    drawRocket(rx, ry, angle + Math.PI / 2 * 0.0, 0.85, 1);
+    // collectible stars
+    const spots = [[230,150],[360,380],[500,140],[640,360],[780,190],[880,390]];
+    let got = 0;
+    spots.forEach(([px, py], i) => {
+      const collected = rx > px - 15;
+      if (collected) got++;
+      else {
+        const bob = Math.sin(t * 4 + i) * 9;
+        ctx.globalAlpha = .25 + .25 * Math.sin(t * 6 + i);
+        star(px, py + bob, 30, "#ffd93d"); ctx.globalAlpha = 1;
+        star(px, py + bob, 21, "#fff6a0", t * 1.5);
+      }
+    });
+    // score HUD
+    ctx.font = "900 26px 'Trebuchet MS', sans-serif";
+    ctx.fillStyle = "#ffd93d"; ctx.textAlign = "left";
+    ctx.fillText("⭐ " + got + " / " + spots.length, 28, 48);
+    ctx.textAlign = "left";
+  }
+
+  // ---------- Scene 3: Candy Planet (18 - 27s) ----------
+  function scene3(t) {
+    const u = t - 18;
+    ctx.fillStyle = gradient(0, 0, 0, H, [[0, "#ff6ec7"], [0.55, "#b388ff"], [1, "#7b2ff7"]]);
+    ctx.fillRect(0, 0, W, H);
+    starfield(t, 12);
+    // rainbow
+    ["#ff4fa3","#ffae00","#ffd93d","#4ef0b6","#00e5ff","#b388ff"].forEach((c, i) => {
+      ctx.strokeStyle = c; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.arc(480, 470, 220 - i * 12, Math.PI, 0); ctx.stroke();
+    });
+    // candy ground
+    ctx.fillStyle = "#4ef0b6";
+    ctx.beginPath(); ctx.moveTo(0, 420); ctx.quadraticCurveTo(480, 380, W, 420); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = "#2cc995";
+    ctx.fillRect(0, 470, W, 70);
+    // lollipop trees
+    [[120,410,"#ff4fa3"],[820,405,"#00e5ff"],[700,420,"#ffd93d"]].forEach(([lx, ly, c], i) => {
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(lx, ly + 45); ctx.lineTo(lx, ly - 25); ctx.stroke();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lx, ly - 35, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(lx, ly - 35, 15, u * 2 + i, u * 2 + i + 4.5); ctx.stroke();
+    });
+    // landed rocket
+    drawRocket(240, 355 + Math.sin(t * 4) * 4, -0.25, 0.95, 0);
+    // two dancing aliens
+    [[510, 400, "#00e5ff", 0], [680, 400, "#ffd93d", 1.6]].forEach(([ax, ay, color, phase]) => {
+      const bounce = Math.abs(Math.sin(u * 5 + phase)) * 24;
+      const tilt = Math.sin(u * 5 + phase) * 0.16;
+      ctx.save(); ctx.translate(ax, ay - bounce); ctx.rotate(tilt);
+      // body
+      ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(0, 0, 38, 46, 0, 0, Math.PI * 2); ctx.fill();
+      // antennae
+      ctx.strokeStyle = "#1b1140"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-12, -40); ctx.lineTo(-18, -64); ctx.moveTo(12, -40); ctx.lineTo(18, -64); ctx.stroke();
+      ctx.fillStyle = "#ff4fa3";
+      ctx.beginPath(); ctx.arc(-18, -66, 7, 0, Math.PI * 2); ctx.arc(18, -66, 7, 0, Math.PI * 2); ctx.fill();
+      // big eyes
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(-14, -8, 12, 0, Math.PI * 2); ctx.arc(14, -8, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1b1140";
+      ctx.beginPath(); ctx.arc(-12 + Math.sin(t * 3) * 3, -8, 6, 0, Math.PI * 2);
+      ctx.arc(16 + Math.sin(t * 3) * 3, -8, 6, 0, Math.PI * 2); ctx.fill();
+      // smile
+      ctx.strokeStyle = "#1b1140"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 12, 12, 0.2, Math.PI - 0.2); ctx.stroke();
+      // arms up
+      ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-34, -5); ctx.lineTo(-56, -35); ctx.moveTo(34, -5); ctx.lineTo(56, -35); ctx.stroke();
+      ctx.restore();
+    });
+    confetti(t, 55);
+    // speech bubble
+    const msg = u < 4 ? "YAY! YOU MADE IT!" : (u < 7 ? "DANCE PARTY! 🕺" : "🍭 YUMMY PLANET!");
+    ctx.fillStyle = "rgba(255,255,255,.95)";
+    roundRect(375, 140, 330, 58, 22); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(500, 195); ctx.lineTo(480, 222); ctx.lineTo(530, 195); ctx.fill();
+    ctx.fillStyle = "#7b2ff7"; ctx.font = "900 23px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center"; ctx.fillText(msg, 540, 178); ctx.textAlign = "left";
+  }
+
+  // ---------- Scene 4: The Big End (27 - 36s) ----------
+  function fireworks(t) {
+    for (let b = 0; b < 7; b++) {
+      const start = 27 + b * 1.15;
+      const age = t - start;
+      if (age < 0 || age > 2.2) continue;
+      const bx = 130 + rand(b * 13) * 700;
+      const by = 90 + rand(b * 17) * 210;
+      const col = ["#ff4fa3","#ffd93d","#4ef0b6","#00e5ff","#b388ff"][b % 5];
+      const spread = age * 120;
+      for (let p = 0; p < 18; p++) {
+        const a = (p / 18) * Math.PI * 2;
+        const px = bx + Math.cos(a) * spread;
+        const py = by + Math.sin(a) * spread + age * age * 25;
+        ctx.globalAlpha = clamp(1 - age / 2.2, 0, 1);
+        star(px, py, 5 * (1 - age / 2.5), col, a);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function scene4(t) {
+    const u = t - 27;
+    ctx.fillStyle = gradient(0, 0, 0, H, [[0, "#080425"], [1, "#251058"]]);
+    ctx.fillRect(0, 0, W, H);
+    starfield(t, 18);
+    fireworks(t);
+    confetti(t, 80);
+    // big bouncing rainbow THE END
+    const bounce = Math.sin(u * 3) * 8;
+    ctx.textAlign = "center"; ctx.font = "900 86px 'Trebuchet MS', sans-serif";
+    const g = gradient(250, 190, 720, 250, [[0,"#ff4fa3"],[.25,"#ffd93d"],[.5,"#4ef0b6"],[.75,"#00e5ff"],[1,"#b388ff"]]);
+    ctx.lineWidth = 12; ctx.strokeStyle = "#1b1140";
+    ctx.strokeText("THE END!", 480, 225 + bounce);
+    ctx.fillStyle = g; ctx.fillText("THE END!", 480, 225 + bounce);
+    // hero credit
+    ctx.font = "800 28px 'Trebuchet MS', sans-serif";
+    ctx.fillStyle = "#fff"; ctx.fillText("Starring " + (state.heroName.trim() || "You") + " 🚀", 480, 285);
+    ctx.font = "600 18px 'Trebuchet MS', sans-serif";
+    ctx.fillStyle = "#c8b8ff";
+    ctx.fillText("Directed, drawn & animated with HTML5 + JavaScript", 480, 322);
+    // rocket waving in corner
+    drawRocket(480, 400 + Math.sin(t * 3) * 6, Math.sin(t * 2) * 0.12, 0.55, 0.7);
+    ctx.textAlign = "left";
+  }
+
+  function render(t) {
+    ctx.clearRect(0, 0, W, H);
+    if (t < 9) scene1(t);
+    else if (t < 18) scene2(t);
+    else if (t < 27) scene3(t);
+    else scene4(t);
+    // soft scene fade at boundaries
+    const cuts = [9, 18, 27];
+    for (const c of cuts) {
+      if (Math.abs(t - c) < 0.25) {
+        ctx.fillStyle = `rgba(255,255,255,${(1 - Math.abs(t - c) / 0.25) * 0.55})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+  }
+
+  // ---------- Sound (Web Audio, gentle bleeps) ----------
+  let audio = null;
+  function beep(freq, dur = 0.12, type = "sine", vol = 0.06) {
+    if (!state.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, audio.currentTime);
+      g.gain.setValueAtTime(vol, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + dur);
+    } catch (e) { /* sound is a bonus, never break the movie */ }
+  }
+  function soundEvents(prev, now) {
+    const events = [
+      [3, 440], [4, 440], [5, 440], [6, 880],
+      [10, 660], [12, 784], [14, 988], [16, 1175],
+      [18, 523], [22, 659], [27, 880], [29, 1046]
+    ];
+    events.forEach(([at, f]) => { if (prev < at && now >= at) beep(f, 0.18, "triangle"); });
+  }
+
+  // ---------- UI ----------
+  const scrub = $("scrub"), timeEl = $("time"), playBtn = $("playBtn"), capEl = $("caption");
+  const chapterBox = $("chapters");
+  CHAPTERS.forEach((ch, i) => {
+    const b = document.createElement("button");
+    b.className = "chapter"; b.dataset.i = i;
+    b.innerHTML = `<div class="num">${ch.icon} CHAPTER ${i + 1}</div><div class="name">${ch.name.slice(3)}</div>`;
+    b.addEventListener("click", () => { seek(ch.start); if (!state.playing) togglePlay(); });
+    chapterBox.appendChild(b);
+  });
+  const chapterBtns = [...chapterBox.children];
+
+  function fmt(s) { return "0:" + String(Math.floor(s)).padStart(2, "0"); }
+  function updateUI() {
+    scrub.value = state.t;
+    timeEl.textContent = fmt(state.t) + " / 0:36";
+    let active = 0;
+    CHAPTERS.forEach((c, i) => { if (state.t >= c.start) active = i; });
+    chapterBtns.forEach((b, i) => b.classList.toggle("on", i === active));
+    const cap = CAPTIONS.find(([a, b]) => state.t >= a && state.t < b);
+    if (cap && state.captions) { capEl.textContent = cap[2]; capEl.classList.remove("hidden"); }
+    else capEl.classList.add("hidden");
+    playBtn.textContent = state.playing ? "⏸ PAUSE" : "▶ PLAY";
+  }
+  function seek(t) { state.t = clamp(t, 0, DURATION); render(state.t); updateUI(); }
+
+  function tick(now) {
+    const dt = Math.min(Math.max((now - state.lastFrame) / 1000, 0), 0.12);
+    state.lastFrame = now;
+    if (state.playing) {
+      const prev = state.t;
+      state.t += dt;
+      if (state.t >= DURATION) { state.t = DURATION; state.playing = false; beep(523, 0.3, "sine", 0.05); }
+      soundEvents(prev, state.t);
+      render(state.t); updateUI();
+    }
+  }
+  function loop(now) {
+    tick(now);
+    requestAnimationFrame(loop);
+  }
+  // Backup clock: some preview panes pause requestAnimationFrame when hidden.
+  setInterval(() => {
+    const now = performance.now();
+    if (now - state.lastFrame > 140) tick(now);
+  }, 100);
+  function togglePlay() {
+    if (state.t >= DURATION) state.t = 0;
+    state.playing = !state.playing;
+    if (state.playing) beep(660, 0.08, "sine", 0.04);
+    state.lastFrame = performance.now();
+    updateUI();
+  }
+  playBtn.addEventListener("click", togglePlay);
+  $("restartBtn").addEventListener("click", () => seek(0));
+  scrub.addEventListener("input", () => { state.playing = false; seek(parseFloat(scrub.value)); });
+  $("soundBtn").addEventListener("click", e => {
+    state.sound = !state.sound; e.currentTarget.classList.toggle("active", state.sound);
+    e.currentTarget.textContent = state.sound ? "🔊 Sound" : "🔇 Muted";
+  });
+  $("capBtn").addEventListener("click", e => {
+    state.captions = !state.captions; e.currentTarget.classList.toggle("active", state.captions);
+    updateUI();
+  });
+  $("shotBtn").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.download = "rocket-movie-poster.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+    beep(1046, 0.12);
+  });
+  $("heroName").addEventListener("input", e => { state.heroName = e.target.value; render(state.t); });
+
+  // swatches
+  const COLORS = ["#ff4fa3", "#00e5ff", "#ffd93d", "#4ef0b6", "#b388ff", "#ff8c42"];
+  const swatchBox = $("swatches");
+  COLORS.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "swatch" + (i === 0 ? " on" : "");
+    b.style.background = c; b.title = c; b.setAttribute("aria-label", "Rocket color " + c);
+    b.addEventListener("click", () => {
+      state.rocketColor = c;
+      swatchBox.querySelectorAll(".swatch").forEach(s => s.classList.remove("on"));
+      b.classList.add("on"); render(state.t); beep(700 + i * 60, 0.1);
+    });
+    swatchBox.appendChild(b);
+  });
+  $("sparkleBtn").addEventListener("click", e => {
+    state.sparkles = !state.sparkles; e.currentTarget.classList.toggle("active", state.sparkles); render(state.t);
+  });
+  $("partyBtn").addEventListener("click", e => {
+    state.party = !state.party; e.currentTarget.classList.toggle("active", state.party); render(state.t);
+  });
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space" && e.target.tagName !== "INPUT") { e.preventDefault(); togglePlay(); }
+    if (e.code === "ArrowRight") seek(state.t + 2);
+    if (e.code === "ArrowLeft") seek(state.t - 2);
+  });
+
+  seek(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

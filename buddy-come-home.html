@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buddy, Come Home — A Realistic Short Movie</title>
+<style>
+  :root { --gold: #f6c177; --blue: #7fb2e5; --ink: #0e1522; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #f0ece6;
+    font-family: "Trebuchet MS", system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #243247, transparent 50%),
+                linear-gradient(180deg, #0b111c, #131c2b 60%, #0a0f18);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 18px 60px; position: relative; z-index: 2; }
+  .badge {
+    display: inline-block; font-size: 11px; letter-spacing: 2px; font-weight: 800;
+    color: #f6c177; border: 1px solid rgba(246,193,119,.35);
+    padding: 5px 12px; border-radius: 999px; background: rgba(246,193,119,.08);
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 48px); margin: 10px 0 2px; letter-spacing: -.5px;
+    background: linear-gradient(90deg, #f6c177, #fff2d8, #9cc7f0, #f6c177);
+    background-size: 220% auto; -webkit-background-clip: text; background-clip: text;
+    color: transparent; animation: sheen 7s linear infinite;
+  }
+  @keyframes sheen { to { background-position: 220% center; } }
+  .sub { color: #9aa8bd; margin: 0 0 22px; font-size: 14px; }
+
+  /* Cinematic frame: glowing border + letterbox + film grain + vignette */
+  .screen-shell {
+    padding: 7px; border-radius: 18px;
+    background: linear-gradient(120deg, rgba(246,193,119,.7), rgba(127,178,229,.5), rgba(246,193,119,.4));
+    box-shadow: 0 0 50px rgba(127,178,229,.18), 0 28px 60px rgba(0,0,0,.6);
+  }
+  .screen { position: relative; border-radius: 12px; overflow: hidden; background: #070b12; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .bar { height: 5.5%; background: #05070c; position: absolute; left: 0; right: 0; pointer-events: none; }
+  .bar.top { top: 0; } .bar.bottom { bottom: 0; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,.55) 100%);
+  }
+  /* CSS trick: animated film grain with an SVG noise data URI */
+  .grain {
+    position: absolute; inset: -50%; pointer-events: none; opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grainShift .4s steps(3) infinite;
+  }
+  @keyframes grainShift {
+    0% { transform: translate(0,0); } 33% { transform: translate(-3%,2%); } 66% { transform: translate(2%,-3%); }
+  }
+  .caption {
+    position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%);
+    color: #fff; font-size: clamp(12px, 2vw, 17px); font-weight: 700;
+    text-shadow: 0 2px 8px #000, 0 0 18px #000; text-align: center;
+    max-width: 84%; pointer-events: none; transition: opacity .25s;
+  }
+  .caption.hidden { opacity: 0; }
+  .film-title {
+    position: absolute; top: 9%; left: 4%; font-size: 11px; letter-spacing: 2px;
+    color: rgba(255,255,255,.65); text-shadow: 0 1px 6px #000; pointer-events: none;
+  }
+
+  .card {
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.11);
+    border-radius: 16px; padding: 16px; backdrop-filter: blur(10px);
+  }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
+  button {
+    font: inherit; font-weight: 800; cursor: pointer; border-radius: 11px;
+    padding: 9px 14px; color: #eef3ff; border: 1px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.09); transition: .14s;
+  }
+  button:hover { transform: translateY(-2px); background: rgba(255,255,255,.16); }
+  button:active { transform: translateY(1px); }
+  button.main { background: linear-gradient(180deg, #f6c177, #d49246); color: #1b1208; border: none; min-width: 110px; }
+  button.active { border-color: #f6c177; box-shadow: 0 0 14px rgba(246,193,119,.3); }
+  .timeline { flex: 1 1 200px; display: flex; align-items: center; gap: 9px; }
+  input[type="range"] {
+    -webkit-appearance: none; width: 100%; height: 8px; border-radius: 99px;
+    background: linear-gradient(90deg, #f6c177, #7fb2e5); cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 19px; height: 19px; border-radius: 50%;
+    background: #fff; border: 3px solid #d49246; box-shadow: 0 0 10px #f6c177;
+  }
+  .time { font-size: 12px; color: #9aa8bd; font-variant-numeric: tabular-nums; min-width: 76px; text-align: right; }
+
+  .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 10px; margin-top: 14px; }
+  .chapter { text-align: left; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); color: #fff; }
+  .chapter.on { border-color: #f6c177; background: rgba(246,193,119,.12); }
+  .chapter small { display: block; font-size: 10px; letter-spacing: 1.5px; color: #9aa8bd; }
+  .chapter strong { display: block; font-size: 14px; margin-top: 3px; }
+
+  h2 { font-size: 21px; margin: 30px 0 4px; }
+  .hint { color: #9aa8bd; font-size: 13px; margin: 0 0 12px; }
+  .options { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 12px; }
+  .lesson h3 { margin: 0 0 6px; font-size: 15px; color: #f6c177; }
+  .lesson p { margin: 0 0 9px; font-size: 13px; line-height: 1.5; color: #b8c4d6; }
+  code { display: block; padding: 9px; border-radius: 8px; background: #080d16;
+         color: #9cc7f0; font-size: 12px; border: 1px solid rgba(156,199,240,.2); white-space: pre-wrap; }
+  footer { text-align: center; margin-top: 32px; font-size: 12px; color: #6d7d94; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">A CINEMATIC HTML5 + JAVASCRIPT SHORT</div>
+  <h1>Buddy, Come Home 🐾</h1>
+  <p class="sub">A realistic little film about a lost dog, a boy who never gives up, and the long way home.</p>
+
+  <div class="screen-shell">
+    <div class="screen">
+      <canvas id="screen" width="960" height="540" aria-label="Animated short movie about a lost dog and a boy"></canvas>
+      <div class="vignette"></div><div class="grain"></div>
+      <div class="bar top"></div><div class="bar bottom"></div>
+      <div class="film-title">BUDDY, COME HOME — SCENE <span id="sceneNo">1</span></div>
+      <div class="caption hidden" id="caption"></div>
+    </div>
+  </div>
+
+  <div class="controls card">
+    <button class="main" id="playBtn">▶ PLAY</button>
+    <button id="restartBtn">↺ Restart</button>
+    <div class="timeline">
+      <input type="range" id="scrub" min="0" max="40" step="0.05" value="0" aria-label="Movie timeline">
+      <span class="time" id="time">0:00 / 0:40</span>
+    </div>
+    <button class="active" id="soundBtn">🔊 Sound</button>
+    <button class="active" id="capBtn">💬 Captions</button>
+    <button id="shotBtn">📸 Still</button>
+  </div>
+
+  <div class="chapters" id="chapters"></div>
+
+  <h2>🎬 Director's choices</h2>
+  <p class="hint">Try changing the ending and the weather — watch how the whole movie's mood changes.</p>
+  <div class="card options">
+    <button class="active" id="endHappy">💛 Happy ending (reunion)</button>
+    <button id="endBittersweet">🌧️ Bittersweet ending (the long wait)</button>
+    <button class="active" id="rainBtn">🌧️ Rain effects</button>
+    <button id="grainBtn">🎞️ Film grain</button>
+  </div>
+
+  <h2>🧠 How we made it look real</h2>
+  <div class="lessons">
+    <div class="lesson card">
+      <h3>1. Perspective = depth</h3>
+      <p>Road lines get closer together toward a <b>vanishing point</b>. That one trick makes a flat canvas look like a real street.</p>
+      <code>// lines converge at the horizon
+line(480, 300, xOnRoad, 540);</code>
+    </div>
+    <div class="lesson card">
+      <h3>2. Light &amp; reflections</h3>
+      <p>Wet streets mirror streetlamps as soft vertical streaks. A thin bright edge (<b>rim light</b>) separates the dog from a dark background.</p>
+      <code>const g = ctx.createRadialGradient(x,y,4,x,y,140);
+g.addColorStop(0, "rgba(255,196,110,.45)");</code>
+    </div>
+    <div class="lesson card">
+      <h3>3. Layers of rain + grain</h3>
+      <p>Far rain is thin and slow, near rain is thick and fast. CSS animated noise adds that old-film feeling on top of the canvas.</p>
+      <code>rainLayer(speed, thickness, opacity);
+// CSS: animation: grainShift .4s steps(3) infinite;</code>
+    </div>
+  </div>
+
+  <footer>Made with HTML5 canvas + JavaScript + CSS ✦ Space = play / pause ✦ ← → = skip 2 seconds</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("screen");
+  const ctx = canvas.getContext("2d");
+  const W = 960, H = 540, DURATION = 40;
+  const $ = id => document.getElementById(id);
+  const state = { t: 0, playing: false, sound: true, captions: true, rain: true,
+                  grain: true, ending: "happy", lastFrame: performance.now(), lastRain: -1 };
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = k => k * k * (3 - 2 * k);
+
+  const CHAPTERS = [
+    { start: 0,  name: "The Golden Park" },
+    { start: 10, name: "Lost in the Rain" },
+    { start: 20, name: "Searching the Night" },
+    { start: 30, name: "Home (or the Long Wait)" }
+  ];
+  const CAPTIONS = [
+    [0, 3,   "Every afternoon, Sam and Buddy ran to the park."],
+    [3, 6,   "\"Fetch, Buddy!\" The ball flew past the old oak tree."],
+    [6, 10,  "But this time... Buddy did not come back."],
+    [10, 14, "The sky turned grey. Cold rain covered the city."],
+    [14, 18, "Buddy sniffed a poster with his own picture on it."],
+    [18, 20, "\"Where is my boy?\""],
+    [20, 24, "All night, Sam walked the streets with a flashlight."],
+    [24, 27, "\"BUDDY! Come home!\" His voice echoed in the rain."],
+    [27, 30, "Far down the alley, a pair of ears perked up."],
+    [30, 34, "At dawn, Buddy saw a familiar face on the bench."],
+    [34, 40, ""] // replaced by ending-specific line
+  ];
+  const END_LINES = {
+    happy: "Sam held him tight. Some friends never stop looking. 💛",
+    bittersweet: "Seasons passed, and Buddy kept waiting. Love stays, even when the road is long. 🌧️"
+  };
+
+  // ---------- Painterly drawing helpers ----------
+  function grad(x0, y0, x1, y1, stops) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    stops.forEach(([p, c]) => g.addColorStop(p, c));
+    return g;
+  }
+  function glow(x, y, r, color) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function softEllipse(x, y, rx, ry, color, alpha = 1, rot = 0) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function poly(points, color) {
+    ctx.fillStyle = color; ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fill();
+  }
+  function horizonHaze(y, color) {
+    ctx.fillStyle = grad(0, y - 70, 0, y + 40, [[0, "rgba(0,0,0,0)"], [0.7, color], [1, "rgba(0,0,0,0)"]]);
+    ctx.fillRect(0, y - 70, W, 110);
+  }
+
+  function city(t, tint, windowColor, shift = 0) {
+    for (let layer = 0; layer < 2; layer++) {
+      const base = layer ? 355 : 310;
+      const fill = layer ? tint[1] : tint[0];
+      const scroll = (shift * (layer ? 1.5 : 0.7)) % 120;
+      for (let i = -1; i < 12; i++) {
+        const bw = 62 + rand(i * 3 + layer * 50) * 58;
+        const bx = i * 88 - scroll;
+        const bh = 60 + rand(i * 7 + layer * 50) * (layer ? 150 : 100);
+        ctx.fillStyle = fill; ctx.fillRect(bx, base - bh, bw, bh + 60);
+        // lit windows
+        ctx.fillStyle = windowColor;
+        for (let wy = base - bh + 14; wy < base - 10; wy += 18) {
+          for (let wx = bx + 10; wx < bx + bw - 10; wx += 16) {
+            if (rand(wx * 0.31 + wy * 0.17 + layer * 9) > 0.58) {
+              ctx.globalAlpha = 0.25 + 0.45 * rand(wx + wy);
+              ctx.fillRect(wx, wy, 7, 9);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function wetStreet(t, wet, reflectionTint) {
+    const road = grad(0, 340, 0, H, [[0, "#232c3a"], [0.5, "#1a2230"], [1, "#0e141e"]]);
+    ctx.fillStyle = road; ctx.fillRect(0, 340, W, H - 340);
+    // perspective lines to vanishing point (480, 340)
+    ctx.strokeStyle = "rgba(255,255,255,.13)"; ctx.lineWidth = 2;
+    [120, 320, 640, 840].forEach(x => {
+      ctx.beginPath(); ctx.moveTo(480 + (x - 480) * 0.08, 342); ctx.lineTo(x, H); ctx.stroke();
+    });
+    // lane dashes in perspective
+    ctx.fillStyle = "rgba(240,225,180,.25)";
+    for (let i = 0; i < 6; i++) {
+      const k = ((i / 6 + t * 0.04) % 1);
+      const y = 345 + k * k * 195;
+      const w = 2 + k * 7, h = 3 + k * 13;
+      ctx.fillRect(480 - w / 2, y, w, h);
+    }
+    if (!wet) return;
+    // wet reflections of streetlights (soft vertical shimmer)
+    [170, 480, 790].forEach((lx, i) => {
+      const g = grad(lx - 14, 350, lx + 14, 350, [[0, "rgba(0,0,0,0)"], [0.5, reflectionTint], [1, "rgba(0,0,0,0)"]]);
+      ctx.save(); ctx.globalAlpha = 0.18 + 0.05 * Math.sin(t * 3 + i);
+      ctx.fillStyle = g;
+      for (let y = 350; y < H; y += 6) {
+        const spread = (y - 350) * 0.12 + 4;
+        const wobble = Math.sin(y * 0.2 + t * 4 + i) * 4;
+        ctx.fillRect(lx - spread + wobble, y, spread * 2, 5);
+      }
+      ctx.restore();
+    });
+    // puddle ripples
+    for (let i = 0; i < 14; i++) {
+      const px = rand(i * 5) * W, py = 360 + rand(i * 9) * 170;
+      const phase = (t * 1.3 + rand(i)) % 1;
+      ctx.strokeStyle = `rgba(200,225,255,${(1 - phase) * 0.28})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(px, py, phase * 14, phase * 4, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function lamp(x, y, s, warm = true) {
+    ctx.strokeStyle = "#141a24"; ctx.lineWidth = 5 * s;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 165 * s); ctx.quadraticCurveTo(x, y - 178 * s, x + 20 * s, y - 178 * s); ctx.stroke();
+    const lx = x + 20 * s, ly = y - 172 * s;
+    glow(lx, ly, 120 * s, warm ? "rgba(255,196,110,.35)" : "rgba(180,215,255,.25)");
+    // light cone
+    ctx.save(); ctx.globalAlpha = 0.11;
+    poly([[lx - 6 * s, ly], [lx + 6 * s, ly], [lx + 65 * s, y], [lx - 65 * s, y]],
+         warm ? "#ffcf87" : "#bcdcff");
+    ctx.restore();
+    ctx.fillStyle = "#fff0c9"; ctx.beginPath(); ctx.arc(lx, ly, 4 * s, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function rain(t, intensity = 1) {
+    if (!state.rain || intensity <= 0) return;
+    for (let layer = 0; layer < 3; layer++) {
+      const speed = 320 + layer * 240;
+      const count = Math.floor((70 + layer * 55) * intensity);
+      ctx.strokeStyle = ["rgba(200,220,245,.16)", "rgba(215,230,250,.28)", "rgba(235,245,255,.42)"][layer];
+      ctx.lineWidth = 0.8 + layer * 0.7;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const x = ((rand(i * 7 + layer * 300) * (W + 200) - t * speed * 0.28) % (W + 200) + (W + 200)) % (W + 200) - 100;
+        const y = ((rand(i * 11 + layer * 300) * H + t * speed) % (H + 80)) - 40;
+        ctx.moveTo(x, y); ctx.lineTo(x - 8 - layer * 4, y + 16 + layer * 10);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // A shaded, realistic-ish dog (side view)
+  function drawDog(x, y, s, walk, mood, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    // ground shadow
+    softEllipse(0, 4, 52, 8, "rgba(0,0,0,.35)");
+    const step = Math.sin(walk * 9) * 12;
+    const headY = mood === "sad" ? 12 : (mood === "happy" ? -8 : 2);
+    const tail = mood === "sad" ? 0.3 : 0.8 + Math.sin(t * 10) * 0.4;
+    // back legs
+    ctx.strokeStyle = "#6b4a34"; ctx.lineWidth = 10; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-26, -34); ctx.lineTo(-30 - step * 0.6, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(20, -34); ctx.lineTo(24 + step * 0.6, -4); ctx.stroke();
+    // tail
+    ctx.save(); ctx.translate(-46, -46); ctx.rotate(-0.6 + tail * 0.5);
+    ctx.strokeStyle = "#8b6244"; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-18, -10, -26, -22 * tail); ctx.stroke();
+    ctx.restore();
+    // body with shaded fur gradient
+    const bodyG = grad(0, -70, 0, -22, [[0, "#c6976b"], [0.55, "#9c6f4b"], [1, "#5e412d"]]);
+    ctx.fillStyle = bodyG;
+    ctx.beginPath(); ctx.ellipse(-6, -45, 44, 24, -0.05, 0, Math.PI * 2); ctx.fill();
+    // rim light on back
+    ctx.strokeStyle = "rgba(255,225,180,.45)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(-6, -45, 44, 24, -0.05, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    // front legs
+    ctx.strokeStyle = "#8f6544"; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(-20, -32); ctx.lineTo(-18 + step, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(28, -32); ctx.lineTo(30 - step, -4); ctx.stroke();
+    // neck + head
+    ctx.save(); ctx.translate(34, -56 + headY); ctx.rotate(mood === "sad" ? 0.25 : -0.05);
+    const headG = grad(-18, -22, 20, 20, [[0, "#cfa376"], [1, "#755138"]]);
+    ctx.fillStyle = headG;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 19, 0, 0, Math.PI * 2); ctx.fill();
+    // snout
+    ctx.fillStyle = "#b88a61";
+    ctx.beginPath(); ctx.ellipse(19, 6, 15, 9, 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1c1512"; ctx.beginPath(); ctx.arc(31, 4, 3.2, 0, Math.PI * 2); ctx.fill();
+    // floppy ear
+    ctx.fillStyle = "#6b472f";
+    ctx.beginPath(); ctx.moveTo(-10, -14); ctx.quadraticCurveTo(-26, -6, -20, 18);
+    ctx.quadraticCurveTo(-10, 16, -6, -8); ctx.fill();
+    // eye + tiny catchlight
+    ctx.fillStyle = "#1b140f"; ctx.beginPath(); ctx.arc(9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(10, -5, 1.1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // A boy in a hoodie (side view)
+  function drawBoy(x, y, s, walk, t, coat = "#4a6f9c", flashlight = false) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    softEllipse(0, 4, 34, 7, "rgba(0,0,0,.32)");
+    const step = Math.sin(walk * 7) * 11;
+    // legs
+    ctx.strokeStyle = "#222b3a"; ctx.lineWidth = 11; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-8, -62); ctx.lineTo(-8 - step, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -62); ctx.lineTo(8 + step, -4); ctx.stroke();
+    // coat / torso
+    const g = grad(-26, -132, 26, -55, [[0, coat], [1, "#1c2737"]]);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-20, -126); ctx.quadraticCurveTo(0, -140, 22, -124);
+    ctx.lineTo(25, -60); ctx.lineTo(-23, -60); ctx.closePath(); ctx.fill();
+    // rim light
+    ctx.strokeStyle = "rgba(255,220,170,.35)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(22, -124); ctx.lineTo(25, -60); ctx.stroke();
+    // head + hair
+    ctx.fillStyle = "#e0b08b"; ctx.beginPath(); ctx.arc(2, -144, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2c211b";
+    ctx.beginPath(); ctx.arc(0, -148, 18, Math.PI * 0.95, Math.PI * 2.1); ctx.fill();
+    // hood
+    ctx.fillStyle = coat;
+    ctx.beginPath(); ctx.arc(-4, -138, 21, Math.PI * 0.55, Math.PI * 1.65); ctx.fill();
+    // arm + flashlight beam
+    ctx.strokeStyle = coat; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(14, -112); ctx.lineTo(30, -92); ctx.stroke();
+    if (flashlight) {
+      const fx = 32, fy = -90, sweep = Math.sin(t * 1.6) * 0.25;
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(sweep);
+      const beam = grad(0, 0, 260, 0, [[0, "rgba(255,240,180,.55)"], [1, "rgba(255,240,180,0)"]]);
+      ctx.fillStyle = beam;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(260, -55); ctx.lineTo(260, 55); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      glow(fx, fy, 18, "rgba(255,245,200,.8)");
+    }
+    ctx.restore();
+  }
+
+  function tree(x, y, s, leafColor, trunkColor) {
+    ctx.fillStyle = trunkColor; ctx.fillRect(x - 7 * s, y - 120 * s, 14 * s, 125 * s);
+    [[-40,-135,52],[35,-140,56],[0,-175,64],[-20,-195,44],[28,-195,42]].forEach(([dx, dy, r], i) => {
+      softEllipse(x + dx * s, y + dy * s, r * s, (r * 0.8) * s, leafColor, 0.9, rand(i + x) * 0.4);
+    });
+  }
+
+  function bench(x, y, s, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 55 * s, y - 34 * s, 110 * s, 9 * s);
+    ctx.fillRect(x - 55 * s, y - 22 * s, 110 * s, 8 * s);
+    ctx.fillRect(x - 55 * s, y - 48 * s, 110 * s, 10 * s);
+    ctx.fillStyle = "#232a33";
+    ctx.fillRect(x - 48 * s, y - 26 * s, 7 * s, 28 * s);
+    ctx.fillRect(x + 41 * s, y - 26 * s, 7 * s, 28 * s);
+  }
+
+  function poster(x, y, s) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.fillStyle = "#e9e3d5"; ctx.fillRect(-32, -44, 64, 86);
+    ctx.fillStyle = "#3b4a5e"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("LOST DOG", 0, -28);
+    softEllipse(0, 4, 16, 12, "#9c6f4b");
+    softEllipse(14, -4, 8, 7, "#b88a61");
+    ctx.fillStyle = "#3b4a5e"; ctx.font = "bold 8px sans-serif";
+    ctx.fillText("BUDDY", 0, 32);
+    ctx.restore();
+  }
+
+  // ---------- Scenes ----------
+  function scene1(t) {
+    ctx.fillStyle = grad(0, 0, 0, H, [[0, "#e8b07a"], [0.45, "#f5c88f"], [0.75, "#c58c7a"], [1, "#6c6b74"]]);
+    ctx.fillRect(0, 0, W, H);
+    glow(760, 165, 230, "rgba(255,232,170,.65)");
+    ctx.fillStyle = "#fff3c9"; ctx.beginPath(); ctx.arc(760, 165, 42, 0, Math.PI * 2); ctx.fill();
+    horizonHaze(320, "rgba(255,215,165,.35)");
+    // distant hills + park
+    ctx.fillStyle = "#6f7d70";
+    ctx.beginPath(); ctx.moveTo(0, 330); ctx.quadraticCurveTo(240, 280, 480, 325);
+    ctx.quadraticCurveTo(720, 270, W, 320); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = grad(0, 340, 0, H, [[0, "#5c7054"], [1, "#3a4a39"]]);
+    ctx.fillRect(0, 340, W, H - 340);
+    // path in perspective
+    poly([[390, 340], [570, 340], [840, H], [140, H]], "#bfa17a");
+    tree(150, 370, 1.15, "#4a6146", "#4a3b30");
+    tree(840, 360, 1.3, "#3e5540", "#3d3028");
+    bench(650, 385, 0.85, "#6b4c39");
+    // warm floating dust
+    for (let i = 0; i < 30; i++) {
+      const x = (rand(i * 4) * W + t * 12) % W, y = 120 + rand(i * 9) * 260 + Math.sin(t + i) * 10;
+      ctx.fillStyle = `rgba(255,238,190,${.2 + .3 * Math.sin(t * 2 + i)})`;
+      ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // ball arc thrown at t=2.5
+    const bt = clamp((t - 2.5) / 3.2, 0, 1);
+    const bx = lerp(330, 870, bt), by = 390 - Math.sin(bt * Math.PI) * 150;
+    if (t > 2.5 && t < 5.9) {
+      softEllipse(bx, 420, 12, 3, "rgba(0,0,0,.2)");
+      ctx.fillStyle = "#e85d4a"; ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx - 3, by - 3, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // boy + dog
+    drawBoy(300, 420, 1.0, t < 3 ? 0.4 : 0, t, "#4d78a8");
+    const dogX = t < 3.2 ? 370 + (t - 2.5) * 60 : 420 + Math.max(0, t - 3.2) * 155;
+    if (dogX < 1020) drawDog(Math.min(dogX, 1020), 425, 0.95, t > 3 ? 1.4 : 0.2, "happy", t);
+    if (t > 7.5) { // boy shades his eyes, worried
+      glow(300, 275, 40, "rgba(255,240,190,.15)");
+    }
+    // gentle darkening as mood turns
+    if (t > 8) { ctx.fillStyle = `rgba(20,30,45,${(t - 8) * 0.35})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  function scene2(t) {
+    const u = t - 10;
+    ctx.fillStyle = grad(0, 0, 0, H, [[0, "#243444"], [0.55, "#475b6e"], [1, "#2a3644"]]);
+    ctx.fillRect(0, 0, W, H);
+    horizonHaze(330, "rgba(175,195,215,.28)");
+    city(t, ["#3b4c5e", "#263545"], "rgba(255,214,150,.55)", u * 6);
+    wetStreet(t, true, "rgba(255,198,120,.55)");
+    lamp(170, 400, 0.95); lamp(790, 395, 1.0);
+    // bus shelter on the right
+    ctx.fillStyle = "rgba(180,210,235,.14)"; ctx.fillRect(620, 245, 190, 160);
+    ctx.strokeStyle = "#2a3644"; ctx.lineWidth = 6; ctx.strokeRect(620, 245, 190, 160);
+    ctx.fillStyle = "#1b2430"; ctx.fillRect(610, 395, 210, 12);
+    poster(770, 355, 0.85);
+    // dog walking slowly, then stopping at the poster
+    const dx = lerp(120, 700, ease(clamp(u / 6.5, 0, 1)));
+    const walking = u < 6.5 ? 0.55 : 0;
+    drawDog(dx, 435, 0.9, walking, u > 5.5 ? "sad" : "neutral", t);
+    // dog's breath in the cold air
+    if (u > 5) {
+      ctx.fillStyle = `rgba(230,240,255,${.12 + .08 * Math.sin(t * 3)})`;
+      for (let i = 0; i < 3; i++) softEllipse(dx + 72 + i * 11, 385 - i * 7 + Math.sin(t * 2 + i) * 4, 7 + i * 3, 5 + i * 2, "rgba(230,240,255,.18)");
+    }
+    rain(t, 1.0);
+  }
+
+  function scene3(t) {
+    const u = t - 20;
+    ctx.fillStyle = grad(0, 0, 0, H, [[0, "#0a1220"], [0.6, "#162439"], [1, "#0b121d"]]);
+    ctx.fillRect(0, 0, W, H);
+    city(t, ["#131e30", "#0d1626"], "rgba(255,205,130,.45)", u * 4);
+    wetStreet(t, true, "rgba(140,190,255,.4)");
+    lamp(180, 410, 0.9, false); lamp(850, 400, 0.95, true);
+    // dark alley on right
+    poly([[700, 340], [W, 340], [W, H], [610, H]], "#070c14");
+    poster(650, 360, 0.7);
+    // boy walking left with flashlight
+    const bx = lerp(660, 230, ease(clamp(u / 9, 0, 1)));
+    ctx.save(); ctx.translate(bx, 440); ctx.scale(-1, 1);
+    drawBoy(0, 0, 0.95, 0.85, t, "#c99b3e", true);
+    ctx.restore();
+    // dog appears in alley at u>5, then runs toward the boy
+    if (u > 5) {
+      const k = ease(clamp((u - 5) / 4.5, 0, 1));
+      const dx = lerp(890, 560, k);
+      glow(dx + 40, 400, 70, "rgba(255,220,150,.18)");
+      drawDog(dx, 445, 0.85, k > 0 ? 1.5 : 0, "happy", t);
+    }
+    rain(t, 1.25);
+  }
+
+  function scene4(t) {
+    const u = t - 30;
+    const bitter = state.ending === "bittersweet";
+    // Dawn palette for happy, shifting seasons for bittersweet
+    let top, mid, ground, leaf;
+    if (!bitter) {
+      top = "#6d97c7"; mid = "#f3bb8a"; ground = "#4a6146"; leaf = "#4b6545";
+    } else if (u < 3.5) {
+      top = "#c98f63"; mid = "#f0c497"; ground = "#7a5c3c"; leaf = "#b6653a";
+    } else if (u < 7) {
+      top = "#7f93ad"; mid = "#c6d4e0"; ground = "#9fb0bf"; leaf = "#5e6d7a";
+    } else {
+      top = "#6b87ad"; mid = "#d9e6f2"; ground = "#c9d8e5"; leaf = "#8ba0b2";
+    }
+    ctx.fillStyle = grad(0, 0, 0, H, [[0, top], [0.55, mid], [1, "#d9c7ae"]]);
+    ctx.fillRect(0, 0, W, H);
+    glow(770, 170, 210, bitter ? "rgba(220,235,255,.35)" : "rgba(255,225,165,.7)");
+    ctx.fillStyle = bitter ? "rgba(240,248,255,.7)" : "#fff1cb";
+    ctx.beginPath(); ctx.arc(770, 170, 36, 0, Math.PI * 2); ctx.fill();
+    horizonHaze(330, bitter ? "rgba(220,235,250,.4)" : "rgba(255,205,150,.4)");
+    ctx.fillStyle = ground;
+    ctx.beginPath(); ctx.moveTo(0, 340); ctx.quadraticCurveTo(480, 310, W, 340); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    poly([[390, 340], [570, 340], [840, H], [140, H]], bitter ? "#b7c4cf" : "#c6a883");
+    tree(150, 370, 1.15, leaf, "#4a3b30");
+    tree(850, 360, 1.25, leaf, "#3d3028");
+    bench(560, 395, 1.0, "#6b4c39");
+    if (u < 1) rain(t, (1 - u) * 0.7);
+    // snow or falling leaves for bittersweet
+    if (bitter && u > 3) {
+      const snow = u > 6.5;
+      for (let i = 0; i < 65; i++) {
+        const x = ((rand(i * 3) * W + Math.sin(t + i) * 25) % W + W) % W;
+        const y = ((rand(i * 7) * H + t * (25 + rand(i) * 35)) % H);
+        ctx.fillStyle = snow ? "rgba(255,255,255,.85)" : "rgba(205,120,60,.75)";
+        ctx.beginPath(); ctx.arc(x, y, snow ? 2.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (!bitter) {
+      // HAPPY: boy waiting on bench, dog runs to him and they hug
+      drawBoy(540, 420, 1.0, 0, t, "#4d78a8");
+      const k = ease(clamp((u - 0.5) / 3.2, 0, 1));
+      const dx = lerp(960, 470, k);
+      if (k < 1) drawDog(dx, 440, 0.95, 1.6, "happy", t);
+      else {
+        // reunion: dog stands up on hind legs, warm glow between them
+        glow(510, 350, 110, "rgba(255,225,160,.4)");
+        drawDog(478, 428, 0.95, 0, "happy", t);
+        ctx.save(); ctx.translate(478, 428); ctx.rotate(-0.35);
+        drawDog(0, 0, 0.85, 0, "happy", t); ctx.restore();
+      }
+    } else {
+      // BITTERSWEET: dog waits by the bench through the seasons; a figure approaches at the very end
+      drawDog(480, 435, 0.85, 0, u > 6 ? "happy" : "sad", t);
+      if (u > 7.5) {
+        const k = ease(clamp((u - 7.5) / 2.2, 0, 1));
+        drawBoy(lerp(920, 650, k), 435, 1.15, 0.7, t, "#5a6b80");
+      }
+    }
+    // Ending title card
+    if (u > 5.5) {
+      const a = clamp((u - 5.5) / 1.5, 0, 1);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = "rgba(8,13,22,.55)"; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.font = "900 42px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#fff2d8";
+      ctx.fillText(bitter ? "THE LONG WAIT" : "HOME AT LAST", 480, 215);
+      ctx.font = "600 19px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#dce6f2";
+      const line = bitter ? "Some waits are long. Love stays." : "Some friends never stop looking.";
+      ctx.fillText(line, 480, 258);
+      ctx.font = "500 14px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#9fb2c9";
+      ctx.fillText("BUDDY, COME HOME — made with HTML5 + JavaScript", 480, 305);
+      ctx.restore();
+      ctx.textAlign = "left";
+    }
+  }
+
+  function render(t) {
+    ctx.clearRect(0, 0, W, H);
+    // gentle cinematic camera push per scene
+    const scene = Math.min(3, Math.floor(t / 10));
+    const u = t - scene * 10;
+    ctx.save();
+    const zoom = 1.0 + u * 0.0025;
+    ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
+    if (t < 10) scene1(t);
+    else if (t < 20) scene2(t);
+    else if (t < 30) scene3(t);
+    else scene4(t);
+    ctx.restore();
+    // soft fade at scene cuts
+    for (const c of [10, 20, 30]) {
+      if (Math.abs(t - c) < 0.35) {
+        ctx.fillStyle = `rgba(6,10,18,${1 - Math.abs(t - c) / 0.35})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+    if (!state.grain) document.querySelector(".grain").style.display = "none";
+    else document.querySelector(".grain").style.display = "";
+    $("sceneNo").textContent = scene + 1;
+  }
+
+  // ---------- Gentle cinematic sound ----------
+  let audio = null, rainNode = null, rainGain = null;
+  function ensureAudio() {
+    if (audio) return;
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const len = audio.sampleRate * 2;
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.25;
+    rainNode = audio.createBufferSource(); rainNode.buffer = buf; rainNode.loop = true;
+    const filt = audio.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 1400;
+    rainGain = audio.createGain(); rainGain.gain.value = 0;
+    rainNode.connect(filt); filt.connect(rainGain); rainGain.connect(audio.destination);
+    rainNode.start();
+  }
+  function note(freq, dur = 0.5, vol = 0.045) {
+    if (!state.sound || !audio) return;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  }
+  function soundAt(prev, now) {
+    if (!state.sound) return;
+    try { ensureAudio(); if (audio.state === "suspended") audio.resume(); } catch (e) { return; }
+    const wantRain = state.rain && now >= 9.5 && now < 31 ? 0.055 : 0;
+    rainGain.gain.setTargetAtTime(wantRain, audio.currentTime, 0.3);
+    const events = [[3, 523], [10, 392], [20, 330], [30, 440], [34, 587], [36, 659]];
+    events.forEach(([at, f]) => { if (prev < at && now >= at) note(f); });
+  }
+
+  // ---------- UI ----------
+  const scrub = $("scrub"), timeEl = $("time"), playBtn = $("playBtn"), capEl = $("caption");
+  const chapterBox = $("chapters");
+  CHAPTERS.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "chapter"; b.innerHTML = `<small>SCENE ${i + 1}</small><strong>${c.name}</strong>`;
+    b.addEventListener("click", () => { seek(c.start); if (!state.playing) togglePlay(); });
+    chapterBox.appendChild(b);
+  });
+  const chapterBtns = [...chapterBox.children];
+
+  function updateUI() {
+    scrub.value = state.t;
+    timeEl.textContent = "0:" + String(Math.floor(state.t)).padStart(2, "0") + " / 0:40";
+    let active = 0;
+    CHAPTERS.forEach((c, i) => { if (state.t >= c.start) active = i; });
+    chapterBtns.forEach((b, i) => b.classList.toggle("on", i === active));
+    const cap = CAPTIONS.find(([a, b]) => state.t >= a && state.t < b);
+    let text = cap ? cap[2] : "";
+    if (state.t >= 34) text = END_LINES[state.ending];
+    if (text && state.captions) { capEl.textContent = text; capEl.classList.remove("hidden"); }
+    else capEl.classList.add("hidden");
+    playBtn.textContent = state.playing ? "⏸ PAUSE" : "▶ PLAY";
+  }
+  function seek(t) { state.t = clamp(t, 0, DURATION); render(state.t); updateUI(); }
+
+  function tick(now) {
+    const dt = clamp((now - state.lastFrame) / 1000, 0, 0.12);
+    state.lastFrame = now;
+    if (state.playing) {
+      const prev = state.t;
+      state.t += dt;
+      if (state.t >= DURATION) { state.t = DURATION; state.playing = false; note(523, 0.8); }
+      soundAt(prev, state.t);
+      render(state.t); updateUI();
+    }
+  }
+  function loop(now) { tick(now); requestAnimationFrame(loop); }
+  setInterval(() => { const n = performance.now(); if (n - state.lastFrame > 140) tick(n); }, 100);
+
+  function togglePlay() {
+    if (state.t >= DURATION) state.t = 0;
+    state.playing = !state.playing;
+    if (state.playing) { try { ensureAudio(); } catch (e) {} }
+    state.lastFrame = performance.now();
+    updateUI();
+  }
+  playBtn.addEventListener("click", togglePlay);
+  $("restartBtn").addEventListener("click", () => seek(0));
+  scrub.addEventListener("input", () => { state.playing = false; seek(parseFloat(scrub.value)); });
+  $("soundBtn").addEventListener("click", e => {
+    state.sound = !state.sound; e.currentTarget.classList.toggle("active", state.sound);
+    e.currentTarget.textContent = state.sound ? "🔊 Sound" : "🔇 Muted";
+    if (!state.sound && rainGain && audio) rainGain.gain.setTargetAtTime(0, audio.currentTime, 0.1);
+  });
+  $("capBtn").addEventListener("click", e => {
+    state.captions = !state.captions; e.currentTarget.classList.toggle("active", state.captions); updateUI();
+  });
+  $("shotBtn").addEventListener("click", () => {
+    const a = document.createElement("a"); a.download = "buddy-still.png";
+    a.href = canvas.toDataURL("image/png"); a.click();
+  });
+  $("endHappy").addEventListener("click", () => {
+    state.ending = "happy";
+    $("endHappy").classList.add("active"); $("endBittersweet").classList.remove("active");
+    render(state.t); updateUI();
+  });
+  $("endBittersweet").addEventListener("click", () => {
+    state.ending = "bittersweet";
+    $("endBittersweet").classList.add("active"); $("endHappy").classList.remove("active");
+    render(state.t); updateUI();
+  });
+  $("rainBtn").addEventListener("click", e => {
+    state.rain = !state.rain; e.currentTarget.classList.toggle("active", state.rain); render(state.t);
+  });
+  $("grainBtn").addEventListener("click", e => {
+    state.grain = !state.grain; e.currentTarget.classList.toggle("active", state.grain); render(state.t);
+  });
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space" && e.target.tagName !== "INPUT") { e.preventDefault(); togglePlay(); }
+    if (e.code === "ArrowRight") seek(state.t + 2);
+    if (e.code === "ArrowLeft") seek(state.t - 2);
+  });
+
+  seek(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
