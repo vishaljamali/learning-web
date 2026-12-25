@@ -205,7 +205,9 @@
 }
 .t-btn.on { background: rgba(0,229,255,.45); border-color: #7df9ff; transform: scale(.95); }
 .t-btn.gas { background: rgba(78,240,182,.35); }
-.t-btn.transform { width: 50px; height: 50px; font-size: 21px; }
+.t-btn.transform { width: 52px; height: 52px; font-size: 22px; border-color: #ffd93d; }
+
+/* Phone-only touch buttons (hidden on desktop) */
 
 @media (pointer: coarse), (max-width: 760px) {
   html, body { touch-action: manipulation; overscroll-behavior: none; }
@@ -226,7 +228,7 @@
   .nitro-wrap { bottom: 18px; }
   .nitro-btn { font-size: 13px; padding: 10px 18px; min-height: 44px; }
   .nitro-meter { width: 108px; }
-  .toast { top: 18%; font-size: 20px; }
+  .toast { top: 27%; font-size: 18px; }
   .garage { padding: 10px 12px; }
   .garage-head h2 { font-size: 20px; }
   .garage-head .panel { font-size: 12px; padding: 6px 10px; }
@@ -287,7 +289,7 @@
       <button class="t-btn" data-key="KeyD" aria-label="Steer right">▶</button>
     </div>
     <div class="t-right">
-      <button class="t-btn gas" data-key="KeyW" aria-label="Accelerate">▲</button>
+      <button class="t-btn gas" data-key="KeyW" aria-label="Accelerate or climb">▲</button>
       <button class="t-btn" data-key="KeyS" aria-label="Brake or descend">▼</button>
       <button class="t-btn transform" id="touchTransform" aria-label="Transform car to jet">🔄</button>
     </div>
@@ -1090,17 +1092,18 @@ function update(dt) {
 
 function updateCamera(dt) {
   const spd = Math.abs(G.speed);
-  const back = 12.5 + Math.min(spd * .045, 6) + (boosting() ? 2 : 0);
+  const mobile = innerWidth < 760;
+  const back = 12.5 + Math.min(spd * .045, 6) + (boosting() ? 2 : 0) + (mobile ? 4 : 0);
   const chase = new THREE.Vector3(
     G.x * .65 - Math.sin(G.heading) * back,
-    G.y + (G.mode === 'jet' ? 5.5 : 3.9) - G.pitch * 2,
+    G.y + (G.mode === 'jet' ? (mobile ? 4.6 : 5.5) : 3.9) - G.pitch * 2,
     Math.cos(G.heading) * back
   );
   const shake = boosting() ? .12 : 0;
   chase.x += (Math.random() - .5) * shake;
   chase.y += (Math.random() - .5) * shake;
   camera.position.lerp(chase, Math.min(1, dt * 5));
-  camera.lookAt(G.x * .8 + Math.sin(G.heading) * 28, G.y + 1.8 + G.pitch * 8, -22);
+  camera.lookAt(G.x * .8 + Math.sin(G.heading) * 28, G.y + (mobile ? .5 : 1.8) + G.pitch * 8, -22);
   const targetFov = 58 + spd * .14 + (boosting() ? 8 : 0);
   camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
