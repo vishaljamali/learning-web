@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Web 🎮 — Games &amp; Movies Hub</title>
+<style>
+  :root {
+    --pink: #ff4fa3;
+    --cyan: #00e5ff;
+    --yellow: #ffd93d;
+    --mint: #4ef0b6;
+    --purple: #7b2ff7;
+    --ink: #140b36;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: hidden;
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+    color: #fff;
+    background: radial-gradient(circle at 12% 10%, rgba(123,47,247,.45), transparent 42%),
+                radial-gradient(circle at 88% 22%, rgba(0,229,255,.28), transparent 38%),
+                radial-gradient(circle at 50% 95%, rgba(255,79,163,.22), transparent 45%),
+                linear-gradient(160deg, #0c0724, #1b0e3d 55%, #0a0820);
+  }
+  /* CSS trick #1: animated twinkling starfield */
+  .stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+      radial-gradient(2px 2px at 90px 80px, #ffe66d, transparent),
+      radial-gradient(1.5px 1.5px at 160px 40px, #7df9ff, transparent),
+      radial-gradient(2px 2px at 240px 140px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 300px 90px, #ff4fa3, transparent);
+    background-size: 340px 210px;
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .3; } to { opacity: .95; } }
+
+  .wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 34px 20px 70px; }
+
+  /* Header pill + rainbow animated title */
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 900;
+    letter-spacing: 2px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+    color: #c9f7ff; backdrop-filter: blur(8px);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint);
+    box-shadow: 0 0 10px var(--mint); animation: blink 1.3s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  h1 {
+    font-size: clamp(38px, 7vw, 72px); font-weight: 900; line-height: 1.05;
+    margin: 14px 0 8px; letter-spacing: -1.5px;
+    background: linear-gradient(90deg, var(--pink), var(--yellow), var(--mint), var(--cyan), var(--purple), var(--pink));
+    background-size: 250% auto; -webkit-background-clip: text; background-clip: text;
+    color: transparent; animation: rainbow 6s linear infinite;
+  }
+  @keyframes rainbow { to { background-position: 250% center; } }
+  .lead { color: #c8b8ff; font-size: clamp(15px, 2vw, 18px); margin: 0 0 26px; max-width: 640px; line-height: 1.6; }
+
+  /* CSS trick #2: marquee ribbon */
+  .ribbon {
+    overflow: hidden; border-radius: 999px; padding: 9px 0; margin-bottom: 34px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .ribbon-track { display: flex; gap: 26px; width: max-content; animation: slide 20s linear infinite;
+    font-size: 12px; font-weight: 900; letter-spacing: 1.5px; color: #e3d9ff; }
+  .ribbon-track span { white-space: nowrap; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  h2 { font-size: 26px; margin: 0 0 4px; }
+  .section-sub { color: #a99bd8; font-size: 14px; margin: 0 0 18px; }
+
+  /* CSS trick #3: animated glowing gradient border + 3D tilt + cursor spotlight */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .card-shell {
+    position: relative; padding: 3px; border-radius: 24px; overflow: hidden;
+    background: linear-gradient(120deg, var(--pink), var(--yellow), var(--cyan), var(--purple));
+    background-size: 300% 300%; animation: rainbow 7s ease infinite;
+    box-shadow: 0 18px 45px rgba(0,0,0,.4);
+    transition: transform .25s ease, box-shadow .25s ease;
+    transform-style: preserve-3d;
+  }
+  .card-shell:hover { transform: translateY(-8px) rotateX(3deg) rotateY(-3deg);
+    box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 0 35px rgba(0,229,255,.35); }
+  .card {
+    position: relative; height: 100%; border-radius: 21px; overflow: hidden;
+    background: rgba(16, 9, 42, .94); padding: 18px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.14), transparent 65%);
+    transition: opacity .25s;
+  }
+  .card-shell:hover .card::before { opacity: 1; }
+
+  .preview {
+    height: 155px; border-radius: 15px; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 72px; text-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  .preview::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, transparent 55%, rgba(10,5,28,.65));
+  }
+  .p-game { background: linear-gradient(135deg, #1b4f9c, #00c8ff 55%, #ffae00); }
+  .p-rocket { background: linear-gradient(135deg, #7b2ff7, #ff4fa3 55%, #ffd93d); }
+  .p-dog { background: linear-gradient(135deg, #1e3247, #5b7690 55%, #f0b784); }
+  .preview .float { animation: bob 2.4s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(-9px) rotate(4deg); } }
+  .preview .badge {
+    position: absolute; top: 10px; left: 10px; z-index: 2; font-size: 10px; font-weight: 900;
+    letter-spacing: 1.2px; padding: 4px 9px; border-radius: 999px;
+    background: rgba(8,5,24,.7); border: 1px solid rgba(255,255,255,.35);
+  }
+  .preview .count {
+    position: absolute; bottom: 9px; right: 10px; z-index: 2; font-size: 11px; font-weight: 900;
+    color: #fff; text-shadow: 0 2px 6px #000;
+  }
+
+  .card h3 { margin: 2px 0 0; font-size: 20px; font-weight: 900; }
+  .card p { margin: 0; font-size: 13px; color: #cfc2f2; line-height: 1.55; flex: 1; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 4px 9px;
+    border-radius: 999px; background: rgba(255,255,255,.1); color: #bfefff;
+    border: 1px solid rgba(255,255,255,.16); }
+  .play {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    text-decoration: none; font-weight: 900; font-size: 15px; color: var(--ink);
+    padding: 12px; border-radius: 14px;
+    background: linear-gradient(180deg, #ffe066, #ffae00);
+    box-shadow: 0 4px 0 #b96c00, 0 10px 22px rgba(255,174,0,.3);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .play:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #b96c00, 0 14px 28px rgba(255,174,0,.45); }
+  .play:active { transform: translateY(3px); box-shadow: 0 1px 0 #b96c00; }
+
+  /* Mini "what you learn" cards */
+  .learn { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 30px; }
+  .lcard {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 18px; padding: 16px; backdrop-filter: blur(10px);
+  }
+  .lcard .emoji { font-size: 28px; }
+  .lcard h4 { margin: 8px 0 4px; font-size: 15px; color: var(--yellow); }
+  .lcard p { margin: 0; font-size: 12px; color: #c8b8ff; line-height: 1.55; }
+
+  footer { text-align: center; margin-top: 44px; color: #9a8ac9; font-size: 13px; line-height: 1.7; }
+  a.foot { color: var(--cyan); text-decoration: none; font-weight: 800; }
+
+  /* Click confetti burst */
+  .confetti { position: fixed; pointer-events: none; z-index: 20; font-size: 18px;
+    animation: pop 1s ease-out forwards; }
+  @keyframes pop { to { transform: translate(var(--dx), var(--dy)) rotate(360deg); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="wrap">
+  <div class="pill"><span class="dot"></span> LIVE ON GITHUB PAGES ✦ HTML5 + JAVASCRIPT + CSS</div>
+  <h1>Learning Web 🎮</h1>
+  <p class="lead">Hi! Welcome to my little corner of the internet. Pick a game or a movie below — everything was built with <b>HTML5</b>, <b>JavaScript</b> and colorful <b>CSS</b> tricks. Click and have fun! ✨</p>
+
+  <div class="ribbon"><div class="ribbon-track">
+    <span>🚗 50 CARS &amp; PLANES</span><span>⚡ NITRO BOOST</span><span>🎨 3D REALISTIC GRAPHICS</span>
+    <span>🚀 ANIMATED MOVIES</span><span>🧠 LEARN TO CODE</span><span>💰 EARN COINS &amp; UNLOCK</span>
+    <span>🚗 50 CARS &amp; PLANES</span><span>⚡ NITRO BOOST</span><span>🎨 3D REALISTIC GRAPHICS</span>
+    <span>🚀 ANIMATED MOVIES</span><span>🧠 LEARN TO CODE</span><span>💰 EARN COINS &amp; UNLOCK</span>
+  </div></div>
+
+  <h2>🎯 Pick your adventure</h2>
+  <p class="section-sub">3 projects ready to play &amp; watch — no downloads needed!</p>
+
+  <div class="cards">
+    <div class="card-shell">
+      <div class="card">
+        <div class="preview p-game">
+          <span class="badge">★ MOST POPULAR</span>
+          <span class="float">🏎️</span>
+          <span class="count">50 vehicles · 3D</span>
+        </div>
+        <h3>Skyline Racer 3D</h3>
+        <p>Drive a shiny sports car on the highway, then press <b>SPACE</b> to unfold wings and become a jet! Pick from <b>50 cars &amp; planes</b>, earn money, unlock faster rides, and hold the <b>⚡ NITRO</b> button for crazy speed.</p>
+        <div class="tags"><span class="tag">THREE.JS 3D</span><span class="tag">REAL PHYSICS</span><span class="tag">GAME</span></div>
+        <a class="play" href="skyline-racer-3d.html">▶ PLAY NOW</a>
+      </div>
+    </div>
+
+    <div class="card-shell">
+      <div class="card">
+        <div class="preview p-rocket">
+          <span class="badge">✦ COLORFUL</span>
+          <span class="float">🚀</span>
+          <span class="count">36 seconds · 4 chapters</span>
+        </div>
+        <h3>Rocket's Rainbow Adventure</h3>
+        <p>A happy little animated movie: 3… 2… 1… <b>LIFTOFF!</b> Catch stars, visit a candy planet with dancing aliens, and watch fireworks. You can even <b>be the director</b> — change the rocket color and your hero name!</p>
+        <div class="tags"><span class="tag">CANVAS 2D</span><span class="tag">MOVIE PLAYER</span><span class="tag">REMY</span></div>
+        <a class="play" href="movie-page.html">▶ WATCH MOVIE</a>
+      </div>
+    </div>
+
+    <div class="card-shell">
+      <div class="card">
+        <div class="preview p-dog">
+          <span class="badge">🎬 CINEMATIC</span>
+          <span class="float">🐾</span>
+          <span class="count">40 seconds · 2 endings</span>
+        </div>
+        <h3>Buddy, Come Home</h3>
+        <p>A realistic short film about a lost dog and the boy who never stops looking. Rain, wet streets, hundreds of tiny fur strokes, soft light and film grain — all drawn live in JavaScript. Pick a <b>happy</b> or <b>bittersweet</b> ending.</p>
+        <div class="tags"><span class="tag">REALISTIC ART</span><span class="tag">RAIN &amp; LIGHT</span><span class="tag">SHORT FILM</span></div>
+        <a class="play" href="buddy-come-home.html">▶ WATCH FILM</a>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:44px">🧠 What's inside the code?</h2>
+  <p class="section-sub">Cool tricks you can learn and remix!</p>
+  <div class="learn">
+    <div class="lcard"><div class="emoji">🌈</div><h4>CSS Magic</h4><p>Animated rainbow gradients, glowing borders, glass cards, 3D tilt, twinkling stars and film grain — no images!</p></div>
+    <div class="lcard"><div class="emoji">🎨</div><h4>HTML5 Canvas</h4><p>Movies are just drawings that change 60 times a second. Every position is calculated from time <b>t</b>, so you can scrub backwards!</p></div>
+    <div class="lcard"><div class="emoji">🛩️</div><h4>Real 3D + Physics</h4><p>Thrust, drag, gravity, lift vs weight, tire grip and banked turns — real equations powering a 3D WebGL world.</p></div>
+    <div class="lcard"><div class="emoji">🎮</div><h4>JavaScript Fun</h4><p>Buttons, keyboards, money, unlockable vehicles, sound effects and save files — all with plain JavaScript.</p></div>
+  </div>
+
+  <footer>
+    Made with ❤️ using <b>HTML5 + JavaScript + CSS</b> &nbsp;·&nbsp; Hosted on <a class="foot" href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a><br>
+    Tip: open any game, press <b>SPACE</b>, and see what happens! ✨
+  </footer>
+</div>
+
+<script>
+  // Cursor spotlight + 3D tilt on each card
+  document.querySelectorAll('.card-shell').forEach(shell => {
+    const card = shell.querySelector('.card');
+    shell.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5;
+      shell.style.transform = `translateY(-8px) rotateX(${-dy * 8}deg) rotateY(${dx * 8}deg)`;
+    });
+    shell.addEventListener('mouseleave', () => { shell.style.transform = ''; });
+  });
+  // Tiny confetti burst wherever you click!
+  const bits = ['✨','⭐','🎉','💥','🌈','🚀','⚡'];
+  document.addEventListener('pointerdown', e => {
+    for (let i = 0; i < 6; i++) {
+      const s = document.createElement('span');
+      s.className = 'confetti'; s.textContent = bits[Math.floor(Math.random() * bits.length)];
+      s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
+      s.style.setProperty('--dx', (Math.random() - .5) * 160 + 'px');
+      s.style.setProperty('--dy', (Math.random() - .5) * 160 - 40 + 'px');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1000);
+    }
+  });
+</script>
+</body>
+</html>

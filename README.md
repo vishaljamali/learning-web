@@ -1,11 +1,12 @@
 # Learning Web 🚀
 
-Fun HTML5 + JavaScript + CSS projects. Open any `.html` file in a browser — no install needed!
+Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pages site) to explore everything — no install needed!
 
 ## Projects
 
 | File | What it is |
 | --- | --- |
+| `index.html` | **Games & Movies Hub** — colorful landing page with animated cards linking to every project. |
 | `skyline-racer-3d.html` | **Skyline Racer 3D** — a realistic 3D car & jet game built with Three.js. Choose from **50 cars and planes**, earn money, unlock faster vehicles, hold the **⚡ NITRO** button, and transform from car to jet with **SPACE**. Real physics: thrust, drag, gravity, lift, tire grip, banked turns. |
 | `movie-page.html` | **Rocket's Rainbow Adventure** — a colorful 36-second animated movie drawn on `<canvas>` with a player, chapters, captions, and a "Be the Director" panel. |
 | `buddy-come-home.html` | **Buddy, Come Home** — a cinematic realistic short about a lost dog and a boy, with rain, wet reflections, fur strokes, film grain, and two endings. |
