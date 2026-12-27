@@ -8,6 +8,6 @@
     "tunnel": "npx cloudflared tunnel --url http://localhost:8787"
   },
   "engines": {
-    "node": ">=18"
+    "node": "24"
   }
 }
