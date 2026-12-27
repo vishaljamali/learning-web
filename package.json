@@ -1,0 +1,13 @@
+{
+  "name": "learning-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fun HTML5, JavaScript and CSS projects for kids, plus CampusRent and My Renters with a shared login server.",
+  "scripts": {
+    "start": "node server.js",
+    "tunnel": "npx cloudflared tunnel --url http://localhost:8787"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -33,7 +33,7 @@
     background: linear-gradient(135deg, rgba(30,90,130,.28), transparent 45%, rgba(255,190,110,.22));
     mix-blend-mode: soft-light; }
   .film-grain { position: fixed; inset: -40%; pointer-events: none; z-index: 2; opacity: .05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' [PERSON_NAME] baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     animation: grainShift .4s steps(3) infinite; }
   @keyframes grainShift { 0%{transform:translate(0,0)} 33%{transform:translate(-2%,2%)} 66%{transform:translate(2%,-2%)} }
 
@@ -847,7 +847,38 @@ const G = {
   started: false, mode: 'car', morph: 0, speed: 0, vx: 0, vy: 0,
   x: 0, y: 0, heading: 0, pitch: 0, bank: 0, suspension: 0,
   thrust: 0, drag: 0, lift: 0, score: 0, ringCount: 0,
-  boost: 100, crashed: false, autoLand: false, time: 0, perf: VEHICLES[0], money: 1500
+  boost: 100, crashed: false, autoLand: false, time: 0, perf: VEHICLES[0], money: 1500, dist: 0
+};
+const RACE_DIST = 2500;
+const G2 = { ...G, x: -4, money: 0, dist: 0 };
+const twoPlayers = { on: false };
+let finished = false, winner = -1;
+const camera2 = camera.clone();
+const vehicle2 = vehicle.clone(true);
+const bodyMat2 = bodyMat.clone(), wingMat2 = wingMat.clone();
+const thrustMat2 = thrustMat.clone(), tailMat2 = tailMat.clone();
+bodyMat2.color.set(0x00e5ff); wingMat2.color.set(0xffd93d);
+thrustMat2.color.set(0x7df9ff); tailMat2.emissive.set(0xff4fa3);
+vehicle2.traverse(o => {
+  if (o.material === bodyMat) o.material = bodyMat2;
+  else if (o.material === wingMat) o.material = wingMat2;
+  else if (o.material === thrustMat) o.material = thrustMat2;
+  else if (o.material === tailMat) o.material = tailMat2;
+});
+const contactShadow2 = contactShadow.clone();
+contactShadow2.material = contactShadow.material.clone();
+scene.add(vehicle2, contactShadow2);
+vehicle2.visible = false; contactShadow2.visible = false;
+const groups2 = vehicle2.children.filter(c => c.isGroup);
+const P1PARTS = { vehicle, wings, wheels, spoiler, thrustMat, mainThrust, contactShadow };
+const P2PARTS = {
+  vehicle: vehicle2,
+  wings: groups2[groups2.length - 1],
+  wheels: groups2.slice(0, 4),
+  spoiler: vehicle2.children.find(c => c.isMesh && Math.abs(c.position.z - 2.05) < .01 && c.position.y > 1.3),
+  thrustMat: thrustMat2,
+  mainThrust: vehicle2.children.find(c => c.isMesh && c.position.z > 3),
+  contactShadow: contactShadow2
 };
 loadProgress();
 const nitroBtn = document.getElementById('nitroBtn');
@@ -940,97 +971,103 @@ function fanfare(notes) { notes.forEach((f, i) => beep(f, .18, i * .11)); }
 
 // ---------- Controls / physics ----------
 const maxCar = 72, maxJet = 145;
-function update(dt) {
-  G.time += dt;
-  if (!G.started || G.crashed) return;
-  const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown;
-  const left = keys.KeyA || keys.ArrowLeft, right = keys.KeyD || keys.ArrowRight;
-  const boostKey = keys.ShiftLeft || keys.ShiftRight || keys.nitro;
-  const boosting = boostKey && G.boost > 2 && (up || G.mode === 'jet');
-  if (boosting) G.boost = Math.max(0, G.boost - dt * 22);
-  else G.boost = Math.min(100, G.boost + dt * 14);
+function updatePlayer(dt, P, parts, ctrl) {
+  P.time += dt;
+  if (!P.started || P.crashed || finished) return;
+  const up = ctrl.up, down = ctrl.down, left = ctrl.left, right = ctrl.right;
+  const boostKey = ctrl.boost;
+  const boosting = boostKey && P.boost > 2 && (up || P.mode === 'jet');
+  if (boosting) P.boost = Math.max(0, P.boost - dt * 22);
+  else P.boost = Math.min(100, P.boost + dt * 14);
 
   // Smooth vehicle transformation
-  G.morph += ((G.mode === 'jet' ? 1 : 0) - G.morph) * Math.min(1, dt * 3.5);
-  wings.scale.setScalar(Math.max(.001, G.morph));
-  wheels.forEach(w => w.scale.setScalar(Math.max(.001, 1 - G.morph)));
-  spoiler.visible = G.morph < .5;
-  thrustMat.opacity = G.morph * (boosting ? .95 : .4 + .15 * Math.sin(G.time * 30));
-  mainThrust.scale.y = boosting ? 1.9 : 1;
+  P.morph += ((P.mode === 'jet' ? 1 : 0) - P.morph) * Math.min(1, dt * 3.5);
+  parts.wings.scale.setScalar(Math.max(.001, P.morph));
+  parts.wheels.forEach(w => w.scale.setScalar(Math.max(.001, 1 - P.morph)));
+  parts.spoiler.visible = P.morph < .5;
+  parts.thrustMat.opacity = P.morph * (boosting ? .95 : .4 + .15 * Math.sin(P.time * 30));
+  parts.mainThrust.scale.y = boosting ? 1.9 : 1;
 
   const steer = (left ? 1 : 0) - (right ? 1 : 0);
   const pitchIn = (up ? 1 : 0) - (down ? 1 : 0);
-  const onGround = G.y <= .02;
+  const onGround = P.y <= .02;
 
   // 1) ENGINE THRUST minus DRAG (air resistance grows with speed squared)
-  const throttle = up ? 1 : (down && G.mode === 'car' ? -0.45 : 0);
-  const thrust = (G.mode === 'jet'
+  const throttle = up ? 1 : (down && P.mode === 'car' ? -0.45 : 0);
+  const thrust = (P.mode === 'jet'
     ? (up ? 34 : down ? 12 : 22) + (boosting ? 34 : 0)
-    : throttle * (G.speed >= 0 ? 26 : 20) + (boosting ? 22 : 0)) * (G.perf ? G.perf.powerMul : 1);
+    : throttle * (P.speed >= 0 ? 26 : 20) + (boosting ? 22 : 0)) * (P.perf ? P.perf.powerMul : 1);
   const rolling = onGround ? 1.2 : 0;
-  const drag = 0.0016 * G.speed * Math.abs(G.speed) + rolling * Math.sign(G.speed);
-  G.thrust = thrust; G.drag = drag;
-  G.speed = Math.max(-12, G.speed + (thrust - drag) * dt);
+  const drag = 0.0016 * P.speed * Math.abs(P.speed) + rolling * Math.sign(P.speed);
+  P.thrust = thrust; P.drag = drag;
+  P.speed = Math.max(-12, P.speed + (thrust - drag) * dt);
 
   // 2) LIFT vs GRAVITY: wings need speed + angle of attack to hold the jet up
-  G.lift = 0;
-  if (G.mode === 'jet' && G.morph > .3) {
-    const aoa = G.pitch;
-    G.lift = 0.0024 * Math.max(0, G.speed) ** 2 * (1 + aoa * 2.4) * G.morph;
-    G.vy += (G.lift - GRAVITY + Math.sin(aoa) * thrust * .35 - G.vy * .35) * dt;
-    G.y += G.vy * dt;
+  P.lift = 0;
+  if (P.mode === 'jet' && P.morph > .3) {
+    const aoa = P.pitch;
+    P.lift = 0.0024 * Math.max(0, P.speed) ** 2 * (1 + aoa * 2.4) * P.morph;
+    P.vy += (P.lift - GRAVITY + Math.sin(aoa) * thrust * .35 - P.vy * .35) * dt;
+    P.y += P.vy * dt;
   } else {
-    G.vy -= GRAVITY * dt;
-    G.y += G.vy * dt;
+    P.vy -= GRAVITY * dt;
+    P.y += P.vy * dt;
   }
-  if (G.y <= 0) {
-    if (G.vy < -22) { G.crashed = true; showToast('💥 HARD LANDING! Press R'); }
-    G.y = 0; G.vy = 0;
-    G.suspension = 1;
+  if (P.y <= 0) {
+    if (P.vy < -22) { P.crashed = true; showToast('💥 HARD LANDING! Press R'); }
+    P.y = 0; P.vy = 0;
+    P.suspension = 1;
   }
-  G.suspension = Math.max(0, G.suspension - dt * 3);
+  P.suspension = Math.max(0, P.suspension - dt * 3);
 
   // 3) STEERING, TIRE GRIP & BANKED TURNS
-  if (G.mode === 'car' && onGround) {
+  if (P.mode === 'car' && onGround) {
     // Tires cannot turn a parked car; grip damps sideways sliding
-    const speedFactor = Math.min(Math.abs(G.speed) / 12, 1);
-    const lateralForce = steer * 24 * (G.perf ? G.perf.handlingMul : 1) * speedFactor * Math.min(Math.abs(G.speed) / 25, 1.4);
-    G.vx += (lateralForce - G.vx * 5.5) * dt;
-    G.x += G.vx * dt;
-    G.bank += (-G.vx * .014 - G.bank) * Math.min(1, dt * 8);
-    G.heading += (-G.vx * .012 - G.heading) * Math.min(1, dt * 6);
-    G.pitch += (G.suspension * -.04 - G.pitch) * Math.min(1, dt * 6);
-    if (Math.abs(G.x) > 11.3) { // guardrail bounce
-      G.x = Math.sign(G.x) * 11.3; G.vx *= -.35; G.speed *= .88;
+    const speedFactor = Math.min(Math.abs(P.speed) / 12, 1);
+    const lateralForce = steer * 24 * (P.perf ? P.perf.handlingMul : 1) * speedFactor * Math.min(Math.abs(P.speed) / 25, 1.4);
+    P.vx += (lateralForce - P.vx * 5.5) * dt;
+    P.x += P.vx * dt;
+    P.bank += (-P.vx * .014 - P.bank) * Math.min(1, dt * 8);
+    P.heading += (-P.vx * .012 - P.heading) * Math.min(1, dt * 6);
+    P.pitch += (P.suspension * -.04 - P.pitch) * Math.min(1, dt * 6);
+    if (Math.abs(P.x) > 11.3) { // guardrail bounce
+      P.x = Math.sign(P.x) * 11.3; P.vx *= -.35; P.speed *= .88;
       showToast('⚡ GUARDRAIL!');
-      for (let i = 0; i < 6; i++) emit(G.x, .6, 0, 0xffd93d, .7);
+      for (let i = 0; i < 6; i++) emit(P.x, .6, 0, 0xffd93d, .7);
     }
   } else {
     // Coordinated turn: banking tilts the lift vector sideways
-    G.bank += (steer * -.55 - G.bank) * Math.min(1, dt * 3.5);
-    G.pitch += (pitchIn * .38 - G.pitch) * Math.min(1, dt * 3);
-    const turnRate = GRAVITY * Math.tan(-G.bank) / Math.max(Math.abs(G.speed), 25);
-    G.heading = Math.max(-.85, Math.min(.85, G.heading + turnRate * dt * 1.4));
-    G.vx = Math.sin(G.heading) * G.speed * .55;
-    G.x += G.vx * dt;
-    G.x = Math.max(-85, Math.min(85, G.x));
-    if (G.autoLand) {
-      G.pitch += (-.12 - G.pitch) * Math.min(1, dt * 3);
-      G.bank *= Math.max(0, 1 - dt * 3);
-      G.heading *= Math.max(0, 1 - dt * 2);
-      if (G.y < .05) { G.autoLand = false; G.mode = 'car'; showToast('🚗 LANDED!'); }
+    P.bank += (steer * -.55 - P.bank) * Math.min(1, dt * 3.5);
+    P.pitch += (pitchIn * .38 - P.pitch) * Math.min(1, dt * 3);
+    const turnRate = GRAVITY * Math.tan(-P.bank) / Math.max(Math.abs(P.speed), 25);
+    P.heading = Math.max(-.85, Math.min(.85, P.heading + turnRate * dt * 1.4));
+    P.vx = Math.sin(P.heading) * P.speed * .55;
+    P.x += P.vx * dt;
+    P.x = Math.max(-85, Math.min(85, P.x));
+    if (P.autoLand) {
+      P.pitch += (-.12 - P.pitch) * Math.min(1, dt * 3);
+      P.bank *= Math.max(0, 1 - dt * 3);
+      P.heading *= Math.max(0, 1 - dt * 2);
+      if (P.y < .05) { P.autoLand = false; P.mode = 'car'; showToast('🚗 LANDED!'); }
     }
   }
 
-  vehicle.position.set(G.x, G.y, 0);
-  contactShadow.position.set(G.x, .03, 0);
-  contactShadow.material.opacity = Math.max(.06, .55 - G.y * .045);
-  contactShadow.scale.setScalar(1 + G.y * .05);
-  vehicle.rotation.set(G.mode === 'jet' ? G.pitch * .6 : G.pitch, G.heading, G.bank);
-  if (G.morph < .5) wheels.forEach(w => w.children[0].rotation.x -= G.speed * dt * .35);
+  parts.vehicle.position.set(P.x, P.y, 0);
+  parts.contactShadow.position.set(P.x, .03, 0);
+  parts.contactShadow.material.opacity = Math.max(.06, .55 - P.y * .045);
+  parts.contactShadow.scale.setScalar(1 + P.y * .05);
+  parts.vehicle.rotation.set(P.mode === 'jet' ? P.pitch * .6 : P.pitch, P.heading, P.bank);
+  if (P.morph < .5) parts.wheels.forEach(w => w.children[0].rotation.x -= P.speed * dt * .35);
+
+  const travelled = Math.abs(P.speed * Math.cos(P.heading)) * dt;
+  P.dist += travelled;
+  P.score += travelled * .4;
+  P.money += travelled * .35;
+  if (P.dist >= RACE_DIST && !finished) finishRace(P === G ? 0 : 1);
+}
 
   // World scroll = forward component of velocity
-  const dz = G.speed * Math.cos(G.heading) * dt;
+  const dz = Math.max(G.speed, twoPlayers.on ? G2.speed : 0) * Math.cos(G.heading) * dt;
   for (const d of dashes) { d.position.z += dz; if (d.position.z > 45) d.position.z -= 70 * 18; }
   asphaltTex.offset.y -= dz * .06;
   for (const s of scrollers) {
@@ -1046,6 +1083,23 @@ function update(dt) {
     c.position.z += dz * .12;
     if (c.position.z > 120) c.position.set((Math.random() - .5) * 420, 65 + Math.random() * 55, -620);
   }
+function scrollWorld(dt, dz) {
+  for (const p of particles) {
+    if (p.life <= 0) continue;
+    p.life -= dt; p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += (p.vz + Math.max(G.speed, twoPlayers.on ? G2.speed : 0) * .4) * dt;
+    p.mesh.material.opacity = Math.max(0, p.life * .45);
+    if (p.life <= 0) p.mesh.visible = false;
+  }
+  if (audio && soundOn) {
+    engOsc.frequency.setTargetAtTime(45 + Math.abs(Math.max(G.speed, twoPlayers.on ? G2.speed : 0)) * 2.2 + G.morph * 25, audio.currentTime, .08);
+    engGain.gain.setTargetAtTime(.03 + Math.min(Math.abs(Math.max(G.speed, twoPlayers.on ? G2.speed : 0)), 120) * .00045, audio.currentTime, .1);
+    noiseGain.gain.setTargetAtTime(G.morph * (.01 + Math.abs(Math.max(G.speed, twoPlayers.on ? G2.speed : 0)) * .0003) + (boosting ? .025 : 0), audio.currentTime, .1);
+  }
+}
+
+
+function checkInteractions(P) {
   for (const t of traffic) {
     t.obj.position.z += dz - t.speed * dt;
     if (t.obj.position.z > 45) {
@@ -1053,8 +1107,8 @@ function update(dt) {
       t.lane = [-8, -4, 4, 8][Math.floor(Math.random() * 4)];
       t.obj.position.x = t.lane;
     }
-    if (G.y < 2.2 && Math.abs(t.obj.position.z) < 3.1 && Math.abs(t.obj.position.x - G.x) < 2.2) {
-      G.crashed = true; showToast('💥 CRASH! Press R to restart');
+    if (P.y < 2.2 && Math.abs(t.obj.position.z) < 3.1 && Math.abs(t.obj.position.x - P.x) < 2.2) {
+      crashPlayer(P);
     }
   }
   for (const r of rings) {
@@ -1065,28 +1119,13 @@ function update(dt) {
       r.collected = false;
       r.obj.position.set((Math.random() - .5) * 44, 12 + Math.random() * 34, -420 - Math.random() * 160);
     }
-    if (G.y > 2 && Math.abs(r.obj.position.z) < 6 &&
-        Math.hypot(G.x - r.obj.position.x, G.y - r.obj.position.y) < 6.5) {
+    if (P.y > 2 && Math.abs(r.obj.position.z) < 6 &&
+        Math.hypot(P.x - r.obj.position.x, G.y - r.obj.position.y) < 6.5) {
       r.collected = true; r.obj.visible = false;
-      G.ringCount++; G.score += 250; G.money += 300; G.boost = Math.min(100, G.boost + 30);
+      P.ringCount++; P.score += 250; P.money += 300; P.boost = Math.min(100, P.boost + 30);
       showToast('⭐ RING +$300 + NITRO!'); beep(880, .12); beep(1175, .15, .1);
       setTimeout(() => { r.obj.visible = true; r.obj.position.z = -520; }, 300);
     }
-  }
-  for (const p of particles) {
-    if (p.life <= 0) continue;
-    p.life -= dt; p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt;
-    p.mesh.position.z += (p.vz + G.speed * .4) * dt;
-    p.mesh.material.opacity = Math.max(0, p.life * .45);
-    if (p.life <= 0) p.mesh.visible = false;
-  }
-  G.score += Math.abs(G.speed) * dt * .4;
-  G.money += Math.abs(dz) * .35;
-
-  if (audio && soundOn) {
-    engOsc.frequency.setTargetAtTime(45 + Math.abs(G.speed) * 2.2 + G.morph * 25, audio.currentTime, .08);
-    engGain.gain.setTargetAtTime(.03 + Math.min(Math.abs(G.speed), 120) * .00045, audio.currentTime, .1);
-    noiseGain.gain.setTargetAtTime(G.morph * (.01 + Math.abs(G.speed) * .0003) + (boosting ? .025 : 0), audio.currentTime, .1);
   }
 }
 
