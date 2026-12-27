@@ -280,33 +280,14 @@
 
   <footer>
     Shares data with CampusRent using <b>localStorage</b> ·
-    <button class="link-btn" id="resetBtn" type="button" style="border:0;background:none;color:var(--brand);font-weight:800;text-decoration:underline;padding:4px;cursor:pointer">Reset demo data</button>
+    <button class="link-btn" id="resetBtn" type="button" style="background:none;color:var(--brand);font-weight:800;text-decoration:underline;padding:4px;cursor:pointer">Clear data</button>
   </footer>
-</div>
-
-<div class="overlay open" id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
-  <div class="modal">
-    <div class="logo">🔒</div>
-    <h2 id="pinTitle">Owner only</h2>
-    <p>This desk shows who rented things. Enter your owner PIN to open it.</p>
-    <form id="pinForm">
-      <div class="field">
-        <label for="pinInput">Owner PIN</label>
-        <input id="pinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="4 numbers" autocomplete="off">
-      </div>
-      <p class="err" id="pinErr" role="alert"></p>
-      <button class="btn" type="submit" style="width:100%">Open owner desk</button>
-    </form>
-    <div class="hint-box">Demo owner PIN: 1234</div>
-    <p class="login-note" style="font-size:11px;color:var(--muted);margin:12px 0 0;text-align:center">Local demo PIN, not real security.</p>
-  </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
   const KEY = 'campusRentStateV2';
-  const OWNER_PIN = '1234';
   const API = location.protocol === 'file:' ? 'http://localhost:8787/api' : (location.origin + '/api');
   let serverMode = false;
   function canUseServer() { return true; }
@@ -327,21 +308,12 @@
   function newAccount(user, pass) {
     return { user, pass, coins: 150, saved: 0, favs: [], rentals: [], lastBonus: '' };
   }
-  function demoLog() {
-    const now = Date.now(), day = 86400000;
-    return [
-      { hid: 'd1', renter: 'Maya', id: 'i1', name: 'Calculus Textbook', emoji: '📖', days: 3, paid: 24, deposit: 5, start: now - day, until: now + 2 * day, returned: false, demo: true },
-      { hid: 'd2', renter: 'Leo', id: 'i2', name: 'City Bike', emoji: '🚲', days: 2, paid: 24, deposit: 5, start: now - day, until: now + day, returned: false, demo: true },
-      { hid: 'd3', renter: 'Zoe', id: 'i4', name: 'Acoustic Guitar', emoji: '🎸', days: 4, paid: 40, deposit: 5, start: now - 6 * day, until: now - 2 * day, returned: true, demo: true },
-      { hid: 'd4', renter: 'Maya', id: 'i19', name: 'Power Bank', emoji: '🔌', days: 2, paid: 8, deposit: 5, start: now - 9 * day, until: now - 7 * day, returned: true, demo: true }
-    ];
-  }
   function defaultState() {
     return {
       items: [],
       accounts: [newAccount('You', '1234'), newAccount('Maya', '1234'), newAccount('Leo', '1234'), newAccount('Zoe', '1234')],
       currentUser: null,
-      history: demoLog()
+      history: []
     };
   }
   function load() {
@@ -350,7 +322,6 @@
       if (!raw) { const d = defaultState(); localStorage.setItem(KEY, JSON.stringify(d)); return d; }
       const s = JSON.parse(raw);
       if (!s || !Array.isArray(s.accounts) || !Array.isArray(s.history)) return defaultState();
-      if (!s.history.length) { s.history = demoLog(); localStorage.setItem(KEY, JSON.stringify(s)); }
       return s;
     } catch (e) { return defaultState(); }
   }
@@ -398,7 +369,7 @@
     }).join('') : `<div class="empty" style="grid-column:1/-1"><span class="big">👋</span><b>No accounts have logged in yet</b><p>Open CampusRent and log in — that account will show up here!</p></div>`;
     $('statPeople').textContent = logged.length;
     const unused = state.accounts.length - logged.length;
-    $('unusedNote').textContent = unused > 0 ? `${unused} demo account${unused > 1 ? 's' : ''} not logged in yet.` : 'All accounts have logged in at least once.';
+    $('unusedNote').textContent = unused > 0 ? `${unused} account${unused > 1 ? 's' : ''} not logged in yet.` : 'All accounts have logged in at least once.';
   }
   function renderLog() {
     const word = $('search').value.trim().toLowerCase();
@@ -431,15 +402,13 @@
     const h = state.history.find(x => x.hid === hid);
     if (!h || h.returned) return;
     h.returned = true;
-    if (!h.demo) {
-      const a = state.accounts.find(x => x.user === h.renter);
-      if (a) {
-        const idx = a.rentals.findIndex(r => r.id === h.id);
-        if (idx >= 0) {
-          const r = a.rentals[idx];
-          a.rentals.splice(idx, 1);
-          a.coins += r.deposit + 2;
-        }
+    const a = state.accounts.find(x => x.user === h.renter);
+    if (a) {
+      const idx = a.rentals.findIndex(r => r.id === h.id);
+      if (idx >= 0) {
+        const r = a.rentals[idx];
+        a.rentals.splice(idx, 1);
+        a.coins += r.deposit + 2;
       }
     }
     save(); renderAll();
@@ -456,15 +425,6 @@
     toast('↩️ Returned ' + n + ' rental' + (n > 1 ? 's' : '') + '!');
   }
 
-  $('pinForm').addEventListener('submit', e => {
-    e.preventDefault();
-    if ($('pinInput').value.trim() !== OWNER_PIN) {
-      $('pinErr').textContent = 'Wrong PIN. Demo PIN is 1234.';
-      return;
-    }
-    $('pinOverlay').classList.remove('open');
-    toast('🔒 Owner desk unlocked');
-  });
   $('search').addEventListener('input', renderLog);
   $('chips').addEventListener('click', e => {
     const b = e.target.closest('[data-filter]'); if (!b) return;
@@ -488,14 +448,14 @@
     state.history.unshift({
       hid: 'm' + now, renter, id: 'manual' + now, name, emoji: '📦',
       days, paid: days * rate, deposit: 0, start: now, until: now + days * 86400000,
-      returned: false, demo: true
+      returned: false
     });
     save(); $('logForm').reset(); renderAll();
     toast('✅ Added rental for ' + renter);
   });
   $('resetBtn').addEventListener('click', () => {
     state = defaultState(); save(); renderAll();
-    toast('Demo data reset.');
+    toast('Data cleared.');
   });
   window.addEventListener('storage', e => { if (e.key === KEY) { state = load(); renderAll(); } });
 
