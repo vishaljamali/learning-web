@@ -196,7 +196,7 @@
       </div>
     </div>
     <div class="only">🔒 Only you</div>
-    <div class="mode-badge" id="modeBadge">💾 Local</div>
+    <a class="mode-badge" id="modeBadge" href="http://localhost:8787/" style="text-decoration:none">💾 Local</a>
     <a class="btn ghost" href="../student-rental/index.html">🎒 Open CampusRent</a>
   </div>
 </header>
@@ -506,7 +506,7 @@
   (async () => {
     if (!(await serverPing())) return;
     serverMode = true;
-    $('modeBadge').textContent = '🟢 Server (all accounts)';
+    $('modeBadge').textContent = '🟢 Server · localhost:8787';
     $('modeBadge').style.display = 'flex';
     const remote = await serverGet().catch(() => null);
     if (remote) { state = remote; lastSeenUpdate = remote.updatedAt || 0; renderAll(); }

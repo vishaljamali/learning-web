@@ -185,6 +185,12 @@
   <h1>Learning Web 🎮</h1>
   <p class="lead">Hi! Welcome to my little corner of the internet. Pick a game or a movie below — everything was built with <b>HTML5</b>, <b>JavaScript</b> and colorful <b>CSS</b> tricks. Click and have fun! ✨</p>
 
+  <div id="serverBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:12px 16px;background:#edf5ee;border:1px solid #cfe4d3;border-radius:14px;color:#1f5c5a;font-size:13px;font-weight:800">
+    🟢 Shared login server is ON
+    <a href="student-rental/index.html" style="color:#1f5c5a;text-decoration:underline">🎒 CampusRent</a>
+    <a href="owner-desk/index.html" style="color:#1f5c5a;text-decoration:underline">🔒 My Renters</a>
+  </div>
+
   <div class="ribbon"><div class="ribbon-track">
     <span>🚗 50 CARS &amp; PLANES</span><span>⚡ NITRO BOOST</span><span>🎨 3D REALISTIC GRAPHICS</span>
     <span>🚀 ANIMATED MOVIES</span><span>🧠 LEARN TO CODE</span><span>💰 EARN COINS &amp; UNLOCK</span>
@@ -323,6 +329,18 @@
       setTimeout(() => s.remove(), 1000);
     }
   });
+
+  // Show quick server links when the shared login server is running
+  (async () => {
+    if (location.protocol !== 'file:' && location.hostname !== 'localhost' && location.hostname !== '[IP_ADDRESS]') return;
+    try {
+      const r = await fetch('http://localhost:8787/api/ping', { signal: AbortSignal.timeout(600) });
+      if (r.ok) {
+        const bar = document.getElementById('serverBar');
+        if (bar) bar.style.display = 'flex';
+      }
+    } catch (e) {}
+  })();
 </script>
 </body>
 </html>
