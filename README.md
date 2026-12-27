@@ -11,7 +11,7 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `movie-page.html` | **Rocket's Rainbow Adventure** — a colorful 36-second animated movie drawn on `<canvas>` with a player, chapters, captions, and a "Be the Director" panel. |
 | `buddy-come-home.html` | **Buddy, Come Home** — a cinematic realistic short about a lost dog and a boy, with rain, wet reflections, fur strokes, film grain, and two endings. |
 | `student-rental/index.html` | **CampusRent** — a calm, clean student rental app with **student accounts** (log in or sign up; demo password `1234`). Search and filter **24 borrowable items**, save favorites, choose rental days, track active rentals, return one item or **Return all**, claim daily coins, and list your own items. Saves state with `localStorage`. |
-| `owner-desk/index.html` | **My Renters** — private owner desk (demo PIN `1234`) showing every student account and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
+| `owner-desk/index.html` | **My Renters** — private owner desk (demo PIN `1234`) showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
 
 ## Controls in Skyline Racer 3D
 - `W` / `↑` accelerate &nbsp;·&nbsp; `S` / `↓` brake / descend

@@ -105,6 +105,7 @@
   }
   .person b { display: block; font-size: 15px; overflow-wrap: anywhere; }
   .person span { font-size: 12px; color: var(--muted); }
+  .person .status { color: #39734c; font-size: 10px; }
 
   .row {
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
@@ -202,7 +203,7 @@
     </div>
     <div class="stats">
       <div class="stat"><b id="statActive">0</b><span>ACTIVE RENTALS</span></div>
-      <div class="stat"><b id="statPeople">0</b><span>STUDENTS</span></div>
+      <div class="stat"><b id="statPeople">0</b><span>LOGGED IN ACCOUNTS</span></div>
       <div class="stat"><b id="statCoins">0</b><span>COINS EARNED</span></div>
     </div>
   </section>
@@ -210,11 +211,12 @@
   <section class="panel">
     <div class="panel-head">
       <div>
-        <h2>👥 Student accounts</h2>
-        <p class="hint">Everyone who can log in and rent something.</p>
+        <h2>👥 Accounts that logged in</h2>
+        <p class="hint">Only students who logged in to CampusRent appear here, with their last login time.</p>
       </div>
     </div>
     <div class="people" id="peopleList"></div>
+    <p class="hint" id="unusedNote" style="margin:12px 0 0"></p>
   </section>
 
   <section class="panel">
@@ -345,16 +347,26 @@
   function fmtDate(ms) {
     return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
+  function fmtTime(iso) {
+    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
   function renderPeople() {
-    $('peopleList').innerHTML = state.accounts.map(a => {
+    const logged = state.accounts.filter(a => a.lastLogin);
+    $('peopleList').innerHTML = logged.length ? logged.map(a => {
       const active = state.history.filter(h => h.renter === a.user && !h.returned).length;
       const done = state.history.filter(h => h.renter === a.user && h.returned).length;
+      const now = state.currentUser === a.user;
       return `<div class="person">
         <div class="avatar">${escapeHTML(a.user.charAt(0).toUpperCase())}</div>
-        <div><b>${escapeHTML(a.user)}</b><span>${active} active · ${done} returned</span></div>
+        <div>
+          <b>${escapeHTML(a.user)} ${now ? '<span class="status" style="margin-left:4px">ONLINE</span>' : ''}</b>
+          <span>Last login: ${fmtTime(a.lastLogin)}<br>${active} active · ${done} returned</span>
+        </div>
       </div>`;
-    }).join('');
-    $('statPeople').textContent = state.accounts.length;
+    }).join('') : `<div class="empty" style="grid-column:1/-1"><span class="big">👋</span><b>No accounts have logged in yet</b><p>Open CampusRent and log in — that account will show up here!</p></div>`;
+    $('statPeople').textContent = logged.length;
+    const unused = state.accounts.length - logged.length;
+    $('unusedNote').textContent = unused > 0 ? `${unused} demo account${unused > 1 ? 's' : ''} not logged in yet.` : 'All accounts have logged in at least once.';
   }
   function renderLog() {
     const word = $('search').value.trim().toLowerCase();

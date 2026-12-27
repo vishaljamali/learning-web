@@ -620,7 +620,7 @@
   ];
 
   function newAccount(user, pass) {
-    return { user, pass, coins: 150, saved: 0, favs: [], rentals: [], lastBonus: '' };
+    return { user, pass, coins: 150, saved: 0, favs: [], rentals: [], lastBonus: '', lastLogin: '', logins: 0 };
   }
 
   function defaultState() {
@@ -643,6 +643,8 @@
       merged.accounts.forEach(a => {
         a.favs = Array.isArray(a.favs) ? a.favs : [];
         a.rentals = Array.isArray(a.rentals) ? a.rentals : [];
+        if (typeof a.lastLogin !== 'string') a.lastLogin = '';
+        if (typeof a.logins !== 'number') a.logins = 0;
       });
       const known = new Set(merged.items.map(i => i.id));
       BASE_ITEMS.forEach(b => { if (!known.has(b.id)) merged.items.push({ ...b }); });
@@ -812,6 +814,8 @@
         return;
       }
       const acc = newAccount(user, pass);
+      acc.lastLogin = new Date().toISOString();
+      acc.logins = 1;
       state.accounts.push(acc);
       state.currentUser = user;
       save(); $('loginForm').reset(); renderAll();
@@ -823,6 +827,8 @@
       $('loginErr').textContent = 'Wrong user name or password. Hint: password 1234';
       return;
     }
+    acc.lastLogin = new Date().toISOString();
+    acc.logins = (acc.logins || 0) + 1;
     state.currentUser = acc.user;
     save(); $('loginForm').reset(); renderAll();
     toast('👋 Welcome back, ' + acc.user + '!');
