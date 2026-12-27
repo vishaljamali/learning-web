@@ -14,17 +14,29 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `owner-desk/index.html` | **My Renters** — owner desk showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
 | `train-control/index.html` | **Signal Cabin — Train Traffic Control** — a 2D top-view station simulation with two main lines, two platform loops, a goods siding and a crossover. Uses Indian Railways / IRSEM-style **pushbutton interlocking**: `GN + UN` for main routes, `SH-GN + UN` for shunting, `WN` / `WWN` for points, sectional route locking, approach locking, emergency buttons with counters, buzzer, SM's key, hint system, and score. |
 
-## Run the shared login server 🖥️
-All student accounts, logins and rentals can live on one real Node.js server instead of only in your browser:
+## Run ALL pages with server.js 🖥️
+One Node.js server serves **every HTML page** in this repo, plus the shared login/rental API:
 
 ```bash
 node server.js
 ```
 
-Then open **http://localhost:8787** (or `http://localhost:8787/student-rental/index.html` and `http://localhost:8787/owner-desk/index.html`). Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
+Then open **http://localhost:8787** — every link on the hub works! Direct page URLs:
+
+| Page | URL on server.js |
+| --- | --- |
+| Games & Movies Hub | `http://localhost:8787/` |
+| Skyline Racer 3D | `http://localhost:8787/skyline-racer-3d.html` |
+| Rocket's Rainbow Adventure | `http://localhost:8787/movie-page.html` |
+| Buddy, Come Home | `http://localhost:8787/buddy-come-home.html` |
+| CampusRent | `http://localhost:8787/student-rental/index.html` |
+| My Renters | `http://localhost:8787/owner-desk/index.html` |
+| Signal Cabin — Train Control | `http://localhost:8787/train-control/index.html` |
+
+Folder links like `/student-rental` also work (they open `index.html`). Any new `.html` file you add is served automatically — no server edit needed! Check `GET /api/pages` to see the live list. Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 
 ### Deploy on SnapDeploy
-`server.js` reads `process.env.PORT` and binds `[IP_ADDRESS]`, and `Dockerfile` sets `ENV PORT=8080` / `EXPOSE 8080` with `CMD ["npm", "start"]`. So SnapDeploy can inject any `PORT` (default `8080`) and the app will listen on it. Health check: `GET /health` → `ok`, or `GET /api/health` → JSON with the active port.
+`server.js` reads `process.env.PORT` and binds `[IP_ADDRESS]`, and `Dockerfile` copies **all** HTML pages and folders with `COPY . .`, sets `ENV PORT=8080` / `EXPOSE 8080` with `CMD ["npm", "start"]`. So SnapDeploy can inject any `PORT` (default `8080`) and the app will listen on it. Health check: `GET /health` → `ok`, or `GET /api/health` → JSON with the active port.
 
 ## Controls in Skyline Racer 3D
 - `W` / `↑` accelerate &nbsp;·&nbsp; `S` / `↓` brake / descend

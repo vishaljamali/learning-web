@@ -1,4 +1,4 @@
-// CampusRent + My Renters local server
+// Learning Web server — serves EVERY HTML page + the CampusRent / My Renters API
 // Run: node server.js   then open http://localhost:8787
 const http = require('http');
 const fs = require('fs');
@@ -14,11 +14,37 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
-  '.ico': 'image/x-icon'
+  '.jpg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8'
 };
+
+// Find every HTML page in the root folder and one folder deep (skipping hidden folders)
+function listPages() {
+  const pages = [];
+  const addDir = (dir, prefix) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'server') continue;
+      const rel = prefix + entry.name;
+      if (entry.isDirectory()) {
+        if (prefix === '') addDir(path.join(dir, entry.name), rel + '/');
+      } else if (entry.name.toLowerCase().endsWith('.html')) {
+        pages.push('/' + rel);
+      }
+    }
+  };
+  try { addDir(ROOT, ''); } catch (e) {}
+  return pages.sort((a, b) => (a === '/index.html' ? -1 : b === '/index.html' ? 1 : a.localeCompare(b)));
+}
 
 function newAccount(user, pass) {
   return { user, pass, coins: 150, saved: 0, favs: [], rentals: [], lastBonus: '', lastLogin: '', logins: 0 };
@@ -78,15 +104,44 @@ function readBody(req) {
   });
 }
 
-function serveFile(res, urlPath) {
-  let rel = decodeURIComponent(urlPath.split('?')[0]);
+// Friendly 404 page that links to every HTML page this server can serve
+function sendNotFound(res) {
+  const links = listPages().map(p => '<li><a href="' + p + '">' + p + '</a></li>').join('');
+  const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>Page not found — Learning Web</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;'
+    + 'font-family:Trebuchet MS,system-ui,sans-serif;background:#140b36;color:#fff;padding:24px}'
+    + 'main{max-width:520px;background:#1e1247;border:2px solid #00e5ff;border-radius:22px;padding:28px}'
+    + 'h1{margin:0 0 8px;color:#ffd93d}ul{line-height:1.9;padding-left:20px}a{color:#00e5ff;font-weight:800}</style></head>'
+    + '<body><main><h1>404 — Page not found 🙈</h1><p>Here are all the pages served by <b>server.js</b>:</p><ul>' + links + '</ul></main></body></html>';
+  res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(html);
+}
+
+// Serve any file inside ROOT: HTML pages, folders (index.html), CSS, JS, images...
+function serveFile(res, urlPath, method) {
+  let rel;
+  try { rel = decodeURIComponent(urlPath.split('?')[0]); } catch (e) { return sendNotFound(res); }
   if (rel === '/' || rel === '') rel = '/index.html';
+
   const full = path.resolve(ROOT, '.' + rel);
-  if (!full.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
+  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    return res.end('Forbidden');
+  }
+
   fs.stat(full, (err, stat) => {
-    if (err || !stat.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; }
+    if (!err && stat.isDirectory()) {
+      return serveFile(res, rel.replace(/\/$/, '') + '/index.html', method);
+    }
+    if (err || !stat.isFile()) return sendNotFound(res);
+
     const ext = path.extname(full).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    if (method === 'HEAD') return res.end();
     fs.createReadStream(full).pipe(res);
   });
 }
@@ -103,7 +158,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   const route = req.url.split('?')[0];
-  if (route === '/health' && req.method === 'GET') {
+  if ((route === '/health' || route === '/healthz') && (req.method === 'GET' || req.method === 'HEAD')) {
     res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
     return res.end('ok');
   }
@@ -112,6 +167,7 @@ const server = http.createServer(async (req, res) => {
     try {
       if (route === '/api/health' && req.method === 'GET') return sendJSON(res, 200, { ok: true, mode: 'server', port: PORT, host: HOST });
       if (route === '/api/ping' && req.method === 'GET') return sendJSON(res, 200, { ok: true, mode: 'server' });
+      if (route === '/api/pages' && req.method === 'GET') return sendJSON(res, 200, { ok: true, pages: listPages() });
       if (route === '/api/state' && req.method === 'GET') return sendJSON(res, 200, state);
       if (route === '/api/state' && req.method === 'POST') {
         const incoming = await readBody(req);
@@ -131,10 +187,16 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  serveFile(res, req.url);
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'text/plain' });
+    return res.end('Method not allowed');
+  }
+
+  serveFile(res, route, req.method);
 });
 
 server.listen(PORT, HOST, () => {
-  console.log('CampusRent server listening on ' + HOST + ':' + PORT + ' (PORT=' + PORT + ')');
+  console.log('Learning Web server listening on ' + HOST + ':' + PORT + ' (PORT=' + PORT + ')');
+  console.log('Serving ' + listPages().length + ' HTML pages: ' + listPages().join(', '));
   console.log('Accounts file: ' + DB_FILE);
 });
