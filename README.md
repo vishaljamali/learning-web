@@ -12,6 +12,7 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `buddy-come-home.html` | **Buddy, Come Home** — a cinematic realistic short about a lost dog and a boy, with rain, wet reflections, fur strokes, film grain, and two endings. |
 | `student-rental/index.html` | **CampusRent** — a calm, clean student rental app with **student accounts** (log in or sign up; demo password `1234`). Search and filter **24 borrowable items**, save favorites, choose rental days, track active rentals, return one item or **Return all**, claim daily coins, and list your own items. Saves state with `localStorage`. |
 | `owner-desk/index.html` | **My Renters** — private owner desk (demo PIN `1234`) showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
+| `train-control/index.html` | **Signal Cabin — Train Traffic Control** — a 2D top-view station simulation with two main lines, two platform loops, a goods siding and a crossover. Uses Indian Railways / IRSEM-style **pushbutton interlocking**: `GN + UN` for main routes, `SH-GN + UN` for shunting, `WN` / `WWN` for points, sectional route locking, approach locking, emergency buttons with counters, buzzer, SM's key, hint system, and score. |
 
 ## Controls in Skyline Racer 3D
 - `W` / `↑` accelerate &nbsp;·&nbsp; `S` / `↓` brake / descend

@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Cabin — Train Traffic Control</title>
+<style>
+  :root{
+    --bg:#0a1119; --panel:#111d29; --panel2:#162534; --line:#2a4054;
+    --ink:#e8f3ff; --muted:#8fa9c0; --cyan:#4de2ff; --green:#39e58a;
+    --red:#ff4d5e; --yellow:#ffd447; --blue:#4aa8ff; --white:#f2f7ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Trebuchet MS",system-ui,-apple-system,sans-serif}
+  body{background:
+    radial-gradient(900px 500px at 20% -10%,rgba(77,226,255,.10),transparent 60%),
+    radial-gradient(700px 400px at 90% 110%,rgba(57,229,138,.08),transparent 60%),var(--bg);}
+  .app{max-width:1680px;margin:0 auto;padding:12px 14px 28px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .ico{font-size:26px;filter:drop-shadow(0 0 8px rgba(77,226,255,.6))}
+  h1{font-size:clamp(18px,2.4vw,26px);margin:0;letter-spacing:.4px}
+  .sub{font-size:11px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 11px;min-width:78px}
+  .stat b{display:block;font-size:17px;line-height:1.1}
+  .stat span{font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .stat.good b{color:var(--green)} .stat.bad b{color:var(--red)} .stat.score b{color:var(--yellow)}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;align-items:start}
+  @media(max-width:1080px){.layout{grid-template-columns:1fr}}
+
+  .cabinet{background:linear-gradient(180deg,#1a2a3a,#0e1822);border:1px solid #35506a;
+    border-radius:16px;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+  .cab-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+  .cab-title{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#bfe6ff}
+  .cab-title em{font-style:normal;color:var(--cyan)}
+  .common{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;align-items:center}
+  .cbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid #3b5872;background:#1b2c3c;
+    color:#dceeff;border-radius:8px;padding:5px 8px;font-size:10px;font-weight:900;letter-spacing:.5px;
+    cursor:pointer;transition:.12s;min-height:30px}
+  .cbtn:hover{background:#243b50;transform:translateY(-1px)}
+  .cbtn:active{transform:translateY(1px)}
+  .cbtn .led{width:9px;height:9px;border-radius:50%;background:#334;box-shadow:inset 0 1px 2px #000}
+  .cbtn.red .led{background:var(--red);box-shadow:0 0 7px var(--red)}
+  .cbtn.grey .led{background:#9aa8b5;box-shadow:0 0 6px #9aa8b5}
+  .cbtn.blue .led{background:var(--blue);box-shadow:0 0 7px var(--blue)}
+  .cbtn.white .led{background:#fff;box-shadow:0 0 7px #fff}
+  .cbtn.on{outline:2px solid var(--yellow);box-shadow:0 0 14px rgba(255,212,71,.55)}
+  .cbtn.key-in .led{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .cbtn.key-out .led{background:var(--red);box-shadow:0 0 8px var(--red)}
+
+  .yard-wrap{overflow-x:auto;border-radius:10px;border:1px solid #2b4359;background:#0b141d}
+  .panel{position:relative;width:100%;min-width:900px;aspect-ratio:1280/640}
+  canvas{display:block;width:100%;height:100%}
+  #btns{position:absolute;inset:0;pointer-events:none}
+  .pb{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;
+    width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.55);
+    padding:0;box-shadow:0 3px 0 rgba(0,0,0,.65),0 0 0 2px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.45);
+    transition:transform .08s,box-shadow .15s;z-index:3}
+  .pb:hover{transform:translate(-50%,-50%) scale(1.18)}
+  .pb:active{transform:translate(-50%,-46%) scale(.94);box-shadow:0 1px 0 rgba(0,0,0,.7),inset 0 2px 4px rgba(0,0,0,.4)}
+  .pb::after{content:attr(data-tag);position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);
+    font-size:8px;font-weight:900;letter-spacing:.3px;color:#d8ecff;white-space:nowrap;
+    text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
+  .pb.above::after{top:auto;bottom:calc(100% + 2px)}
+  .pb.gn{background:radial-gradient(circle at 35% 30%,#ff8b96,#e0243a 65%,#8e0f1e)}
+  .pb.shgn,.pb.sh-gn{background:radial-gradient(circle at 35% 30%,#fff0a0,#f5b800 65%,#9a6b00)}
+  .pb.un{background:radial-gradient(circle at 35% 30%,#fff,#cddbe8 65%,#7d93a8)}
+  .pb.wn{background:radial-gradient(circle at 35% 30%,#9bd4ff,#1f7fe0 65%,#0d3f7a)}
+  .pb.wwn{background:radial-gradient(circle at 35% 30%,#9bd4ff,#1f7fe0 65%,#0d3f7a)}
+  .pb.wwn::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff}
+  .pb.hint{animation:hintPulse .8s ease-in-out infinite alternate;z-index:5}
+  @keyframes hintPulse{from{box-shadow:0 0 0 3px rgba(255,212,71,.4),0 0 8px var(--yellow)}
+    to{box-shadow:0 0 0 7px rgba(255,212,71,.9),0 0 22px var(--yellow)}}
+  .pb.pending{box-shadow:0 0 0 4px var(--cyan),0 0 18px var(--cyan)}
+  .pb.dim{opacity:.45}
+
+  .status-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;
+    background:#0d1721;border:1px solid #263d52;border-radius:9px;padding:7px 10px;font-size:12px}
+  .status-bar .msg{flex:1;min-width:220px;color:#d6ecff}
+  .status-bar .msg.err{color:#ff8b96}
+  .status-bar .msg.ok{color:#7df5b5}
+  .buzz{display:none;background:var(--red);color:#fff;font-weight:900;font-size:10px;letter-spacing:1px;
+    padding:3px 8px;border-radius:6px;animation:blink .45s infinite alternate}
+  .buzz.show{display:inline-block}
+  @keyframes blink{to{opacity:.35}}
+
+  aside{display:flex;flex-direction:column;gap:10px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px}
+  .box h2{margin:0 0 8px;font-size:11px;letter-spacing:1.4px;color:var(--cyan);text-transform:uppercase}
+  .legend{display:grid;gap:6px;font-size:11px;color:#c6dced}
+  .legend div{display:flex;align-items:center;gap:8px}
+  .sw{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.6);flex:none}
+  .sw.gn{background:#e0243a}.sw.shgn{background:#f5b800}.sw.un{background:#eef5ff}
+  .sw.wn{background:#1f7fe0}.sw.wwn{background:radial-gradient(circle,#fff 0 30%,#1f7fe0 35%)}
+  .sw.grey{background:#9aa8b5}
+  .legend small{color:var(--muted);font-size:10px}
+  .ctrls{display:flex;flex-wrap:wrap;gap:6px}
+  .act{flex:1;min-width:66px;border:1px solid #3b5872;background:#1b2c3c;color:#e6f4ff;
+    border-radius:8px;padding:7px 6px;font-size:11px;font-weight:900;cursor:pointer}
+  .act:hover{background:#274159}.act.primary{background:linear-gradient(180deg,#ffe066,#ffae00);color:#241500;border-color:#ffcf4d}
+  .act.sel{outline:2px solid var(--cyan)}
+  .counters{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;text-align:center}
+  .counter{background:#08111a;border:1px solid #2b4359;border-radius:7px;padding:5px 2px}
+  .counter b{display:block;font-size:14px;color:var(--yellow);font-variant-numeric:tabular-nums}
+  .counter span{font-size:8px;color:var(--muted);font-weight:900}
+  #log{height:190px;overflow-y:auto;font-size:11px;line-height:1.45;display:flex;flex-direction:column;gap:4px}
+  .entry{padding:4px 6px;border-left:2px solid #3b5872;background:#0d1823;border-radius:0 5px 5px 0;color:#bcd4e8}
+  .entry.ok{border-color:var(--green);color:#a9f5cf}
+  .entry.err{border-color:var(--red);color:#ffb3bc}
+  .entry.warn{border-color:var(--yellow);color:#ffe79a}
+  .entry b{color:#fff}
+  .tip{font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+
+  .modal{position:fixed;inset:0;background:rgba(4,9,15,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.show{display:flex}
+  .sheet{max-width:640px;width:100%;max-height:90vh;overflow-y:auto;background:#132231;border:1px solid #3b5872;
+    border-radius:16px;padding:20px;box-shadow:0 24px 70px #000}
+  .sheet h2{margin:0 0 6px;font-size:22px;color:var(--cyan)}
+  .sheet h3{margin:16px 0 6px;font-size:14px;color:var(--yellow)}
+  .sheet p,.sheet li{font-size:13px;line-height:1.6;color:#d3e6f7}
+  .sheet ul{padding-left:20px;margin:6px 0}
+  .sheet code{background:#0a141e;padding:2px 5px;border-radius:4px;color:#ffe066;font-size:12px}
+  .close{float:right;background:#243b50;border:1px solid #456b8a;color:#fff;border-radius:8px;padding:6px 12px;font-weight:900;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="ico">🚦</div>
+      <div><h1>Signal Cabin — Train Traffic Control</h1>
+      <div class="sub">2D Top View · Pushbutton Interlocking Panel (IRSEM style)</div></div>
+    </div>
+    <div class="hud">
+      <div class="stat score"><b id="hScore">0</b><span>Score</span></div>
+      <div class="stat good"><b id="hDelivered">0</b><span>Delivered</span></div>
+      <div class="stat"><b id="hStreak">0</b><span>Safe streak</span></div>
+      <div class="stat bad"><b id="hIncidents">0</b><span>Incidents</span></div>
+      <div class="stat"><b id="hClock">00:00</b><span>Clock</span></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="cabinet">
+      <div class="cab-head">
+        <div class="cab-title">PANEL <em>NO. 1</em> · PUSHBUTTON INTERLOCKING · <span id="keyState">SM KEY IN</span></div>
+        <div class="common">
+          <button class="cbtn red" id="bEGGN" title="Signal back to On (press EGGN then GN)"><span class="led"></span>EGGN</button>
+          <button class="cbtn grey" id="bEUYN" title="Emergency route cancellation (EUYN then GN)"><span class="led"></span>EUYN</button>
+          <button class="cbtn grey" id="bEUUYN" title="Emergency release full route (EUUYN then GN)"><span class="led"></span>EUUYN</button>
+          <button class="cbtn blue" id="bEWN" title="Emergency point operation (EWN then WN)"><span class="led"></span>EWN</button>
+          <button class="cbtn white" id="bOYN" title="Emergency overlap release (OYN then UN)"><span class="led"></span>OYN</button>
+          <button class="cbtn" id="bACK" title="Acknowledge buzzer"><span class="led"></span>ACK</button>
+          <button class="cbtn key-in" id="bKEY" title="Station Master's key"><span class="led"></span>KEY</button>
+        </div>
+      </div>
+
+      <div class="yard-wrap">
+        <div class="panel" id="panel">
+          <canvas id="yard"></canvas>
+          <div id="btns"></div>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span class="buzz" id="buzz">⚠ BUZZER — PRESS ACK</span>
+        <span class="msg" id="msg">Welcome, Station Master! Press a red <b>GN</b> button, then a white <b>UN</b> exit button to set a route.</span>
+      </div>
+    </section>
+
+    <aside>
+      <div class="box">
+        <h2>Control Desk</h2>
+        <div class="ctrls">
+          <button class="act primary" id="bHint">💡 Hint</button>
+          <button class="act" id="bPause">⏸ Pause</button>
+          <button class="act" id="bSpeed">⏩ 1×</button>
+          <button class="act" id="bSound">🔊 Sound</button>
+          <button class="act" id="bHelp">❓ Help</button>
+          <button class="act" id="bReset">↺ Reset</button>
+        </div>
+        <div class="ctrls" style="margin-top:6px">
+          <button class="act" data-diff="easy">Easy</button>
+          <button class="act sel" data-diff="normal">Normal</button>
+          <button class="act" data-diff="expert">Expert</button>
+        </div>
+        <p class="tip">Tip: press <b>GN + UN</b> for main trains, <b>SH-GN + UN</b> for shunting. Press <b>WWN + WN</b> to throw both ends of a crossover together.</p>
+      </div>
+
+      <div class="box">
+        <h2>Panel Buttons</h2>
+        <div class="legend">
+          <div><span class="sw gn"></span><span><b>GN</b> <small>Main signal (red)</small></span></div>
+          <div><span class="sw shgn"></span><span><b>SH-GN</b> <small>Shunt signal (yellow)</small></span></div>
+          <div><span class="sw un"></span><span><b>UN</b> <small>Route / exit (white)</small></span></div>
+          <div><span class="sw wn"></span><span><b>WN</b> <small>One point (blue)</small></span></div>
+          <div><span class="sw wwn"></span><span><b>WWN</b> <small>Point group (blue + dot)</small></span></div>
+          <div><span class="sw grey"></span><span><b>EUYN / EGGN</b> <small>Emergency &amp; cancel</small></span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Emergency Counters</h2>
+        <div class="counters">
+          <div class="counter"><b id="cEGGN">0</b><span>EGGN</span></div>
+          <div class="counter"><b id="cEUYN">0</b><span>EUYN</span></div>
+          <div class="counter"><b id="cEUUYN">0</b><span>EUUYN</span></div>
+          <div class="counter"><b id="cEWN">0</b><span>EWN</span></div>
+          <div class="counter"><b id="cOYN">0</b><span>OYN</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Station Log</h2>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="helpModal">
+  <div class="sheet">
+    <button class="close" id="bCloseHelp">✕ Close</button>
+    <h2>How to be a Station Master 🚦</h2>
+    <p>You are looking at a <b>top-view track diagram</b> of a station with two main lines (Up &amp; Down), two platform loops, a goods siding, and a crossover. The buttons work like a real <b>pushbutton interlocking panel</b> (Indian Railways / IRSEM style).</p>
+    <h3>1. Set a train route — GN + UN</h3>
+    <ul>
+      <li>Press the red <b>GN</b> button beside the signal the train is waiting at (for example <b>UH</b> = Up Home).</li>
+      <li>Press the white <b>UN</b> button at the place you want the train to go (<b>UN-UME</b> = Up Main East, <b>UN-ULE</b> = Up Loop, <b>UN-DMD</b> = Down Main West via crossover, <b>UN-SID</b> = Siding 3).</li>
+      <li>The interlocking automatically sets the points, checks that the track is clear, locks the route (white lights), and turns the signal <b>GREEN</b> (or <b>YELLOW</b> if the overlap is occupied).</li>
+      <li>If a route conflicts or a track is occupied, the <b>buzzer</b> sounds and the log tells you why. Press <b>ACK</b> to silence it.</li>
+    </ul>
+    <h3>2. Shunting — SH-GN + UN</h3>
+    <p>Press a yellow <b>SH-GN</b> button (<b>SH1</b> at the siding, <b>SH2</b> at the Up Loop) then a white <b>UN</b> button. Shunt signals show <b>YELLOW</b> — move slowly inside station limits.</p>
+    <h3>3. Points — WN and WWN</h3>
+    <ul>
+      <li>Press a blue <b>WN</b> button to flip one point between <b>N</b> (Normal / straight) and <b>R</b> (Reverse / branch).</li>
+      <li>Press <b>WWN</b> (blue with white dot) then a <b>WN</b> in that group to move both ends of a loop or crossover together.</li>
+      <li>Points locked in a set route or standing under a train <b>cannot</b> be moved — that is the safety of interlocking!</li>
+    </ul>
+    <h3>4. Cancel &amp; emergency buttons</h3>
+    <ul>
+      <li><b>EGGN + GN</b>: put a cleared signal back to On (counts on the EGGN counter). If a train is already approaching, approach locking holds the route for 120 s on the fast clock.</li>
+      <li><b>EUYN + GN</b> / <b>EUUYN + GN</b>: emergency cancellation of one route section / full route (only when the train has stopped or is clear).</li>
+      <li><b>EWN + WN</b>: emergency point operation when a track circuit shows red but no train is there.</li>
+      <li><b>OYN + UN</b>: emergency release of the overlap.</li>
+      <li><b>KEY</b>: take the Station Master's key out to lock the panel. Signals can still be put back to On.</li>
+    </ul>
+    <h3>5. Signals &amp; lights</h3>
+    <ul>
+      <li><b>RED</b> = Stop (signal On) &nbsp;·&nbsp; <b>GREEN</b> = Proceed (signal Off) &nbsp;·&nbsp; <b>YELLOW</b> = Caution / Shunt</li>
+      <li><b>White lights</b> along the track = route set and locked &nbsp;·&nbsp; <b>Red lights</b> = track circuit occupied by a train</li>
+      <li>Flashing point light = point moving / not detected &nbsp;·&nbsp; Small white dot at a point = locked in a route</li>
+    </ul>
+    <p><b>Goal:</b> deliver trains safely to their destination tag. Earn points, keep your safe streak, and avoid collisions or SPAD (passing a signal at danger). Use <b>💡 Hint</b> any time!</p>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const W = 1280, H = 640;
+const canvas = document.getElementById('yard');
+const ctx = canvas.getContext('2d');
+const btnsEl = document.getElementById('btns');
+const msgEl = document.getElementById('msg');
+const logEl = document.getElementById('log');
+const buzzEl = document.getElementById('buzz');
+
+// ---------- Track circuit graph (top view) ----------
+const NODES = {
+  UM1:{pts:[[0,150],[180,150]],name:'UP APPROACH'},
+  UM2:{pts:[[180,150],[300,150]],name:'UP HOME - P1'},
+  UM3:{pts:[[300,150],[880,150]],name:'UP MAIN WEST'},
+  UM4:{pts:[[880,150],[1080,150]],name:'UP MAIN EAST'},
+  UM5:{pts:[[1080,150],[1180,150]],name:'UP STARTER APP'},
+  UM6:{pts:[[1180,150],[1280,150]],name:'UP BLOCK'},
+  UL1:{pts:[[300,150],[340,235]],name:'UP LOOP NECK W'},
+  UL2:{pts:[[340,235],[880,235]],name:'UP LOOP / PLATFORM 1'},
+  UL3:{pts:[[880,235],[880,150]],name:'UP LOOP NECK E'},
+  DM1:{pts:[[1280,490],[1100,490]],name:'DOWN APPROACH'},
+  DM2:{pts:[[1100,490],[980,490]],name:'DOWN HOME - P7'},
+  DM3:{pts:[[980,490],[880,490]],name:'DOWN MAIN E'},
+  DM4:{pts:[[880,490],[700,490]],name:'DOWN MAIN C'},
+  DM5:{pts:[[700,490],[300,490]],name:'DOWN MAIN W'},
+  DM6:{pts:[[300,490],[180,490]],name:'DOWN STARTER APP'},
+  DM7:{pts:[[180,490],[0,490]],name:'DOWN BLOCK'},
+  DL1:{pts:[[880,490],[840,405]],name:'DOWN LOOP NECK E'},
+  DL2:{pts:[[840,405],[340,405]],name:'DOWN LOOP / PLATFORM 2'},
+  DL3:{pts:[[340,405],[300,490]],name:'DOWN LOOP NECK W'},
+  SD1:{pts:[[700,490],[660,560]],name:'SIDING NECK'},
+  SD2:{pts:[[660,560],[300,560]],name:'SIDING 3'},
+  XO :{pts:[[1080,150],[980,490]],name:'CROSSOVER'}
+};
+const POINTS = {
+  P1:{x:300,y:150,common:'UM2',normal:'UM3',reverse:'UL1',pos:'N',group:'UL',tag:'P1'},
+  P2:{x:880,y:150,common:'UM4',normal:'UM3',reverse:'UL3',pos:'N',group:'UL',tag:'P2'},
+  P3:{x:300,y:490,common:'DM6',normal:'DM5',reverse:'DL3',pos:'N',group:'DL',tag:'P3'},
+  P4:{x:880,y:490,common:'DM3',normal:'DM4',reverse:'DL1',pos:'N',group:'DL',tag:'P4'},
+  P5:{x:700,y:490,common:'DM4',normal:'DM5',reverse:'SD1',pos:'N',group:null,tag:'P5'},
+  P6:{x:1080,y:150,common:'UM4',normal:'UM5',reverse:'XO',pos:'N',group:'XO',tag:'P6'},
+  P7:{x:980,y:490,common:'DM3',normal:'DM2',reverse:'XO',pos:'N',group:'XO',tag:'P7'}
+};
+const DIRECT = [
+  ['UM1','UM2','B'],['UM5','UM6','B'],['DM1','DM2','B'],['DM6','DM7','B'],
+  ['UL1','UL2','B'],['UL2','UL3','B'],['DL1','DL2','B'],['DL2','DL3','B'],['SD1','SD2','B']
+];
+const EDGES = [];
+for (const [a,b, ] of []) {} // placeholder removed below
+DIRECT.forEach(([a,b,d]) => {
+  EDGES.push({a,b,p:null,pos:null,dirs:d});
+  EDGES.push({a:b,b:a,p:null,pos:null,dirs:d});
+});
+Object.entries(POINTS).forEach(([id,p]) => {
+  EDGES.push({a:p.common,b:p.normal,p:id,pos:'N',dirs:'B'});
+  EDGES.push({a:p.normal,b:p.common,p:id,pos:'N',dirs:'B'});
+  EDGES.push({a:p.common,b:p.reverse,p:id,pos:'R',dirs:'B'});
+  EDGES.push({a:p.reverse,b:p.common,p:id,pos:'R',dirs:'B'});
+});
+const SIGNALS = {
+  UH :{id:'UH', name:'UP HOME',kind:'main',x:180,y:150,dir:'E',approach:'UM1',start:'UM2',btn:'GN',tag:'UH'},
+  US :{id:'US', name:'UP STARTER',kind:'main',x:1180,y:150,dir:'E',approach:'UM5',start:'UM6',btn:'GN',tag:'US'},
+  DH :{id:'DH', name:'DOWN HOME',kind:'main',x:1100,y:490,dir:'W',approach:'DM1',start:'DM2',btn:'GN',tag:'DH'},
+  DS :{id:'DS', name:'DOWN STARTER',kind:'main',x:180,y:490,dir:'W',approach:'DM6',start:'DM7',btn:'GN',tag:'DS'},
+  SH1:{id:'SH1',name:'SIDING SHUNT',kind:'shunt',x:660,y:560,dir:'E',approach:'SD2',start:'SD1',btn:'SH-GN',tag:'SH1'},
+  SH2:{id:'SH2',name:'LOOP SHUNT',kind:'shunt',x:850,y:235,dir:'E',approach:'UL2',start:'UL3',btn:'SH-GN',tag:'SH2'}
+};
+const EXITS = {
+  UME:{id:'UME',name:'UP MAIN EAST',node:'UM6',x:1250,y:150,tag:'UN-UME'},
+  DMD:{id:'DMD',name:'DOWN MAIN WEST',node:'DM7',x:30,y:490,tag:'UN-DMD'},
+  ULE:{id:'ULE',name:'UP LOOP',node:'UL2',x:760,y:235,tag:'UN-ULE'},
+  DLE:{id:'DLE',name:'DOWN LOOP',node:'DL2',x:820,y:405,tag:'UN-DLE'},
+  SID:{id:'SID',name:'SIDING 3',node:'SD2',x:470,y:560,tag:'UN-SID'},
+  DME:{id:'DME',name:'DOWN MAIN EAST',node:'DM4',x:760,y:490,tag:'UN-DME'}
+};
+const GROUPS = {UL:['P1','P2'],DL:['P3','P4'],XO:['P6','P7']};
+
+// ---------- State ----------
+let S;
+function freshState(){
+  const points = {};
+  for (const [id,p] of Object.entries(POINTS)) points[id] = {pos:'N',flash:0,lockedBy:null};
+  const signals = {};
+  for (const [id,s] of Object.entries(SIGNALS)) signals[id] = {aspect:'RED',routeId:null,approachLock:0};
+  return {
+    t:0, score:0, delivered:0, streak:0, incidents:0, paused:false, speed:1, sound:true,
+    diff:'normal', keyIn:true, pending:null, buzz:false, hint:null, hintUntil:0,
+    counters:{EGGN:0,EUYN:0,EUUYN:0,EWN:0,OYN:0},
+    points, signals, routes:[], trains:[], nextTrainId:101, nextRouteId:1, spawnTimer:2.0,
+    flashMsg:'', flashUntil:0
+  };
+}
+S = freshState();
+
+// ---------- Helpers ----------
+function nodeLen(id){const p=NODES[id].pts;return Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]);}
+function nodePts(id,dir){
+  const p=NODES[id].pts;
+  const dx=p[1][0]-p[0][0];
+  const natural = dx>0?'E':(dx<0?'W':'E');
+  return natural===dir?p:[[p[1][0],p[1][1]],[p[0][0],p[0][1]]];
+}
+function posOn(id,dir,dist){
+  const p=nodePts(id,dir), L=nodeLen(id), u=Math.max(0,Math.min(1,dist/L));
+  return [p[0][0]+(p[1][0]-p[0][0])*u, p[0][1]+(p[1][1]-p[0][1])*u];
+}
+function angleOn(id,dir){
+  const p=nodePts(id,dir);return Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0]);
+}
+function edgesFrom(node,dir){
+  return EDGES.filter(e=>e.a===node && (e.dirs===dir || e.dirs==='B'));
+}
+function signalBetween(from,to){
+  return Object.values(SIGNALS).find(s=>s.approach===from && s.start===to) || null;
+}
+function trainsOn(node){return S.trains.filter(t=>t.node===node);}
+function lockedNodes(){
+  const set=new Set();
+  for(const r of S.routes) r.locked.forEach(n=>set.add(n));
+  return set;
+}
+function log(text,kind=''){
+  const d=new Date();
+  const stamp=String(Math.floor(S.t/60)).padStart(2,'0')+':'+String(Math.floor(S.t%60)).padStart(2,'0');
+  const el=document.createElement('div');
+  el.className='entry '+kind;
+  el.innerHTML='<b>'+stamp+'</b> '+text;
+  logEl.prepend(el);
+  while(logEl.children.length>45) logEl.lastChild.remove();
+}
+function setMsg(text,kind=''){
+  msgEl.innerHTML=text;
+  msgEl.className='msg '+kind;
+  S.flashMsg=text; S.flashUntil=S.t+5;
+}
+function buzz(reason){
+  S.buzz=true; buzzEl.classList.add('show');
+  beep(180,0.14,'sawtooth'); setTimeout(()=>beep(140,0.18,'sawtooth'),150);
+  setMsg('⚠ '+reason+' — press ACK','err');
+  log('BUZZER: '+reason,'err');
+}
+function beep(freq,dur,type='sine',vol=.06){
+  if(!S.sound) return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!beep.ac) beep.ac=new AC();
+    const ac=beep.ac, o=ac.createOscillator(), g=ac.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.value=vol;
+    o.connect(g); g.connect(ac.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
+    o.stop(ac.currentTime+dur+.02);
+  }catch(e){}
+}
+function chime(){beep(660,.12,'sine',.05);setTimeout(()=>beep(880,.18,'sine',.05),110);}
+
+// ---------- Route finding & interlocking ----------
+function findRoute(sig,exit){
+  const req={};
+  function dfs(node,path,req){
+    if(node===exit.node) return {nodes:path.slice(1),req:Object.assign({},req)};
+    for(const e of edgesFrom(node,sig.dir)){
+      if(path.includes(e.b)) continue;
+      if(e.p){
+        if(req[e.p] && req[e.p]!==e.pos) continue;
+        const nr=Object.assign({},req); nr[e.p]=e.pos;
+        const r=dfs(e.b,path.concat(e.b),nr); if(r) return r;
+      } else {
+        const r=dfs(e.b,path.concat(e.b),req); if(r) return r;
+      }
+    }
+    return null;
+  }
+  const found=dfs(sig.start,[sig.approach,sig.start],req);
+  if(!found) return null;
+  // overlap: one more section beyond exit for main signals
+  let overlap=null;
+  if(sig.kind==='main'){
+    for(const e of edgesFrom(found.nodes[found.nodes.length-1],sig.dir)){
+      if(found.nodes.includes(e.b)) continue;
+      if(e.p && found.req[e.p] && found.req[e.p]!==e.pos) continue;
+      overlap=e.b; break;
+    }
+  }
+  return {nodes:found.nodes,req:found.req,overlap};
+}
+function trySetRoute(sigId,exitId){
+  const sig=SIGNALS[sigId], exit=EXITS[exitId];
+  if(!S.keyIn){buzz('SM key is out — insert key to set routes');return;}
+  const found=findRoute(sig,exit);
+  if(!found){buzz('No route from '+sig.name+' to '+exit.name);return;}
+  const all=found.nodes.concat(found.overlap?[found.overlap]:[]);
+  const locked=lockedNodes();
+  // conflict with another locked route
+  for(const r of S.routes){
+    if(r.signalId===sigId && !r.passed){buzz('Route already set for '+sig.name);return;}
+    if(r.locked.some(n=>all.includes(n))){buzz('Conflicting route locked ('+r.signalId+' → '+r.exitId+')');return;}
+  }
+  // track circuits clear
+  for(const n of found.nodes){
+    if(trainsOn(n).length){buzz('Track circuit '+n+' is occupied');return;}
+  }
+  // points free or already correct
+  for(const [pid,pos] of Object.entries(found.req)){
+    const pt=S.points[pid];
+    if(pt.lockedBy && pt.pos!==pos){buzz('Point '+pid+' is locked in another route');return;}
+    const adj=[POINTS[pid].common,POINTS[pid].normal,POINTS[pid].reverse];
+    if(!pt.lockedBy && adj.some(n=>trainsOn(n).length)){buzz('Point '+pid+' stands under a train');return;}
+  }
+  // overlap occupied -> caution yellow
+  let aspect = sig.kind==='shunt' ? 'YELLOW' : 'GREEN';
+  if(found.overlap && trainsOn(found.overlap).length){
+    if(sig.kind==='shunt'){buzz('Overlap '+found.overlap+' occupied');return;}
+    aspect='YELLOW';
+  }
+  // throw points
+  const changed=[];
+  for(const [pid,pos] of Object.entries(found.req)){
+    if(S.points[pid].pos!==pos){S.points[pid].pos=pos;changed.push(pid);}
+    S.points[pid].flash=S.t+0.7;
+  }
+  const route={
+    id:S.nextRouteId++, signalId:sigId, exitId, nodes:found.nodes.slice(),
+    overlap:found.overlap, locked:new Set(all), points:Object.keys(found.req), aspect, passed:false
+  };
+  for(const pid of route.points) S.points[pid].lockedBy=route.id;
+  S.routes.push(route);
+  S.signals[sigId].aspect=aspect; S.signals[sigId].routeId=route.id;
+  S.signals[sigId].approachLock=0;
+  const ptxt=changed.length?'Points '+changed.join(',')+' set. ':'';
+  setMsg(sig.name+' → '+exit.name+': '+ptxt+'Route locked, signal OFF ('+aspect+').','ok');
+  log('<b>'+sigId+' + UN-'+exitId+'</b> set → '+exit.name+' ['+aspect+']','ok');
+  chime();
+}
+function releaseRoute(route,force=false){
+  if(!force && route.passed){
+    // sectional release: only unlock nodes behind the train
+    const occupied=new Set(S.trains.map(t=>t.node));
+    for(const n of Array.from(route.locked)){
+      if(!occupied.has(n) && !route.nodes.slice(0,route.nodes.indexOf(n)+1).some(x=>occupied.has(x))){
+        route.locked.delete(n);
+      }
+    }
+  } else {
+    route.locked.clear();
+  }
+  // free points whose adjacent locked nodes are gone
+  const locked=lockedNodes();
+  for(const pid of route.points){
+    const p=POINTS[pid];
+    const adj=[p.common,p.normal,p.reverse];
+    if(!adj.some(n=>locked.has(n)) && !adj.some(n=>trainsOn(n).length)){
+      S.points[pid].lockedBy=null;
+    }
+  }
+  if(route.locked.size===0){
+    S.routes=S.routes.filter(r=>r!==route);
+    for(const pid of route.points) S.points[pid].lockedBy=null;
+  }
+}
+function putSignalOn(sigId,emergency=false){
+  const sig=SIGNALS[sigId], st=S.signals[sigId];
+  const route=S.routes.find(r=>r.id===st.routeId);
+  if(st.aspect==='RED' && !route){setMsg(sig.name+' is already On (RED).');return;}
+  const approachTrain=trainsOn(sig.approach).length>0;
+  if(!emergency && approachTrain && !route.passed){
+    st.approachLock=120; // fast clock: 120 s simulated, 8x speed
+    S.counters.EGGN++; updateCounters();
+    setMsg('Approach locking! '+sig.name+' held for 120 s (fast clock).','warn');
+    log('EGGN + '+sigId+': approach lock 120 s (counter '+S.counters.EGGN+')','warn');
+    buzz('Approach locking active — wait or use EUYN');
+    return;
+  }
+  st.aspect='RED'; st.routeId=null;
+  if(route){releaseRoute(route,true);}
+  log((emergency?'EMERGENCY ':'')+sigId+' signal put back to On (RED)','warn');
+  setMsg(sig.name+' is now On (RED). Route released.','ok');
+  beep(320,.1,'square',.04);
+}
+
+// ---------- Buttons on the diagram ----------
+const BUTTONS=[];
+function addBtn(id,kind,x,y,tag,tip,extra={}){
+  BUTTONS.push(Object.assign({id,kind,x,y,tag,tip},extra));
+}
+Object.values(SIGNALS).forEach(s=>addBtn('SIG_'+s.id,s.btn,s.x,s.y+(s.y<300?-40:40),s.tag,s.name+' ('+s.btn+')',{above:s.y<300}));
+Object.values(EXITS).forEach(e=>addBtn('EXIT_'+e.id,'UN',e.x,e.y+(e.y<300?-30:30),e.tag,e.name+' (UN)',{above:e.y<300}));
+Object.entries(POINTS).forEach(([id,p])=>addBtn('PT_'+id,'WN',p.x,p.y+(p.y<300?30:-30),p.tag,'Point '+id+' (WN)'));
+Object.keys(GROUPS).forEach(g=>{
+  const pos={UL:[590,195],DL:[590,445],XO:[1030,320]}[g];
+  addBtn('GRP_'+g,'WWN',pos[0],pos[1],'WWN-'+g,'Common point button for '+g+' group');
+});
+function buildButtons(){
+  btnsEl.innerHTML='';
+  BUTTONS.forEach(b=>{
+    const el=document.createElement('button');
+    el.className='pb '+b.kind.toLowerCase()+(b.above?' above':'');
+    el.style.left=(b.x/W*100)+'%'; el.style.top=(b.y/H*100)+'%';
+    el.dataset.tag=b.tag; el.title=b.tip; el.dataset.id=b.id;
+    el.addEventListener('click',()=>pressButton(b));
+    btnsEl.appendChild(el); b.el=el;
+  });
+}
+function clearPending(){S.pending=null;refreshButtons();}
+function refreshButtons(){
+  const p=S.pending;
+  BUTTONS.forEach(b=>{
+    b.el.classList.remove('hint','pending','dim');
+    if(p){
+      const match =
+        (p.type==='GN' && b.kind==='GN' && b.id==='SIG_'+p.id) ||
+        (p.type==='SH-GN' && b.kind==='SH-GN' && b.id==='SIG_'+p.id) ||
+        (p.type==='UN' && b.kind==='UN') ||
+        (p.type==='WWN' && b.kind==='WN' && POINTS[b.id.slice(3)].group===p.group) ||
+        (p.type==='EGGN' && b.kind==='GN') ||
+        (p.type==='EUYN' && b.kind==='GN') ||
+        (p.type==='EUUYN' && b.kind==='GN') ||
+        (p.type==='EWN' && b.kind==='WN') ||
+        (p.type==='OYN' && b.kind==='UN');
+      if(match) b.el.classList.add('pending'); else b.el.classList.add('dim');
+    }
+  });
+  ['bEGGN','bEUYN','bEUUYN','bEWN','bOYN'].forEach(id=>{
+    document.getElementById(id).classList.toggle('on',!!p && ('b'+p.type.toUpperCase())===id);
+  });
+  if(S.hint && S.t<S.hintUntil){
+    BUTTONS.forEach(b=>{if(S.hint.includes(b.id)) b.el.classList.add('hint');});
+  }
+}
+function pressButton(b){
+  if(S.paused){setMsg('Game is paused — press ▶ Resume first.','warn');return;}
+  const p=S.pending;
+  beep(520,.045,'triangle',.04);
+  // UN button
+  if(b.kind==='UN'){
+    const exitId=b.id.slice(5);
+    if(p && (p.type==='GN'||p.type==='SH-GN')){
+      trySetRoute(p.id,exitId); clearPending(); return;
+    }
+    if(p && p.type==='OYN'){
+      // emergency overlap release for the route ending at this exit
+      const r=S.routes.find(r=>r.exitId===exitId) || S.routes.find(r=>r.locked.size>0);
+      if(r && r.overlap && r.locked.has(r.overlap)){
+        r.locked.delete(r.overlap);S.counters.OYN++;updateCounters();
+        log('OYN + UN-'+exitId+': overlap '+r.overlap+' released (counter '+S.counters.OYN+')','warn');
+        setMsg('Overlap '+r.overlap+' released by emergency OYN.','warn');
+        releaseRoute(r,false);
+      } else setMsg('No overlap to release for UN-'+exitId+'.','warn');
+      clearPending(); return;
+    }
+    setMsg('Press a red <b>GN</b> or yellow <b>SH-GN</b> signal button first, then an UN exit.','warn');
+    return;
+  }
+  // GN / SH-GN signal button
+  if(b.kind==='GN'||b.kind==='SH-GN'){
+    const sigId=b.id.slice(4);
+    if(p && ['EGGN','EUYN','EUUYN'].includes(p.type)){
+      if(p.type==='EGGN') putSignalOn(sigId,false);
+      else {
+        const st=S.signals[sigId], r=S.routes.find(r=>r.id===st.routeId);
+        if(!r){buzz('No route to cancel at '+sigId);clearPending();return;}
+        const sig=SIGNALS[sigId];
+        if(trainsOn(sig.approach).length && !r.passed){buzz('Train is approaching '+sigId+' — not safe to cancel');clearPending();return;}
+        st.aspect='RED'; st.routeId=null; releaseRoute(r,true);
+        S.counters[p.type]++; updateCounters();
+        log(p.type+' + '+sigId+': emergency route released (counter '+S.counters[p.type]+')','warn');
+        setMsg('Emergency route release done — record the counter!','warn');
+      }
+      clearPending(); return;
+    }
+    S.pending={type:b.kind,id:sigId};
+    setMsg('<b>'+b.kind+' '+sigId+'</b> pressed — now press a white <b>UN</b> exit button.');
+    refreshButtons(); return;
+  }
+  // WN point button
+  if(b.kind==='WN'){
+    const pid=b.id.slice(3), pt=S.points[pid];
+    if(p && p.type==='EWN'){
+      if(!S.keyIn){buzz('SM key is out');clearPending();return;}
+      pt.pos=pt.pos==='N'?'R':'N'; pt.flash=S.t+1.2;
+      S.counters.EWN++; updateCounters();
+      log('EWN + '+pid+': emergency point set to '+pt.pos+' (counter '+S.counters.EWN+')','warn');
+      setMsg('Emergency point operation: '+pid+' → '+pt.pos,'warn');
+      clearPending(); return;
+    }
+    if(!S.keyIn){buzz('SM key is out — insert key to work points');return;}
+    if(p && p.type==='WWN'){
+      const ids=GROUPS[p.group];
+      const target=S.points[ids[0]].pos==='N'?'R':'N';
+      for(const id of ids){
+        const q=S.points[id];
+        if(q.lockedBy){buzz('Point '+id+' is locked in a route');continue;}
+        const adj=[POINTS[id].common,POINTS[id].normal,POINTS[id].reverse];
+        if(adj.some(n=>trainsOn(n).length)){buzz('Point '+id+' stands under a train');continue;}
+        q.pos=target; q.flash=S.t+0.7;
+      }
+      log('WWN-'+p.group+' + '+pid+': group points set to '+target,'ok');
+      setMsg('Group '+p.group+' points set to <b>'+target+'</b>.','ok');
+      clearPending(); return;
+    }
+    if(pt.lockedBy){buzz('Point '+pid+' is locked in route '+pt.lockedBy);return;}
+    const adj=[POINTS[pid].common,POINTS[pid].normal,POINTS[pid].reverse];
+    if(adj.some(n=>trainsOn(n).length)){buzz('Point '+pid+' stands under a train');return;}
+    pt.pos=pt.pos==='N'?'R':'N'; pt.flash=S.t+0.7;
+    log('Point '+pid+' set to '+pt.pos,'ok');
+    setMsg('Point '+pid+' → <b>'+(pt.pos==='N'?'Normal (straight)':'Reverse (branch)')+'</b>.','ok');
+    return;
+  }
+  // WWN group button
+  if(b.kind==='WWN'){
+    if(!S.keyIn){buzz('SM key is out');return;}
+    S.pending={type:'WWN',group:b.id.slice(4)};
+    setMsg('<b>WWN-'+b.id.slice(4)+'</b> pressed — now press a blue <b>WN</b> point button in this group.');
+    refreshButtons(); return;
+  }
+}
+function commonButton(code){
+  beep(520,.045,'triangle',.04);
+  if(code==='ACK'){S.buzz=false;buzzEl.classList.remove('show');setMsg('Buzzer acknowledged.');return;}
+  if(code==='KEY'){
+    S.keyIn=!S.keyIn;
+    const kb=document.getElementById('bKEY');
+    kb.classList.toggle('key-in',S.keyIn);kb.classList.toggle('key-out',!S.keyIn);
+    document.getElementById('keyState').textContent=S.keyIn?'SM KEY IN':'SM KEY OUT — PANEL LOCKED';
+    log('Station Master key '+(S.keyIn?'inserted':'taken out'),'warn');
+    setMsg(S.keyIn?'SM key inserted — panel unlocked.':'SM key out — panel locked (signals can still be put On).','warn');
+    return;
+  }
+  if(!S.keyIn && code!=='EGGN'){buzz('SM key is out');return;}
+  S.pending={type:code};
+  const hint=code==='EWN'?'blue WN point button':(code==='OYN'?'white UN exit button':'red GN signal button');
+  setMsg('<b>'+code+'</b> pressed — now press a '+hint+'.','warn');
+  refreshButtons();
+}
+['EGGN','EUYN','EUUYN','EWN','OYN','ACK','KEY'].forEach(c=>{
+  document.getElementById('b'+c).addEventListener('click',()=>commonButton(c));
+});
+function updateCounters(){
+  for(const k of Object.keys(S.counters)) document.getElementById('c'+k).textContent=S.counters[k];
+}
+
+// ---------- Trains ----------
+const TYPES={
+  express  :{name:'Express', speed:135, len:3, color:'#28b8e8', roof:'#bff2ff', wag:'#1b7fa8'},
+  passenger:{name:'Passenger',speed:100, len:3, color:'#f07b3f', roof:'#ffd9b0', wag:'#c9562a'},
+  goods    :{name:'Goods',   speed:68,  len:4, color:'#8a6b4a', roof:'#c9b08e', wag:'#6d543a'},
+  shunter  :{name:'Shunter', speed:52,  len:1, color:'#f2c230', roof:'#fff0a8', wag:'#c99a18'}
+};
+const UP_DESTS=[{exit:'UME',label:'UP MAIN'},{exit:'ULE',label:'PLATFORM 1'},{exit:'DMD',label:'VIA CROSSOVER'}];
+const DN_DESTS=[{exit:'DMD',label:'DOWN MAIN'},{exit:'DLE',label:'PLATFORM 2'},{exit:'SID',label:'SIDING 3'}];
+function spawnTrain(){
+  const maxT={easy:5,normal:7,expert:9}[S.diff];
+  if(S.trains.length>=maxT) return;
+  if(trainsOn('UM1').length && trainsOn('DM1').length) return;
+  const r=Math.random();
+  let t;
+  if(r<0.12){
+    // shunt task from siding
+    const dest='DME';
+    t={id:S.nextTrainId++,type:'shunter',dir:'E',node:'SD2',dist:40,
+       dest, destLabel:EXITS[dest].name, shunt:true, state:'run', board:0, routeId:null, spad:false, prevNode:null};
+    log('Shunting task: Shunter '+t.id+' in Siding 3 → '+t.destLabel+' (use SH1 + UN)','warn');
+  } else if(r<0.22){
+    const dest='UME';
+    t={id:S.nextTrainId++,type:'shunter',dir:'E',node:'UL2',dist:30,
+       dest, destLabel:EXITS[dest].name, shunt:true, state:'run', board:0, routeId:null, spad:false, prevNode:null};
+    log('Shunting task: Shunter '+t.id+' on Up Loop → '+t.destLabel+' (use SH2 + UN)','warn');
+  } else if(r<0.61){
+    const d=UP_DESTS[Math.floor(Math.random()*UP_DESTS.length)];
+    const types=['express','passenger','goods'];
+    const type=types[Math.floor(Math.random()*types.length)];
+    t={id:S.nextTrainId++,type,dir:'E',node:'UM1',dist:0,dest:d.exit,destLabel:d.label,
+       shunt:false,state:'run',board:0,routeId:null,spad:false,
+       stopPlatform:type==='passenger' && d.exit==='ULE'};
+  } else {
+    const d=DN_DESTS[Math.floor(Math.random()*DN_DESTS.length)];
+    const types=['express','passenger','goods'];
+    const type=types[Math.floor(Math.random()*types.length)];
+    t={id:S.nextTrainId++,type,dir:'W',node:'DM1',dist:0,dest:d.exit,destLabel:d.label,
+       shunt:false,state:'run',board:0,routeId:null,spad:false,
+       stopPlatform:type==='passenger' && d.exit==='DLE'};
+  }
+  if((t.node==='UM1'||t.node==='DM1') && trainsOn(t.node).length) return;
+  S.trains.push(t);
+  log('Train <b>'+t.id+' '+TYPES[t.type].name+'</b> ('+t.dir+') → '+t.destLabel);
+}
+function incident(kind,train){
+  S.incidents++; S.streak=0; S.score=Math.max(0,S.score-(kind==='COLLISION'?50:30));
+  buzz(kind+' — Train '+train.id+'!');
+  log('<b>'+kind+'!</b> Train '+train.id+' — score penalty','err');
+  train.state='incident'; train.incidentTimer=2.2;
+}
+function updateTrains(dt){
+  for(const t of S.trains){
+    if(t.state==='incident'){t.incidentTimer-=dt;continue;}
+    if(t.state==='board'){
+      t.board-=dt;
+      if(t.board<=0){t.state='run';t.stopPlatform=false;
+        S.score+=5;log('Train '+t.id+' finished boarding (+5)','ok');}
+      continue;
+    }
+    const spec=TYPES[t.type];
+    const L=nodeLen(t.node);
+    let speed=spec.speed;
+    const route=S.routes.find(r=>r.id===t.routeId);
+    if(route && route.aspect==='YELLOW') speed*=0.62;
+    if(['UL1','UL2','UL3','DL1','DL2','DL3','SD1','SD2','XO'].includes(t.node)) speed*=0.68;
+    if(t.shunt) speed=Math.min(speed,48);
+    // platform boarding stop
+    if(t.stopPlatform && (t.node==='UL2'||t.node==='DL2')){
+      const [px]=posOn(t.node,t.dir,t.dist);
+      if(px>560 && px<640 && t.dist<L-30){
+        t.state='board'; t.board=3.0; t.dist=Math.min(L-20,t.dist);
+        log('Train '+t.id+' boarding at '+(t.node==='UL2'?'Platform 1':'Platform 2'));
+        continue;
+      }
+    }
+    // check signal ahead
+    const nextEdges=edgesFrom(t.node,t.dir).filter(e=>e.b!==t.prevNode && (!e.p || S.points[e.p].pos===e.pos));
+    let stopDist=L;
+    let chosen=null;
+    if(nextEdges.length){
+      // prefer straight (no point) if multiple
+      chosen=nextEdges.find(e=>!e.p)||nextEdges[0];
+      const sig=signalBetween(t.node,chosen.b);
+      if(sig){
+        const [sx,sy]=[sig.x,sig.y];
+        const [ex,ey]=nodePts(t.node,t.dir)[1];
+        const dToSig=Math.hypot(ex-sx,ey-sy);
+        const redStop=Math.max(0,L-dToSig-12);
+        t.spadPending=t.dist>redStop-45;
+        if(S.signals[sig.id].aspect==='RED'){
+          stopDist=redStop;
+          t.waitReason='SIGNAL ON ('+sig.id+')';
+        } else t.waitReason='';
+      } else {t.waitReason='';t.spadPending=false;}
+    } else t.waitReason='POINT NOT SET';
+    // keep a safe following distance from trains ahead on the same track circuit
+    for(const o of S.trains){
+      if(o===t||o.node!==t.node||o.state==='incident') continue;
+      const gap=o.dist-t.dist;
+      if(gap>0 && gap<64) stopDist=Math.min(stopDist,o.dist-52);
+    }
+    // collision check (overlap only)
+    for(const o of S.trains){
+      if(o===t||o.node!==t.node||o.state==='incident') continue;
+      if(Math.abs(o.dist-t.dist)<28){
+        incident('COLLISION',t); break;
+      }
+    }
+    if(t.state==='incident') continue;
+    t.dist=Math.min(stopDist,t.dist+speed*dt);
+    if(t.dist>=L-0.5 && chosen){
+      const sig=signalBetween(t.node,chosen.b);
+      if(sig && S.signals[sig.id].aspect==='RED'){
+        if(t.spadPending){incident('SPAD',t);t.spadPending=false;continue;}
+        t.state='wait';continue;
+      }
+      // cross signal -> automatic replacement
+      if(sig){
+        const st=S.signals[sig.id], r=S.routes.find(r=>r.id===st.routeId);
+        if(r && !r.passed){r.passed=true;t.routeId=r.id;
+          log('Train '+t.id+' passed '+sig.id+' — route locked behind it','ok');}
+        st.aspect='RED'; st.routeId=null;
+        t.prevNode=t.node; t.node=chosen.b; t.dist=0; t.state='run'; t.waitReason='';
+        if(r) releaseRoute(r,false);
+      } else {
+        t.prevNode=t.node; t.node=chosen.b; t.dist=0; t.state='run'; t.waitReason='';
+      }
+      // arrived at destination?
+      if(t.node===EXITS[t.dest].node){
+        const destLen=nodeLen(t.node);
+        t.arriving=true; t.arriveDist=destLen;
+      }
+    } else if(t.dist>=L-0.5){
+      t.state='wait';
+    }
+    if(t.arriving){
+      const dL=nodeLen(t.node);
+      const endStop = ['ULE','DLE','SID','DME'].includes(t.dest) ? dL-18 : dL;
+      t.dist=Math.min(endStop,t.dist+speed*dt);
+      if(t.dist>=endStop-1){
+        S.score+=t.shunt?25:10; S.delivered++; S.streak++;
+        log('Train <b>'+t.id+'</b> safely reached '+t.destLabel+' (+'+(t.shunt?25:10)+')','ok');
+        chime();
+        S.trains=S.trains.filter(x=>x!==t);
+      }
+      continue;
+    }
+    t.state = (t.dist>=stopDist-0.5 && t.waitReason)?'wait':'run';
+  }
+}
+function hint(){
+  // find a train that needs a route
+  const cand=S.trains.filter(t=>t.state==='wait'||t.state==='run'||t.state==='board')
+    .sort((a,b)=>(a.state==='wait'?0:1)-(b.state==='wait'?0:1));
+  for(const t of cand){
+    let sig=null;
+    if(t.node==='UM1') sig='UH';
+    else if(t.node==='DM1') sig='DH';
+    else if(t.node==='UM5') sig='US';
+    else if(t.node==='DM6') sig='DS';
+    else if(t.node==='SD2') sig='SH1';
+    else if(t.node==='UL2') sig='SH2';
+    if(!sig) continue;
+    const found=findRoute(SIGNALS[sig],EXITS[t.dest]);
+    if(!found) continue;
+    const btnKind=SIGNALS[sig].btn==='SH-GN'?'SH-GN':'GN';
+    S.hint=['SIG_'+sig,'EXIT_'+t.dest]; S.hintUntil=S.t+9;
+    setMsg('💡 Hint for Train '+t.id+' → '+t.destLabel+': press <b>'+btnKind+' '+sig+'</b> then <b>UN-'+t.dest+'</b>.','ok');
+    refreshButtons(); return;
+  }
+  setMsg('💡 No train needs a new route right now — watch the signals!');
+}
+
+// ---------- Drawing ----------
+function resize(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize); resize();
+function line(x1,y1,x2,y2,color,width){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function drawTrack(){
+  // panel background grid
+  ctx.fillStyle='#0b141d';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(77,226,255,.045)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // zone labels
+  ctx.font='900 11px Trebuchet MS';ctx.fillStyle='#4d6b84';
+  ctx.fillText('UP LINE (EASTBOUND) →',18,105);
+ 
+  ctx.fillText('STATION LIMITS',430,42);
+  ctx.fillText('BLOCK SECTION',20,42);ctx.fillText('BLOCK SECTION',1120,42);
+  // platform island
+  ctx.fillStyle='#223344';ctx.strokeStyle='#3d5a72';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(360,255,490,130,8);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#2c4256';ctx.fillRect(370,265,470,110);
+  // canopy stripes
+  for(let x=380;x<830;x+=26){ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(x,265,13,110);}
+  // yellow safety lines
+  line(365,262,845,262,'#ffd447',3); line(365,378,845,378,'#ffd447',3);
+  // station building & foot overbridge
+  ctx.fillStyle='#3a556d';ctx.fillRect(545,295,120,50);
+  ctx.fillStyle='#4de2ff';ctx.font='900 11px Trebuchet MS';ctx.fillText('STATION',563,318);
+  ctx.fillStyle='#8fa9c0';ctx.font='10px Trebuchet MS';ctx.fillText('PASSENGER HALL',551,334);
+  ctx.fillStyle='#5b7b96';ctx.fillRect(730,130,18,460);
+  ctx.fillStyle='#9fc4df';ctx.font='900 9px Trebuchet MS';ctx.fillText('FOB',734,300);
+  ctx.fillStyle='#bfe6ff';ctx.font='900 10px Trebuchet MS';
+  ctx.fillText('PLATFORM 1  (UP LOOP)',430,282);
+  ctx.fillText('PLATFORM 2  (DOWN LOOP)',430,370);
+  ctx.fillStyle='#4d6b84';ctx.fillText('← DOWN LINE (WESTBOUND)',18,525);
+  // siding buffer
+  line(300,545,300,575,'#ff4d5e',6);line(300,548,300,572,'#fff',2);
+  ctx.fillStyle='#8fa9c0';ctx.font='900 10px Trebuchet MS';ctx.fillText('SIDING 3 — BUFFER',320,610);
+  // track circuits
+  const locked=lockedNodes();
+  for(const [id,n] of Object.entries(NODES)){
+    const [a,b]=n.pts, L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=-uy, ny=ux;
+    // ballast
+    line(a[0],a[1],b[0],b[1],'#1b2833',22);
+    // sleepers
+    for(let d=7;d<L-4;d+=14){
+      const cx=a[0]+ux*d, cy=a[1]+uy*d;
+      line(cx-nx*8,cy-ny*8,cx+nx*8,cy+ny*8,'#3a4b59',2.2);
+    }
+    // rails
+    line(a[0]+nx*5,a[1]+ny*5,b[0]+nx*5,b[1]+ny*5,'#9fb3c8',2);
+    line(a[0]-nx*5,a[1]-ny*5,b[0]-nx*5,b[1]-ny*5,'#9fb3c8',2);
+    // track circuit indicator
+    const occ=trainsOn(id).length>0, isLocked=locked.has(id);
+    let col='rgba(77,226,255,.22)';
+    if(occ) col='#ff4d5e'; else if(isLocked) col='#f2f7ff';
+    line(a[0],a[1],b[0],b[1],col,occ?3.2:(isLocked?2.6:1.2));
+    // LED at midpoint
+    const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+    if(occ||isLocked){
+      ctx.beginPath();ctx.arc(mx,my,3.6,0,7);ctx.fillStyle=occ?'#ff4d5e':'#ffffff';
+      ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
+    }
+  }
+  // points
+  for(const [id,p] of Object.entries(POINTS)){
+    const st=S.points[id];
+    const branch=st.pos==='N'?POINTS[id].normal:POINTS[id].reverse;
+    const bp=NODES[branch].pts;
+    // choose the end of branch nearest the point
+    const d0=Math.hypot(bp[0][0]-p.x,bp[0][1]-p.y), d1=Math.hypot(bp[1][0]-p.x,bp[1][1]-p.y);
+    const target=d0<d1?bp[0]:bp[1];
+    const ang=Math.atan2(target[1]-p.y,target[0]-p.x);
+    const ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux;
+    line(p.x-nx*5,p.y-ny*5,p.x+ux*26-nx*2,p.y+uy*26-ny*2,'#e8f3ff',2.6);
+    line(p.x+nx*5,p.y+ny*5,p.x+ux*26+nx*2,p.y+uy*26+ny*2,'#e8f3ff',2.6);
+    // point indicator LED
+    const flashing=st.flash>S.t;
+    const ledCol=flashing?(Math.floor(S.t*10)%2?'#ffd447':'#334'):(st.lockedBy?'#ffffff':'#39e58a');
+    ctx.beginPath();ctx.arc(p.x,p.y+(p.y<300?-13:13),4.5,0,7);
+    ctx.fillStyle=ledCol;ctx.shadowColor=ledCol;ctx.shadowBlur=flashing?12:6;ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#cfe6fa';ctx.font='900 9px Trebuchet MS';
+    ctx.fillText(st.pos,p.x+7,p.y+(p.y<300?-10:17));
+  }
+  // signals
+  for(const s of Object.values(SIGNALS)){
+    const st=S.signals[s.id], up=s.y<300;
+    const sy=s.y+(up?-16:16);
+    line(s.x,s.y,s.x,sy,'#8fa9c0',2.5);
+    const headY=sy+(up?-8:8);
+    ctx.fillStyle='#0a1119';ctx.strokeStyle='#6d8aa3';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.roundRect(s.x-7,headY-11,14,22,4);ctx.fill();ctx.stroke();
+    const aspects=s.kind==='shunt'
+      ? [{c:'#ffd447',on:st.aspect==='YELLOW',y:headY}]
+      : [{c:'#ff4d5e',on:st.aspect==='RED',y:headY-6},
+         {c:'#ffd447',on:st.aspect==='YELLOW',y:headY},
+         {c:'#39e58a',on:st.aspect==='GREEN',y:headY+6}];
+    for(const a of aspects){
+      ctx.beginPath();ctx.arc(s.x,a.y,3.1,0,7);
+      ctx.fillStyle=a.on?a.c:'#24313d';
+      if(a.on){ctx.shadowColor=a.c;ctx.shadowBlur=11;}
+      ctx.fill();ctx.shadowBlur=0;
+    }
+    // direction arrow
+    ctx.fillStyle='#8fa9c0';ctx.font='900 10px Trebuchet MS';
+    ctx.fillText(s.dir==='E'?'▶':'◀',s.x+(s.dir==='E'?11:-18),headY+3);
+  }
+  // trains
+  for(const t of S.trains) drawTrain(t);
+}
+function drawTrain(t){
+  const spec=TYPES[t.type], [x,y]=posOn(t.node,t.dir,t.dist), ang=angleOn(t.node,t.dir);
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  const carL=t.type==='shunter'?26:24, carW=13, gap=3;
+  // headlight cone
+  const grad=ctx.createLinearGradient(carL/2,0,carL/2+55,0);
+  grad.addColorStop(0,'rgba(255,240,160,.35)');grad.addColorStop(1,'rgba(255,240,160,0)');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(carL/2,-3);ctx.lineTo(carL/2+55,-16);
+  ctx.lineTo(carL/2+55,16);ctx.lineTo(carL/2,3);ctx.fill();
+  for(let i=0;i<spec.len;i++){
+    const cx=-i*(carL+gap);
+    ctx.fillStyle=i===0?spec.color:spec.wag;
+    ctx.strokeStyle='#0a1119';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.roundRect(cx-carL/2,-carW/2,carL,carW,3);ctx.fill();ctx.stroke();
+    ctx.fillStyle=spec.roof;ctx.fillRect(cx-carL/2+3,-carW/2+2,carL-6,carW-4);
+    if(i===0){
+      ctx.fillStyle='#16384d';ctx.fillRect(cx+2,-carW/2+2,6,carW-4); // cab glass
+      ctx.fillStyle='#fff6b0';ctx.fillRect(carL/2-3,-2,3,4); // head lamp
+    } else {
+      ctx.fillStyle='rgba(20,40,60,.45)';
+      for(let wx=cx-carL/2+4;wx<cx+carL/2-4;wx+=7) ctx.fillRect(wx,-carW/2+3,4,carW-6);
+    }
+  }
+  if(t.state==='incident'){
+    ctx.fillStyle='rgba(255,77,94,.75)';ctx.beginPath();ctx.arc(0,0,22+Math.sin(S.t*12)*4,0,7);ctx.fill();
+  }
+  ctx.restore();
+  // label above train
+  ctx.font='900 10px Trebuchet MS';
+  const label='#'+t.id+' → '+t.destLabel;
+  const tw=ctx.measureText(label).width+10;
+  ctx.fillStyle=t.state==='wait'?'rgba(120,20,30,.9)':'rgba(8,18,28,.85)';
+  ctx.beginPath();ctx.roundRect(x-tw/2,y-32,tw,15,4);ctx.fill();
+  ctx.fillStyle=t.state==='wait'?'#ffd0d5':'#e8f3ff';ctx.fillText(label,x-tw/2+5,y-21);
+  if(t.state==='wait' && t.waitReason){
+    ctx.fillStyle='#ff8b96';ctx.font='900 9px Trebuchet MS';ctx.fillText(t.waitReason,x-tw/2,y-36);
+  }
+  if(t.state==='board'){
+    ctx.fillStyle='#7df5b5';ctx.font='900 10px Trebuchet MS';ctx.fillText('BOARDING…',x-28,y+30);
+  }
+}
+function draw(){
+  drawTrack();
+  // pending / hint banner on canvas
+  if(S.pending){
+    ctx.fillStyle='rgba(77,226,255,.14)';ctx.fillRect(0,0,W,26);
+    ctx.fillStyle='#bff2ff';ctx.font='900 12px Trebuchet MS';
+    ctx.fillText('PENDING: '+S.pending.type+(S.pending.id?' '+S.pending.id:'')+(S.pending.group?' '+S.pending.group:'')+'  —  press the highlighted button',16,17);
+  }
+  if(!S.keyIn){
+    ctx.fillStyle='rgba(255,77,94,.16)';ctx.fillRect(0,H-24,W,24);
+    ctx.fillStyle='#ffb3bc';ctx.font='900 11px Trebuchet MS';
+    ctx.fillText('SM KEY OUT — PANEL LOCKED (only EGGN + GN allowed)',16,H-8);
+  }
+  if(S.paused){
+    ctx.fillStyle='rgba(5,10,16,.55)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#ffe066';ctx.font='900 42px Trebuchet MS';ctx.textAlign='center';
+    ctx.fillText('PAUSED',W/2,H/2);ctx.textAlign='left';
+  }
+}
+
+// ---------- Main loop ----------
+let last=performance.now();
+function frame(now){
+  let dt=Math.min(.05,(now-last)/1000); last=now;
+  if(!S.paused){
+    const sim=dt*S.speed;
+    S.t+=sim;
+    // approach locking countdown (120 s on fast clock)
+    for(const st of Object.values(S.signals)){
+      if(st.approachLock>0){
+        st.approachLock-=sim*8;
+        if(st.approachLock<=0){st.approachLock=0;log('Approach lock expired — route may now be cancelled','warn');}
+      }
+    }
+    const interval={easy:9.5,normal:6.8,expert:4.6}[S.diff];
+    S.spawnTimer-=sim;
+    if(S.spawnTimer<=0){spawnTrain();S.spawnTimer=interval*(0.75+Math.random()*0.5);}
+    updateTrains(sim);
+    // sectional route release
+    for(const r of S.routes.slice()) if(r.passed) releaseRoute(r,false);
+    if(S.hint && S.t>S.hintUntil){S.hint=null;refreshButtons();}
+    if(S.flashMsg && S.t>S.flashUntil){setMsg('Press <b>GN + UN</b> to set a route, or <b>💡 Hint</b> for help.');}
+  }
+  draw();
+  document.getElementById('hScore').textContent=S.score;
+  document.getElementById('hDelivered').textContent=S.delivered;
+  document.getElementById('hStreak').textContent=S.streak;
+  document.getElementById('hIncidents').textContent=S.incidents;
+  document.getElementById('hClock').textContent=String(Math.floor(S.t/60)).padStart(2,'0')+':'+String(Math.floor(S.t%60)).padStart(2,'0');
+  requestAnimationFrame(frame);
+}
+// ---------- Desk controls ----------
+document.getElementById('bHint').addEventListener('click',hint);
+document.getElementById('bPause').addEventListener('click',e=>{
+  S.paused=!S.paused;e.target.textContent=S.paused?'▶ Resume':'⏸ Pause';
+});
+document.getElementById('bSpeed').addEventListener('click',e=>{
+  S.speed=S.speed===1?2:(S.speed===2?3:1);e.target.textContent='⏩ '+S.speed+'×';
+});
+document.getElementById('bSound').addEventListener('click',e=>{
+  S.sound=!S.sound;e.target.textContent=S.sound?'🔊 Sound':'🔇 Muted';
+});
+document.getElementById('bHelp').addEventListener('click',()=>document.getElementById('helpModal').classList.add('show'));
+document.getElementById('bCloseHelp').addEventListener('click',()=>document.getElementById('helpModal').classList.remove('show'));
+document.getElementById('helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal')e.target.classList.remove('show');});
+document.getElementById('bReset').addEventListener('click',()=>{
+  S=freshState();logEl.innerHTML='';updateCounters();refreshButtons();
+  document.getElementById('bKEY').classList.add('key-in');document.getElementById('bKEY').classList.remove('key-out');
+  document.getElementById('keyState').textContent='SM KEY IN';
+  document.getElementById('bPause').textContent='⏸ Pause';
+  buzzEl.classList.remove('show');
+  setMsg('Panel reset. Press <b>GN + UN</b> to set your first route!','ok');
+  log('Panel reset — new shift started','ok');
+});
+document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>{
+  S.diff=b.dataset.diff;
+  document.querySelectorAll('[data-diff]').forEach(x=>x.classList.toggle('sel',x===b));
+  setMsg('Difficulty: <b>'+S.diff+'</b>.');
+}));
+window.__tcDebug=()=>({t:S.t,trains:S.trains.map(t=>({id:t.id,node:t.node,dist:Math.round(t.dist),dir:t.dir,dest:t.dest,state:t.state,routeId:t.routeId})),routes:S.routes.map(r=>({id:r.id,sig:r.signalId,exit:r.exitId,passed:r.passed,overlap:r.overlap,locked:[...r.locked]})),signals:Object.fromEntries(Object.entries(S.signals).map(([k,v])=>[k,v.aspect])),points:Object.fromEntries(Object.entries(S.points).map(([k,v])=>[k,v.pos+'/'+(v.lockedBy||'-')]))});
+buildButtons();refreshButtons();updateCounters();
+log('Signal Cabin ready — Pushbutton Interlocking (IRSEM style)','ok');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
