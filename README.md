@@ -14,6 +14,15 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `owner-desk/index.html` | **My Renters** — private owner desk (demo PIN `1234`) showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
 | `train-control/index.html` | **Signal Cabin — Train Traffic Control** — a 2D top-view station simulation with two main lines, two platform loops, a goods siding and a crossover. Uses Indian Railways / IRSEM-style **pushbutton interlocking**: `GN + UN` for main routes, `SH-GN + UN` for shunting, `WN` / `WWN` for points, sectional route locking, approach locking, emergency buttons with counters, buzzer, SM's key, hint system, and score. |
 
+## Run the shared login server 🖥️
+All student accounts, logins and rentals can live on one real Node.js server instead of only in your browser:
+
+```bash
+node server.js
+```
+
+Then open **http://localhost:8787** (or `http://localhost:8787/student-rental/index.html` and `http://localhost:8787/owner-desk/index.html`). Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
+
 ## Controls in Skyline Racer 3D
 - `W` / `↑` accelerate &nbsp;·&nbsp; `S` / `↓` brake / descend
 - `A` `D` steer / bank &nbsp;·&nbsp; `SPACE` car ⇄ jet

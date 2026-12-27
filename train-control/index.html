@@ -230,7 +230,7 @@
     <ul>
       <li>Press the red <b>GN</b> button beside the signal the train is waiting at (for example <b>UH</b> = Up Home).</li>
       <li>Press the white <b>UN</b> button at the place you want the train to go (<b>UN-UME</b> = Up Main East, <b>UN-ULE</b> = Up Loop, <b>UN-DMD</b> = Down Main West via crossover, <b>UN-SID</b> = Siding 3).</li>
-      <li>The interlocking automatically sets the points, checks that the track is clear, locks the route (white lights), and turns the signal <b>GREEN</b> (or <b>YELLOW</b> if the overlap is occupied).</li>
+      <li>The interlocking automatically sets the points, checks that the track is clear, locks the route (white lights), and turns the signal <b>GREEN</b> (or <b>YELLOW</b> if the overlap is occupied). Intermediate starter signals on the same through route clear automatically too.</li>
       <li>If a route conflicts or a track is occupied, the <b>buzzer</b> sounds and the log tells you why. Press <b>ACK</b> to silence it.</li>
     </ul>
     <h3>2. Shunting — SH-GN + UN</h3>
@@ -305,15 +305,13 @@ const POINTS = {
   P7:{x:980,y:490,common:'DM3',normal:'DM2',reverse:'XO',pos:'N',group:'XO',tag:'P7'}
 };
 const DIRECT = [
-  ['UM1','UM2','B'],['UM5','UM6','B'],['DM1','DM2','B'],['DM6','DM7','B'],
-  ['UL1','UL2','B'],['UL2','UL3','B'],['DL1','DL2','B'],['DL2','DL3','B'],['SD1','SD2','B']
+  ['UM1','UM2','E'],['UM5','UM6','E'],
+  ['DM1','DM2','W'],['DM6','DM7','W'],
+  ['UL1','UL2','E'],['UL2','UL3','E'],
+  ['DL1','DL2','W'],['DL2','DL3','W'],
+  ['SD1','SD2','W'],['SD2','SD1','E']
 ];
-const EDGES = [];
-for (const [a,b, ] of []) {} // placeholder removed below
-DIRECT.forEach(([a,b,d]) => {
-  EDGES.push({a,b,p:null,pos:null,dirs:d});
-  EDGES.push({a:b,b:a,p:null,pos:null,dirs:d});
-});
+const EDGES = DIRECT.map(([a,b,d]) => ({a,b,p:null,pos:null,dirs:d}));
 Object.entries(POINTS).forEach(([id,p]) => {
   EDGES.push({a:p.common,b:p.normal,p:id,pos:'N',dirs:'B'});
   EDGES.push({a:p.normal,b:p.common,p:id,pos:'N',dirs:'B'});
@@ -371,7 +369,7 @@ function angleOn(id,dir){
   const p=nodePts(id,dir);return Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0]);
 }
 function edgesFrom(node,dir){
-  return EDGES.filter(e=>e.a===node && (e.dirs===dir || e.dirs==='B'));
+  return EDGES.filter(e=>e.a===node && (dir===null || e.dirs===dir || e.dirs==='B'));
 }
 function signalBetween(from,to){
   return Object.values(SIGNALS).find(s=>s.approach===from && s.start===to) || null;
@@ -456,7 +454,7 @@ function trySetRoute(sigId,exitId){
   // conflict with another locked route
   for(const r of S.routes){
     if(r.signalId===sigId && !r.passed){buzz('Route already set for '+sig.name);return;}
-    if(r.locked.some(n=>all.includes(n))){buzz('Conflicting route locked ('+r.signalId+' → '+r.exitId+')');return;}
+    if(all.some(n=>r.locked.has(n))){buzz('Conflicting route locked ('+r.signalId+' → '+r.exitId+')');return;}
   }
   // track circuits clear
   for(const n of found.nodes){
@@ -489,9 +487,21 @@ function trySetRoute(sigId,exitId){
   S.routes.push(route);
   S.signals[sigId].aspect=aspect; S.signals[sigId].routeId=route.id;
   S.signals[sigId].approachLock=0;
+  // through route: auto-clear intermediate main signals on the same path
+  const autoCleared=[];
+  if(sig.kind==='main'){
+    for(const s of Object.values(SIGNALS)){
+      if(s.id===sigId || s.kind!=='main') continue;
+      if(found.nodes.includes(s.start)){
+        S.signals[s.id].aspect=aspect; S.signals[s.id].routeId=route.id;
+        autoCleared.push(s.id);
+      }
+    }
+  }
   const ptxt=changed.length?'Points '+changed.join(',')+' set. ':'';
-  setMsg(sig.name+' → '+exit.name+': '+ptxt+'Route locked, signal OFF ('+aspect+').','ok');
-  log('<b>'+sigId+' + UN-'+exitId+'</b> set → '+exit.name+' ['+aspect+']','ok');
+  const atxt=autoCleared.length?' Auto-cleared: '+autoCleared.join(',')+'.':'';
+  setMsg(sig.name+' → '+exit.name+': '+ptxt+'Route locked, signal OFF ('+aspect+').'+atxt,'ok');
+  log('<b>'+sigId+' + UN-'+exitId+'</b> set → '+exit.name+' ['+aspect+']'+atxt,'ok');
   chime();
 }
 function releaseRoute(route,force=false){
@@ -534,7 +544,10 @@ function putSignalOn(sigId,emergency=false){
     return;
   }
   st.aspect='RED'; st.routeId=null;
-  if(route){releaseRoute(route,true);}
+  if(route){
+    for(const s of Object.values(S.signals)) if(s.routeId===route.id){s.aspect='RED';s.routeId=null;}
+    releaseRoute(route,true);
+  }
   log((emergency?'EMERGENCY ':'')+sigId+' signal put back to On (RED)','warn');
   setMsg(sig.name+' is now On (RED). Route released.','ok');
   beep(320,.1,'square',.04);
@@ -623,7 +636,9 @@ function pressButton(b){
         if(!r){buzz('No route to cancel at '+sigId);clearPending();return;}
         const sig=SIGNALS[sigId];
         if(trainsOn(sig.approach).length && !r.passed){buzz('Train is approaching '+sigId+' — not safe to cancel');clearPending();return;}
-        st.aspect='RED'; st.routeId=null; releaseRoute(r,true);
+        st.aspect='RED'; st.routeId=null;
+        for(const s of Object.values(S.signals)) if(s.routeId===r.id){s.aspect='RED';s.routeId=null;}
+        releaseRoute(r,true);
         S.counters[p.type]++; updateCounters();
         log(p.type+' + '+sigId+': emergency route released (counter '+S.counters[p.type]+')','warn');
         setMsg('Emergency route release done — record the counter!','warn');
@@ -752,6 +767,12 @@ function incident(kind,train){
   log('<b>'+kind+'!</b> Train '+train.id+' — score penalty','err');
   train.state='incident'; train.incidentTimer=2.2;
 }
+function midX(id){const p=NODES[id].pts;return (p[0][0]+p[1][0])/2;}
+function advanceTrain(t,nextNode){
+  t.prevNode=t.node;
+  t.dir=midX(nextNode)>=midX(t.node)?'E':'W';
+  t.node=nextNode; t.dist=0; t.state='run'; t.waitReason=''; t.spadPending=false;
+}
 function updateTrains(dt){
   for(const t of S.trains){
     if(t.state==='incident'){t.incidentTimer-=dt;continue;}
@@ -824,10 +845,10 @@ function updateTrains(dt){
         if(r && !r.passed){r.passed=true;t.routeId=r.id;
           log('Train '+t.id+' passed '+sig.id+' — route locked behind it','ok');}
         st.aspect='RED'; st.routeId=null;
-        t.prevNode=t.node; t.node=chosen.b; t.dist=0; t.state='run'; t.waitReason='';
+        advanceTrain(t,chosen.b);
         if(r) releaseRoute(r,false);
       } else {
-        t.prevNode=t.node; t.node=chosen.b; t.dist=0; t.state='run'; t.waitReason='';
+        advanceTrain(t,chosen.b);
       }
       // arrived at destination?
       if(t.node===EXITS[t.dest].node){

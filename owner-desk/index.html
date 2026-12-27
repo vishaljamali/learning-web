@@ -48,6 +48,11 @@
     border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 800; min-height: 44px;
     display: flex; align-items: center; gap: 6px;
   }
+  .mode-badge {
+    display: none; align-items: center; min-height: 44px;
+    background: #edf5ee; color: #39734c; border: 1px solid #cfe4d3;
+    border-radius: 999px; padding: 8px 13px; font-size: 12px; font-weight: 800;
+  }
   .btn {
     min-height: 44px; padding: 9px 16px; border-radius: 11px; border: 1px solid transparent;
     font-weight: 800; font-size: 13px; background: var(--brand); color: #fff;
@@ -191,6 +196,7 @@
       </div>
     </div>
     <div class="only">🔒 Only you</div>
+    <div class="mode-badge" id="modeBadge">💾 Local</div>
     <a class="btn ghost" href="../student-rental/index.html">🎒 Open CampusRent</a>
   </div>
 </header>
@@ -301,6 +307,22 @@
 <script>
   const KEY = 'campusRentStateV2';
   const OWNER_PIN = '1234';
+  const API = 'http://localhost:8787/api';
+  let serverMode = false;
+  function canUseServer() {
+    return location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '[IP_ADDRESS]';
+  }
+  async function serverPing() {
+    if (!canUseServer()) return false;
+    try {
+      const r = await fetch(API + '/ping', { signal: AbortSignal.timeout(600) });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+  async function serverGet() {
+    const r = await fetch(API + '/state', { cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  }
   const $ = id => document.getElementById(id);
   let filter = 'all';
 
@@ -335,7 +357,19 @@
     } catch (e) { return defaultState(); }
   }
   let state = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  let saveQueue = Promise.resolve();
+  let lastSeenUpdate = 0;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (serverMode) {
+      const snapshot = JSON.stringify(state);
+      saveQueue = saveQueue.then(() =>
+        fetch(API + '/state', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: snapshot
+        })
+      ).then(r => r.json()).then(d => { if (d && d.updatedAt) lastSeenUpdate = d.updatedAt; }).catch(() => {});
+    }
+  }
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -468,6 +502,21 @@
   window.addEventListener('storage', e => { if (e.key === KEY) { state = load(); renderAll(); } });
 
   renderAll();
+
+  (async () => {
+    if (!(await serverPing())) return;
+    serverMode = true;
+    $('modeBadge').textContent = '🟢 Server (all accounts)';
+    $('modeBadge').style.display = 'flex';
+    const remote = await serverGet().catch(() => null);
+    if (remote) { state = remote; lastSeenUpdate = remote.updatedAt || 0; renderAll(); }
+    setInterval(async () => {
+      const latest = await serverGet().catch(() => null);
+      if (latest && (latest.updatedAt || 0) > lastSeenUpdate) {
+        state = latest; lastSeenUpdate = latest.updatedAt || 0; renderAll();
+      }
+    }, 3000);
+  })();
 </script>
 </body>
 </html>

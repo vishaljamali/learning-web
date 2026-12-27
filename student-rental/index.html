@@ -61,6 +61,11 @@
     border: 1px solid #cbe4e2; border-radius: 999px; padding: 5px 12px 5px 6px;
     font-size: 13px; font-weight: 800;
   }
+  .mode-badge {
+    display: none; align-items: center; min-height: 44px;
+    background: #edf5ee; color: #39734c; border: 1px solid #cfe4d3;
+    border-radius: 999px; padding: 8px 13px; font-size: 12px; font-weight: 800;
+  }
   .avatar {
     width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff;
     display: grid; place-items: center; font-weight: 900; font-size: 14px;
@@ -372,6 +377,7 @@
       <span class="avatar" id="avatar">Y</span>
       <span id="userName">You</span>
     </div>
+    <div class="mode-badge" id="modeBadge">💾 Local</div>
     <button class="bonus-btn" id="bonusBtn" type="button">✨ +20 daily coins</button>
     <div class="wallet" id="wallet" aria-live="polite">🪙 <span id="coins">150</span> coins</div>
     <button class="bonus-btn" id="logoutBtn" type="button">Log out</button>
@@ -591,6 +597,22 @@
   const EMOJIS = ['📖', '🚲', '💻', '🎸', '📷', '⚽', '🧮', '⛺', '🎮', '🎧', '🛹', '🔬', '🏀', '🎲'];
   const DEPOSIT = 5;
   const KEY = 'campusRentStateV2';
+  const API = 'http://localhost:8787/api';
+  let serverMode = false;
+  function canUseServer() {
+    return location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '[IP_ADDRESS]';
+  }
+  async function serverPing() {
+    if (!canUseServer()) return false;
+    try {
+      const r = await fetch(API + '/ping', { signal: AbortSignal.timeout(700) });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+  async function serverGet() {
+    const r = await fetch(API + '/state', { cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  }
 
   const BASE_ITEMS = [
     { id: 'i1', name: 'Calculus Textbook', cat: 'books', emoji: '📖', price: 8, owner: 'Maya', rating: 4.9, desc: 'All chapters and worked examples. Great for exams.' },
@@ -632,6 +654,13 @@
     };
   }
 
+  function mergeBase(s) {
+    if (!Array.isArray(s.items)) s.items = [];
+    const known = new Set(s.items.map(i => i.id));
+    BASE_ITEMS.forEach(b => { if (!known.has(b.id)) s.items.push({ ...b }); });
+    return s;
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
@@ -646,9 +675,7 @@
         if (typeof a.lastLogin !== 'string') a.lastLogin = '';
         if (typeof a.logins !== 'number') a.logins = 0;
       });
-      const known = new Set(merged.items.map(i => i.id));
-      BASE_ITEMS.forEach(b => { if (!known.has(b.id)) merged.items.push({ ...b }); });
-      return merged;
+      return mergeBase(merged);
     } catch (e) { return defaultState(); }
   }
 
@@ -657,8 +684,18 @@
   const $ = id => document.getElementById(id);
   const me = () => state.accounts.find(a => a.user === state.currentUser) || null;
 
+  let saveQueue = Promise.resolve();
+  let lastSeenUpdate = 0;
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (serverMode) {
+      const snapshot = JSON.stringify(state);
+      saveQueue = saveQueue.then(() =>
+        fetch(API + '/state', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: snapshot
+        })
+      ).then(r => r.json()).then(d => { if (d && d.updatedAt) lastSeenUpdate = d.updatedAt; }).catch(() => {});
+    }
   }
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1017,6 +1054,21 @@
 
   renderEmojiPick();
   renderAll();
+
+  (async () => {
+    if (!(await serverPing())) return;
+    serverMode = true;
+    $('modeBadge').textContent = '🟢 Server (all accounts)';
+    $('modeBadge').style.display = 'flex';
+    const remote = await serverGet().catch(() => null);
+    if (remote) { state = mergeBase(remote); lastSeenUpdate = remote.updatedAt || 0; renderAll(); }
+    setInterval(async () => {
+      const latest = await serverGet().catch(() => null);
+      if (latest && (latest.updatedAt || 0) > lastSeenUpdate) {
+        state = mergeBase(latest); lastSeenUpdate = latest.updatedAt || 0; renderAll();
+      }
+    }, 3000);
+  })();
 </script>
 </body>
 </html>
