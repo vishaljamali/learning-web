@@ -36,7 +36,7 @@
   .cab-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
   .cab-title{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#bfe6ff}
   .cab-title em{font-style:normal;color:var(--cyan)}
-  .common{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;align-items:center}
+  .common{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;align-items:center;min-width:0;max-width:100%}
   .cbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid #3b5872;background:#1b2c3c;
     color:#dceeff;border-radius:8px;padding:5px 8px;font-size:10px;font-weight:900;letter-spacing:.5px;
     cursor:pointer;transition:.12s;min-height:30px}
@@ -415,35 +415,44 @@ function beep(freq,dur,type='sine',vol=.06){
 function chime(){beep(660,.12,'sine',.05);setTimeout(()=>beep(880,.18,'sine',.05),110);}
 
 // ---------- Route finding & interlocking ----------
-function findRoute(sig,exit){
-  const req={};
-  function dfs(node,path,req){
-    if(node===exit.node) return {nodes:path.slice(1),req:Object.assign({},req)};
-    for(const e of edgesFrom(node,sig.dir)){
-      if(path.includes(e.b)) continue;
-      if(e.p){
-        if(req[e.p] && req[e.p]!==e.pos) continue;
-        const nr=Object.assign({},req); nr[e.p]=e.pos;
-        const r=dfs(e.b,path.concat(e.b),nr); if(r) return r;
-      } else {
-        const r=dfs(e.b,path.concat(e.b),req); if(r) return r;
+function findRoute(sig, exit) {
+  const required = {};
+  function walk(node, path, settings, travelDir) {
+    if (node === exit.node) return { nodes: path.slice(1), req: Object.assign({}, settings), endDir: travelDir };
+    for (const edge of edgesFrom(node, null)) {
+      if (path.includes(edge.b)) continue;
+      let nextDir = travelDir;
+      if (edge.p) {
+        if (settings[edge.p] && settings[edge.p] !== edge.pos) continue;
+        nextDir = midX(edge.b) >= midX(edge.a) ? 'E' : 'W';
+      } else if (edge.dirs !== travelDir && edge.dirs !== 'B') {
+        continue;
       }
+      const nextSettings = Object.assign({}, settings);
+      if (edge.p) nextSettings[edge.p] = edge.pos;
+      const found = walk(edge.b, path.concat(edge.b), nextSettings, nextDir);
+      if (found) return found;
     }
     return null;
   }
-  const found=dfs(sig.start,[sig.approach,sig.start],req);
-  if(!found) return null;
-  // overlap: one more section beyond exit for main signals
-  let overlap=null;
-  if(sig.kind==='main'){
-    for(const e of edgesFrom(found.nodes[found.nodes.length-1],sig.dir)){
-      if(found.nodes.includes(e.b)) continue;
-      if(e.p && found.req[e.p] && found.req[e.p]!==e.pos) continue;
-      overlap=e.b; break;
+  const result = walk(sig.start, [sig.approach, sig.start], required, sig.dir);
+  if (!result) return null;
+  let overlap = null;
+  if (sig.kind === 'main') {
+    const last = result.nodes[result.nodes.length - 1];
+    for (const edge of edgesFrom(last, null)) {
+      if (result.nodes.includes(edge.b)) continue;
+      if (edge.p) {
+        if (result.req[edge.p] && result.req[edge.p] !== edge.pos) continue;
+      } else if (edge.dirs !== result.endDir && edge.dirs !== 'B') {
+        continue;
+      }
+      overlap = edge.b; break;
     }
   }
-  return {nodes:found.nodes,req:found.req,overlap};
+  return { nodes: result.nodes, req: result.req, overlap };
 }
+
 function trySetRoute(sigId,exitId){
   const sig=SIGNALS[sigId], exit=EXITS[exitId];
   if(!S.keyIn){buzz('SM key is out — insert key to set routes');return;}
@@ -489,13 +498,11 @@ function trySetRoute(sigId,exitId){
   S.signals[sigId].approachLock=0;
   // through route: auto-clear intermediate main signals on the same path
   const autoCleared=[];
-  if(sig.kind==='main'){
-    for(const s of Object.values(SIGNALS)){
-      if(s.id===sigId || s.kind!=='main') continue;
-      if(found.nodes.includes(s.start)){
-        S.signals[s.id].aspect=aspect; S.signals[s.id].routeId=route.id;
-        autoCleared.push(s.id);
-      }
+  for(const s of Object.values(SIGNALS)){
+    if(s.id===sigId || s.kind!=='main') continue;
+    if(found.nodes.includes(s.start)){
+      S.signals[s.id].aspect=aspect; S.signals[s.id].routeId=route.id;
+      autoCleared.push(s.id);
     }
   }
   const ptxt=changed.length?'Points '+changed.join(',')+' set. ':'';
