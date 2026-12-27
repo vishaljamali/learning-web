@@ -614,7 +614,7 @@ function clearPending(){S.pending=null;refreshButtons();}
 function refreshButtons(){
   const p=S.pending;
   BUTTONS.forEach(b=>{
-    b.el.classList.remove('hint','pending','dim');
+    b.el.classList.remove('hint','pending','dim','guide');
     if(p){
       const match =
         (p.type==='GN' && b.kind==='GN' && b.id==='SIG_'+p.id) ||
@@ -767,7 +767,7 @@ const TYPES={
 const UP_DESTS=[{exit:'UME',label:'UP MAIN'},{exit:'ULE',label:'PLATFORM 1'},{exit:'DMD',label:'VIA CROSSOVER'}];
 const DN_DESTS=[{exit:'DMD',label:'DOWN MAIN'},{exit:'DLE',label:'PLATFORM 2'},{exit:'SID',label:'SIDING 3'}];
 function spawnTrain(){
-  const maxT={easy:5,normal:7,expert:9}[S.diff];
+  const maxT=S.easy?4:{easy:5,normal:7,expert:9}[S.diff];
   if(S.trains.length>=maxT) return;
   if(trainsOn('UM1').length && trainsOn('DM1').length) return;
   const r=Math.random();
@@ -825,7 +825,7 @@ function updateTrains(dt){
     }
     const spec=TYPES[t.type];
     const L=nodeLen(t.node);
-    let speed=spec.speed;
+    let speed=spec.speed*(S.easy?0.78:1);
     const route=S.routes.find(r=>r.id===t.routeId);
     if(route && route.aspect==='YELLOW') speed*=0.62;
     if(['UL1','UL2','UL3','DL1','DL2','DL3','SD1','SD2','XO'].includes(t.node)) speed*=0.68;
@@ -958,7 +958,7 @@ function refreshGuide(){
     s1.textContent='1 · RED GN'; s2.textContent='2 · WHITE UN';
     s1.className='step'; s2.className='step';
     note.textContent=S.easy?'Next train is coming…':'Turn Easy Guide ON for step-by-step help.';
-    if(!S.easy) S.hint=null;
+    S.hint=null;
   }
   refreshButtons();
 }
@@ -1126,7 +1126,9 @@ function drawTrain(t){
   ctx.beginPath();ctx.roundRect(x-tw/2,y-32,tw,15,4);ctx.fill();
   ctx.fillStyle=t.state==='wait'?'#ffd0d5':'#e8f3ff';ctx.fillText(label,x-tw/2+5,y-21);
   if(t.state==='wait' && t.waitReason){
-    ctx.fillStyle='#ff8b96';ctx.font='900 9px Trebuchet MS';ctx.fillText(t.waitReason,x-tw/2,y-36);
+    ctx.fillStyle='#ff8b96';ctx.font='900 10px Trebuchet MS';
+    const stopText=S.easy?'🛑 STOP':t.waitReason;
+    ctx.fillText(stopText,Math.max(8,Math.min(W-80,x-tw/2)),y-36);
   }
   if(t.state==='board'){
     ctx.fillStyle='#7df5b5';ctx.font='900 10px Trebuchet MS';ctx.fillText('BOARDING…',x-28,y+30);
@@ -1181,7 +1183,7 @@ function frame(now){
         if(st.approachLock<=0){st.approachLock=0;log('Approach lock expired — route may now be cancelled','warn');}
       }
     }
-    const interval={easy:9.5,normal:6.8,expert:4.6}[S.diff];
+    const interval=S.easy?11.5:{easy:9.5,normal:6.8,expert:4.6}[S.diff];
     S.spawnTimer-=sim;
     if(S.spawnTimer<=0){spawnTrain();S.spawnTimer=interval*(0.75+Math.random()*0.5);}
     updateTrains(sim);
@@ -1190,6 +1192,7 @@ function frame(now){
     if(S.hint && S.t>S.hintUntil){S.hint=null;refreshButtons();}
     if(S.flashMsg && S.t>S.flashUntil){setMsg('Press <b>GN + UN</b> to set a route, or <b>💡 Hint</b> for help.');}
   }
+  refreshGuide();
   draw();
   document.getElementById('hScore').textContent=S.score;
   document.getElementById('hDelivered').textContent=S.delivered;
@@ -1199,6 +1202,19 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // ---------- Desk controls ----------
+function applyEasyMode(){
+  document.querySelector('.cabinet').classList.toggle('easy-off',S.easy);
+  const gb=document.getElementById('bGuide');
+  gb.textContent=S.easy?'🟢 Easy Guide: ON':'🔵 Real Panel';
+  gb.classList.toggle('primary',S.easy);
+  refreshGuide();
+}
+document.getElementById('bGuide').addEventListener('click',()=>{
+  S.easy=!S.easy;
+  applyEasyMode();
+  setMsg(S.easy?'🟢 Easy Guide ON — just tap the glowing buttons!':'🔵 Real Panel — all emergency buttons are now visible.','ok');
+  log('Mode: '+(S.easy?'Easy Guide':'Real Panel'),'ok');
+});
 document.getElementById('bHint').addEventListener('click',hint);
 document.getElementById('bPause').addEventListener('click',e=>{
   S.paused=!S.paused;e.target.textContent=S.paused?'▶ Resume':'⏸ Pause';
@@ -1218,7 +1234,8 @@ document.getElementById('bReset').addEventListener('click',()=>{
   document.getElementById('keyState').textContent='SM KEY IN';
   document.getElementById('bPause').textContent='⏸ Pause';
   buzzEl.classList.remove('show');
-  setMsg('Panel reset. Press <b>GN + UN</b> to set your first route!','ok');
+  applyEasyMode();
+  setMsg('Panel reset. '+(S.easy?'Tap the glowing buttons to send trains!':'Press <b>GN + UN</b> to set your first route!'),'ok');
   log('Panel reset — new shift started','ok');
 });
 document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>{
@@ -1227,7 +1244,7 @@ document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',(
   setMsg('Difficulty: <b>'+S.diff+'</b>.');
 }));
 window.__tcDebug=()=>({t:S.t,trains:S.trains.map(t=>({id:t.id,node:t.node,dist:Math.round(t.dist),dir:t.dir,dest:t.dest,state:t.state,routeId:t.routeId})),routes:S.routes.map(r=>({id:r.id,sig:r.signalId,exit:r.exitId,passed:r.passed,overlap:r.overlap,locked:[...r.locked]})),signals:Object.fromEntries(Object.entries(S.signals).map(([k,v])=>[k,v.aspect])),points:Object.fromEntries(Object.entries(S.points).map(([k,v])=>[k,v.pos+'/'+(v.lockedBy||'-')]))});
-buildButtons();refreshButtons();updateCounters();
+buildButtons();applyEasyMode();updateCounters();
 log('Signal Cabin ready — Pushbutton Interlocking (IRSEM style)','ok');
 requestAnimationFrame(frame);
 })();
