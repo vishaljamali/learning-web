@@ -597,11 +597,9 @@
   const EMOJIS = ['📖', '🚲', '💻', '🎸', '📷', '⚽', '🧮', '⛺', '🎮', '🎧', '🛹', '🔬', '🏀', '🎲'];
   const DEPOSIT = 5;
   const KEY = 'campusRentStateV2';
-  const API = 'http://localhost:8787/api';
+  const API = location.protocol === 'file:' ? 'http://localhost:8787/api' : (location.origin + '/api');
   let serverMode = false;
-  function canUseServer() {
-    return location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '[IP_ADDRESS]';
-  }
+  function canUseServer() { return true; }
   async function serverPing() {
     if (!canUseServer()) return false;
     try {

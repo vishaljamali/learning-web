@@ -332,9 +332,9 @@
 
   // Show quick server links when the shared login server is running
   (async () => {
-    if (location.protocol !== 'file:' && location.hostname !== 'localhost' && location.hostname !== '[IP_ADDRESS]') return;
+    const ping = location.protocol === 'file:' ? 'http://localhost:8787/api/ping' : (location.origin + '/api/ping');
     try {
-      const r = await fetch('http://localhost:8787/api/ping', { signal: AbortSignal.timeout(600) });
+      const r = await fetch(ping, { signal: AbortSignal.timeout(600) });
       if (r.ok) {
         const bar = document.getElementById('serverBar');
         if (bar) bar.style.display = 'flex';
