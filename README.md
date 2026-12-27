@@ -7,7 +7,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | File | What it is |
 | --- | --- |
 | `index.html` | **Games & Movies Hub** — colorful landing page with animated cards linking to every project. |
-| `skyline-racer-3d.html` | **Skyline Racer 3D** — a realistic 3D car & jet game built with Three.js. Choose from **50 cars and planes**, earn money, unlock faster vehicles, hold the **⚡ NITRO** button, and transform from car to jet with **SPACE**. Real physics: thrust, drag, gravity, lift, tire grip, banked turns. **Ultra graphics:** bloom glow, neon city wall behind the buildings, neon highway strips, glowing arches &amp; billboards, hot air balloons, flying drones, **5 glowing ghost riders on motorcycles** (pass them for +$100), tire smoke, jet contrails, nitro speed streaks, and a starry night mode. |
+| `skyline-racer-3d.html` | **Skyline Racer 3D** — a realistic 3D car & jet game built with Three.js. Choose from **50 cars and planes**, earn money, unlock faster vehicles, hold the **⚡ NITRO** button, and transform from car to jet with **SPACE**. Real physics: thrust, drag, gravity, lift, tire grip, banked turns. **Ultra graphics:** bloom glow, neon city wall behind the buildings, neon highway strips, glowing arches &amp; billboards, hot air balloons, flying drones, **5 glowing ghost riders on motorcycles** (pass them for +$100), tire smoke, jet contrails, nitro speed streaks, **rain / snow weather with lightning**, wet-road neon reflections, aurora borealis, rooftop searchlights, holographic sky ads, neon wheel rims, lane arrows, rooftop antennas &amp; shop awnings, license plate, birds and a satellite, plus a starry night mode. |
+| `skyline-racer-multiplayer/index.html` | **Skyline Racer 3D — 5 Player Multiplayer** — race up to **5 players** in one live 3D city room! Pick name, color & vehicle, share a room code, see friends' cars and jets with floating name tags, grab shared sky rings, live 5-racer leaderboard, countdown & finish podium. Uses a tiny WebSocket relay in `server.js` for online rooms across devices, and automatically falls back to BroadcastChannel so different tabs work on GitHub Pages. |
 | `movie-page.html` | **Rocket's Rainbow Adventure** — a colorful 36-second animated movie drawn on `<canvas>` with a player, chapters, captions, and a "Be the Director" panel. |
 | `buddy-come-home.html` | **Buddy, Come Home** — a cinematic realistic short about a lost dog and a boy, with rain, wet reflections, fur strokes, film grain, and two endings. |
 | `student-rental/index.html` | **CampusRent** — a calm, clean student rental app with **student accounts** (log in or sign up; demo password `1234`). Search and filter **24 borrowable items**, save favorites, choose rental days, track active rentals, return one item or **Return all**, claim daily coins, and list your own items. Saves state with `localStorage`. |
@@ -27,6 +28,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | --- | --- |
 | Games & Movies Hub | `http://localhost:8787/` |
 | Skyline Racer 3D | `http://localhost:8787/skyline-racer-3d.html` |
+| Skyline Racer 3D — 5 Player | `http://localhost:8787/skyline-racer-multiplayer/index.html` |
 | Rocket's Rainbow Adventure | `http://localhost:8787/movie-page.html` |
 | Buddy, Come Home | `http://localhost:8787/buddy-come-home.html` |
 | CampusRent | `http://localhost:8787/student-rental/index.html` |
