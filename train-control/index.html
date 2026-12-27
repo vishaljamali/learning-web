@@ -56,26 +56,36 @@
   canvas{display:block;width:100%;height:100%}
   #btns{position:absolute;inset:0;pointer-events:none}
   .pb{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;
-    width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.55);
-    padding:0;box-shadow:0 3px 0 rgba(0,0,0,.65),0 0 0 2px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.45);
+    width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.65);
+    padding:0;box-shadow:0 3px 0 rgba(0,0,0,.65),0 0 0 2px rgba(0,0,0,.6),inset 0 2px 3px rgba(255,255,255,.45);
     transition:transform .08s,box-shadow .15s;z-index:3}
   .pb:hover{transform:translate(-50%,-50%) scale(1.18)}
   .pb:active{transform:translate(-50%,-46%) scale(.94);box-shadow:0 1px 0 rgba(0,0,0,.7),inset 0 2px 4px rgba(0,0,0,.4)}
   .pb::after{content:attr(data-tag);position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);
-    font-size:8px;font-weight:900;letter-spacing:.3px;color:#d8ecff;white-space:nowrap;
-    text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
+    font-size:10px;font-weight:900;letter-spacing:.2px;color:#fff;white-space:nowrap;
+    text-shadow:0 1px 3px #000,0 0 5px #000,0 0 8px #000;pointer-events:none}
   .pb.above::after{top:auto;bottom:calc(100% + 2px)}
   .pb.gn{background:radial-gradient(circle at 35% 30%,#ff8b96,#e0243a 65%,#8e0f1e)}
   .pb.shgn,.pb.sh-gn{background:radial-gradient(circle at 35% 30%,#fff0a0,#f5b800 65%,#9a6b00)}
   .pb.un{background:radial-gradient(circle at 35% 30%,#fff,#cddbe8 65%,#7d93a8)}
   .pb.wn{background:radial-gradient(circle at 35% 30%,#9bd4ff,#1f7fe0 65%,#0d3f7a)}
   .pb.wwn{background:radial-gradient(circle at 35% 30%,#9bd4ff,#1f7fe0 65%,#0d3f7a)}
-  .pb.wwn::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff}
-  .pb.hint{animation:hintPulse .8s ease-in-out infinite alternate;z-index:5}
-  @keyframes hintPulse{from{box-shadow:0 0 0 3px rgba(255,212,71,.4),0 0 8px var(--yellow)}
-    to{box-shadow:0 0 0 7px rgba(255,212,71,.9),0 0 22px var(--yellow)}}
+  .pb.wwn::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff}
+  .pb.hint,.pb.guide{animation:hintPulse .7s ease-in-out infinite alternate;z-index:6}
+  @keyframes hintPulse{from{box-shadow:0 0 0 4px rgba(255,212,71,.5),0 0 10px var(--yellow)}
+    to{box-shadow:0 0 0 9px rgba(255,212,71,.95),0 0 26px var(--yellow)}}
   .pb.pending{box-shadow:0 0 0 4px var(--cyan),0 0 18px var(--cyan)}
-  .pb.dim{opacity:.45}
+  .pb.dim{opacity:.32}
+  .guide-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;padding:10px 14px;
+    border-radius:11px;background:linear-gradient(90deg,rgba(255,212,71,.18),rgba(77,226,255,.10));
+    border:1px solid rgba(255,212,71,.55);font-size:14px;font-weight:900;color:#fff5c4;
+    box-shadow:0 0 18px rgba(255,212,71,.12)}
+  .guide-bar .step{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:8px;
+    background:#0c1620;border:1px solid #35506a;font-size:13px}
+  .guide-bar .step.active{background:#ffe066;color:#241500;border-color:#fff3a8;box-shadow:0 0 14px rgba(255,212,71,.6)}
+  .guide-bar .step.done{opacity:.55}
+  .guide-bar .train{color:var(--cyan);font-size:13px}
+  .easy-off .common{display:none}
 
   .status-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;
     background:#0d1721;border:1px solid #263d52;border-radius:9px;padding:7px 10px;font-size:12px}
@@ -165,6 +175,14 @@
         </div>
       </div>
 
+      <div class="guide-bar" id="guideBar">
+        <span class="train" id="guideTrain">🚂 Welcome, Station Master!</span>
+        <span class="step" id="guideStep1">1 · Press RED GN</span>
+        <span style="color:#8fa9c0">→</span>
+        <span class="step" id="guideStep2">2 · Press WHITE UN</span>
+        <span id="guideNote" style="font-size:12px;color:#bfe6ff">Follow the glowing buttons — 2 taps and the train goes!</span>
+      </div>
+
       <div class="status-bar">
         <span class="buzz" id="buzz">⚠ BUZZER — PRESS ACK</span>
         <span class="msg" id="msg">Welcome, Station Master! Press a red <b>GN</b> button, then a white <b>UN</b> exit button to set a route.</span>
@@ -175,7 +193,8 @@
       <div class="box">
         <h2>Control Desk</h2>
         <div class="ctrls">
-          <button class="act primary" id="bHint">💡 Hint</button>
+          <button class="act primary" id="bGuide">🟢 Easy Guide: ON</button>
+          <button class="act" id="bHint">💡 Hint</button>
           <button class="act" id="bPause">⏸ Pause</button>
           <button class="act" id="bSpeed">⏩ 1×</button>
           <button class="act" id="bSound">🔊 Sound</button>
@@ -183,11 +202,11 @@
           <button class="act" id="bReset">↺ Reset</button>
         </div>
         <div class="ctrls" style="margin-top:6px">
-          <button class="act" data-diff="easy">Easy</button>
-          <button class="act sel" data-diff="normal">Normal</button>
+          <button class="act sel" data-diff="easy">Easy</button>
+          <button class="act" data-diff="normal">Normal</button>
           <button class="act" data-diff="expert">Expert</button>
         </div>
-        <p class="tip">Tip: press <b>GN + UN</b> for main trains, <b>SH-GN + UN</b> for shunting. Press <b>WWN + WN</b> to throw both ends of a crossover together.</p>
+        <p class="tip"><b>Easy Guide</b> shows the exact 2 buttons to tap. Turn it OFF for the <b>Real Panel</b> (all emergency buttons appear). In the real panel: <b>GN + UN</b> for main trains, <b>SH-GN + UN</b> for shunting, <b>WWN + WN</b> for point groups.</p>
       </div>
 
       <div class="box">
@@ -225,6 +244,14 @@
   <div class="sheet">
     <button class="close" id="bCloseHelp">✕ Close</button>
     <h2>How to be a Station Master 🚦</h2>
+    <h3 style="margin-top:6px;color:#39e58a">🎯 Quick Start — 3 easy steps!</h3>
+    <ul>
+      <li>Look for a train with a <b>STOP</b> tag, or follow the <b>glowing yellow button</b> and the yellow guide bar above the track.</li>
+      <li><b>Step 1:</b> Tap the glowing <b>RED</b> button (or <b>YELLOW</b> for a small shunter).</li>
+      <li><b>Step 2:</b> Tap the glowing <b>WHITE</b> button. The signal turns <b>GREEN</b> and the train goes! The computer sets the points and locks the route for you.</li>
+    </ul>
+    <p>Turn <b>🟢 Easy Guide</b> OFF any time to reveal the full Real Signal Cabin with emergency buttons.</p>
+    <h3>📖 Real Signal Cabin (Indian Railways / IRSEM style)</h3>
     <p>You are looking at a <b>top-view track diagram</b> of a station with two main lines (Up &amp; Down), two platform loops, a goods siding, and a crossover. The buttons work like a real <b>pushbutton interlocking panel</b> (Indian Railways / IRSEM style).</p>
     <h3>1. Set a train route — GN + UN</h3>
     <ul>
@@ -345,7 +372,7 @@ function freshState(){
   for (const [id,s] of Object.entries(SIGNALS)) signals[id] = {aspect:'RED',routeId:null,approachLock:0};
   return {
     t:0, score:0, delivered:0, streak:0, incidents:0, paused:false, speed:1, sound:true,
-    diff:'normal', keyIn:true, pending:null, buzz:false, hint:null, hintUntil:0,
+    easy:true, guide:null, diff:'easy', keyIn:true, pending:null, buzz:false, hint:null, hintUntil:0,
     counters:{EGGN:0,EUYN:0,EUUYN:0,EWN:0,OYN:0},
     points, signals, routes:[], trains:[], nextTrainId:101, nextRouteId:1, spawnTimer:2.0,
     flashMsg:'', flashUntil:0
@@ -605,7 +632,14 @@ function refreshButtons(){
   ['bEGGN','bEUYN','bEUUYN','bEWN','bOYN'].forEach(id=>{
     document.getElementById(id).classList.toggle('on',!!p && ('b'+p.type.toUpperCase())===id);
   });
-  if(S.hint && S.t<S.hintUntil){
+  if(S.guide && S.easy){
+    const step=guideStep();
+    const targetId=step===1?'SIG_'+S.guide.sig:'EXIT_'+S.guide.exit;
+    BUTTONS.forEach(b=>{
+      if(b.id===targetId) b.el.classList.add('guide');
+      else b.el.classList.add('dim');
+    });
+  } else if(S.hint && S.t<S.hintUntil){
     BUTTONS.forEach(b=>{if(S.hint.includes(b.id)) b.el.classList.add('hint');});
   }
 }
@@ -880,10 +914,9 @@ function updateTrains(dt){
     t.state = (t.dist>=stopDist-0.5 && t.waitReason)?'wait':'run';
   }
 }
-function hint(){
-  // find a train that needs a route
+function findGuidance(){
   const cand=S.trains.filter(t=>t.state==='wait'||t.state==='run'||t.state==='board')
-    .sort((a,b)=>(a.state==='wait'?0:1)-(b.state==='wait'?0:1));
+    .sort((a,b)=>(a.state==='wait'?0:1)-(b.state==='wait'?0:1) || b.dist-a.dist);
   for(const t of cand){
     let sig=null;
     if(t.node==='UM1') sig='UH';
@@ -892,15 +925,53 @@ function hint(){
     else if(t.node==='DM6') sig='DS';
     else if(t.node==='SD2') sig='SH1';
     else if(t.node==='UL2') sig='SH2';
-    if(!sig) continue;
+    if(!sig || S.signals[sig].aspect!=='RED') continue;
     const found=findRoute(SIGNALS[sig],EXITS[t.dest]);
     if(!found) continue;
-    const btnKind=SIGNALS[sig].btn==='SH-GN'?'SH-GN':'GN';
-    S.hint=['SIG_'+sig,'EXIT_'+t.dest]; S.hintUntil=S.t+9;
-    setMsg('💡 Hint for Train '+t.id+' → '+t.destLabel+': press <b>'+btnKind+' '+sig+'</b> then <b>UN-'+t.dest+'</b>.','ok');
-    refreshButtons(); return;
+    const all=new Set(found.nodes.concat(found.overlap?[found.overlap]:[]));
+    if(S.routes.some(r=>[...all].some(n=>r.locked.has(n)))) continue;
+    return {train:t, sig, exit:t.dest, kind:SIGNALS[sig].btn};
   }
-  setMsg('💡 No train needs a new route right now — watch the signals!');
+  return null;
+}
+function guideStep(){
+  const g=S.guide;
+  if(!g) return 0;
+  const p=S.pending;
+  return (p && (p.type==='GN'||p.type==='SH-GN') && p.id===g.sig) ? 2 : 1;
+}
+function refreshGuide(){
+  S.guide = S.easy ? findGuidance() : ((S.hint && S.t<S.hintUntil) ? findGuidance() : null);
+  const g=S.guide, step=guideStep();
+  const s1=document.getElementById('guideStep1'), s2=document.getElementById('guideStep2');
+  const tr=document.getElementById('guideTrain'), note=document.getElementById('guideNote');
+  if(g){
+    tr.textContent='🚂 Train '+g.train.id+' → '+g.train.destLabel+(g.train.state==='wait'?' · STOP':'');
+    s1.textContent='1 · Press '+(g.kind==='SH-GN'?'🟡 YELLOW ':'🔴 RED ')+g.sig;
+    s2.textContent='2 · Press ⚪ WHITE UN-'+g.exit;
+    s1.className='step'+(step===1?' active':' done');
+    s2.className='step'+(step===2?' active':'');
+    note.textContent=step===1?'Tap the glowing button on the track!':'Now tap the glowing white exit button!';
+    S.hint=['SIG_'+g.sig,'EXIT_'+g.exit];
+  } else {
+    tr.textContent='✅ All routes set — watch the trains go!';
+    s1.textContent='1 · RED GN'; s2.textContent='2 · WHITE UN';
+    s1.className='step'; s2.className='step';
+    note.textContent=S.easy?'Next train is coming…':'Turn Easy Guide ON for step-by-step help.';
+    if(!S.easy) S.hint=null;
+  }
+  refreshButtons();
+}
+function hint(){
+  refreshGuide();
+  const g=S.guide;
+  if(g){
+    S.hintUntil=S.t+12;
+    setMsg('💡 Train '+g.train.id+' → '+g.train.destLabel+': press <b>'+g.kind+' '+g.sig+'</b> then <b>UN-'+g.exit+'</b>.','ok');
+  } else {
+    setMsg('💡 No train needs a new route right now — watch the signals!');
+  }
+  refreshGuide();
 }
 
 // ---------- Drawing ----------
@@ -1064,6 +1135,21 @@ function drawTrain(t){
 function draw(){
   drawTrack();
   // pending / hint banner on canvas
+  if(S.guide){
+    const step=guideStep(), b=BUTTONS.find(x=>x.id===(step===1?'SIG_'+S.guide.sig:'EXIT_'+S.guide.exit));
+    if(b){
+      const bx=b.x, by=b.y+(b.above?-30:30);
+      const pulse=4+Math.sin(S.t*7)*2;
+      ctx.beginPath();ctx.arc(bx,by,21+pulse,0,7);
+      ctx.strokeStyle='rgba(255,212,71,.85)';ctx.lineWidth=3;ctx.stroke();
+      ctx.beginPath();ctx.arc(bx,by+(b.above?-44:44),14,0,7);
+      const badgeX=bx+26, badgeY=by+(b.above?-24:24);
+      ctx.beginPath();ctx.arc(badgeX,badgeY,13,0,7);
+      ctx.fillStyle='#ffe066';ctx.shadowColor='#ffe066';ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle='#241500';ctx.font='900 16px Trebuchet MS';ctx.textAlign='center';
+      ctx.fillText(String(step),badgeX,badgeY+6);ctx.textAlign='left';
+    }
+  }
   if(S.pending){
     ctx.fillStyle='rgba(77,226,255,.14)';ctx.fillRect(0,0,W,26);
     ctx.fillStyle='#bff2ff';ctx.font='900 12px Trebuchet MS';

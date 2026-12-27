@@ -23,6 +23,9 @@ node server.js
 
 Then open **http://localhost:8787** (or `http://localhost:8787/student-rental/index.html` and `http://localhost:8787/owner-desk/index.html`). Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 
+### Deploy on SnapDeploy
+`server.js` reads `process.env.PORT` and binds `[IP_ADDRESS]`, and `Dockerfile` sets `ENV PORT=8080` / `EXPOSE 8080` with `CMD ["npm", "start"]`. So SnapDeploy can inject any `PORT` (default `8080`) and the app will listen on it. Health check: `GET /health` → `ok`, or `GET /api/health` → JSON with the active port.
+
 ## Controls in Skyline Racer 3D
 - `W` / `↑` accelerate &nbsp;·&nbsp; `S` / `↓` brake / descend
 - `A` `D` steer / bank &nbsp;·&nbsp; `SPACE` car ⇄ jet

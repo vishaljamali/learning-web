@@ -5,9 +5,10 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = Number(process.env.PORT) || 8787;
+const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'server');
-const DB_FILE = path.join(DATA_DIR, 'data.json');
+const DB_FILE = process.env.DATA_FILE || path.join(DATA_DIR, 'data.json');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -101,9 +102,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const route = req.url.split('?')[0];
+  if (route === '/health' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+    return res.end('ok');
+  }
+
   if (req.url.startsWith('/api/')) {
-    const route = req.url.split('?')[0];
     try {
+      if (route === '/api/health' && req.method === 'GET') return sendJSON(res, 200, { ok: true, mode: 'server', port: PORT, host: HOST });
       if (route === '/api/ping' && req.method === 'GET') return sendJSON(res, 200, { ok: true, mode: 'server' });
       if (route === '/api/state' && req.method === 'GET') return sendJSON(res, 200, state);
       if (route === '/api/state' && req.method === 'POST') {
@@ -127,7 +134,7 @@ const server = http.createServer(async (req, res) => {
   serveFile(res, req.url);
 });
 
-server.listen(PORT, () => {
-  console.log('CampusRent server running at http://localhost:' + PORT);
+server.listen(PORT, HOST, () => {
+  console.log('CampusRent server listening on ' + HOST + ':' + PORT + ' (PORT=' + PORT + ')');
   console.log('Accounts file: ' + DB_FILE);
 });
