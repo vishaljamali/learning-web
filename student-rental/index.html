@@ -363,6 +363,7 @@
   <nav class="tabs" aria-label="Main sections">
     <button class="tab active" data-tab="explore" type="button">🔍 Explore</button>
     <button class="tab" data-tab="rentals" type="button">📦 My Rentals <span class="count" id="rentalTabCount">0</span></button>
+    <button class="tab" data-tab="favs" type="button">♥ Favorites <span class="count" id="favTabCount">0</span></button>
     <button class="tab" data-tab="list" type="button">➕ List an Item</button>
   </nav>
 
@@ -396,6 +397,20 @@
       <h2>📦 My Rentals</h2>
       <p class="hint">Your borrowed things. Press <b>Return item</b> when you are done to get your deposit back.</p>
       <div id="rentalList"></div>
+    </div>
+  </section>
+
+  <!-- FAVORITES -->
+  <section id="view-favs" hidden>
+    <div class="panel">
+      <h2>♥ Favorites</h2>
+      <p class="hint">Tap the heart on any item to save it here for later. You can rent it straight from this list.</p>
+      <div class="grid" id="favGrid"></div>
+      <div class="empty" id="noFavs" hidden>
+        <span class="big">♡</span><b>No favorites yet</b>
+        <p>Tap the heart on something you like in Explore.</p>
+        <button type="button" class="btn ghost" data-go="explore">Go to Explore</button>
+      </div>
     </div>
   </section>
 
@@ -526,7 +541,19 @@
     { id: 'i9', name: 'Game Console', cat: 'tech', emoji: '🎮', price: 18, owner: 'Ravi', rating: 5.0, desc: 'Two controllers and three fun games.' },
     { id: 'i10', name: 'Studio Headphones', cat: 'music', emoji: '🎧', price: 9, owner: 'Ella', rating: 4.8, desc: 'Quiet, comfy, perfect for study focus.' },
     { id: 'i11', name: 'Skateboard', cat: 'sports', emoji: '🛹', price: 8, owner: 'Tom', rating: 4.5, desc: 'Fresh wheels and smooth bearings.' },
-    { id: 'i12', name: 'Science Lab Kit', cat: 'gear', emoji: '🔬', price: 11, owner: 'Priya', rating: 4.9, desc: 'Microscope and safe experiment tools.' }
+    { id: 'i12', name: 'Science Lab Kit', cat: 'gear', emoji: '🔬', price: 11, owner: 'Priya', rating: 4.9, desc: 'Microscope and safe experiment tools.' },
+    { id: 'i13', name: 'Chemistry Notes', cat: 'books', emoji: '📕', price: 6, owner: 'Maya', rating: 4.8, desc: 'Neat handwritten notes and practice questions.' },
+    { id: 'i14', name: 'Portable Monitor', cat: 'tech', emoji: '🖥️', price: 13, owner: 'Noah', rating: 4.7, desc: 'Second screen for homework and coding.' },
+    { id: 'i15', name: 'Mini Keyboard', cat: 'music', emoji: '🎹', price: 11, owner: 'Zoe', rating: 4.9, desc: '37 keys, lightweight, great for beginners.' },
+    { id: 'i16', name: 'Badminton Racket Set', cat: 'sports', emoji: '🏸', price: 6, owner: 'Max', rating: 4.6, desc: 'Two rackets and three shuttlecocks.' },
+    { id: 'i17', name: 'Rain Jacket', cat: 'gear', emoji: '🧥', price: 7, owner: 'Kai', rating: 4.8, desc: 'Stay dry on the walk to class.' },
+    { id: 'i18', name: 'Kick Scooter', cat: 'transport', emoji: '🛴', price: 9, owner: 'Leo', rating: 4.7, desc: 'Folds small, zips around campus.' },
+    { id: 'i19', name: 'Power Bank', cat: 'tech', emoji: '🔌', price: 4, owner: 'Sam', rating: 4.9, desc: 'Charge your phone all day long.' },
+    { id: 'i20', name: 'Drawing Set', cat: 'books', emoji: '📐', price: 5, owner: 'Nina', rating: 4.7, desc: 'Rulers, compass and pencils for design class.' },
+    { id: 'i21', name: 'Disc Golf Set', cat: 'sports', emoji: '🥏', price: 5, owner: 'Tom', rating: 4.5, desc: 'Three discs for a fun afternoon outside.' },
+    { id: 'i22', name: 'USB Microphone', cat: 'music', emoji: '🎤', price: 12, owner: 'Ella', rating: 4.8, desc: 'Clear sound for podcasts and videos.' },
+    { id: 'i23', name: 'Rolling Suitcase', cat: 'gear', emoji: '🧳', price: 10, owner: 'Ava', rating: 4.6, desc: 'Cabin size, smooth wheels for trips.' },
+    { id: 'i24', name: 'Bike Lock & Pump', cat: 'transport', emoji: '⛓️', price: 4, owner: 'Ravi', rating: 4.9, desc: 'Keep your bike safe and tires full.' }
   ];
 
   function defaultState() {
@@ -546,7 +573,10 @@
       if (!raw) return defaultState();
       const s = JSON.parse(raw);
       if (!s || !Array.isArray(s.items) || !Array.isArray(s.rentals)) return defaultState();
-      return { ...defaultState(), ...s };
+      const merged = { ...defaultState(), ...s };
+      const known = new Set(merged.items.map(i => i.id));
+      BASE_ITEMS.forEach(b => { if (!known.has(b.id)) merged.items.push({ ...b }); });
+      return merged;
     } catch (e) { return defaultState(); }
   }
 
@@ -586,6 +616,7 @@
     $('statMine').textContent = state.rentals.length;
     $('statSaved').textContent = state.saved;
     $('rentalTabCount').textContent = state.rentals.length;
+    $('favTabCount').textContent = state.favs.length;
   }
 
   function renderChips() {
@@ -609,30 +640,38 @@
     return list;
   }
 
+  function itemCardHTML(i) {
+    const out = isRented(i.id);
+    const liked = state.favs.includes(i.id);
+    return `<article class="item">
+      <button type="button" class="heart ${liked ? 'liked' : ''}" data-fav="${i.id}" aria-label="Favorite ${escapeHTML(i.name)}">${liked ? '♥' : '♡'}</button>
+      <div class="item-top">
+        <div class="thumb ${i.cat}">${i.emoji}</div>
+        <div class="item-info">
+          <h3>${escapeHTML(i.name)}</h3>
+          <div class="owner">by ${escapeHTML(i.owner)} · <span class="stars">★ ${i.rating.toFixed(1)}</span></div>
+        </div>
+      </div>
+      <p class="desc">${escapeHTML(i.desc || 'Ready to borrow from a classmate.')}</p>
+      <span class="badge ${out ? 'out' : ''}">${out ? 'OUT ON RENT' : 'AVAILABLE'}</span>
+      ${i.mine ? '<span class="badge mine">YOUR ITEM</span>' : ''}
+      <div class="item-foot">
+        <div class="price"><b>${i.price}</b> <span>coins / day</span></div>
+        <button type="button" class="btn" data-rent="${i.id}" ${out ? 'disabled' : ''}>${out ? 'Rented' : 'Rent'}</button>
+      </div>
+    </article>`;
+  }
+
   function renderGrid() {
     const list = visibleItems();
-    $('grid').innerHTML = list.map(i => {
-      const out = isRented(i.id);
-      const liked = state.favs.includes(i.id);
-      return `<article class="item">
-        <button type="button" class="heart ${liked ? 'liked' : ''}" data-fav="${i.id}" aria-label="Favorite ${escapeHTML(i.name)}">${liked ? '♥' : '♡'}</button>
-        <div class="item-top">
-          <div class="thumb ${i.cat}">${i.emoji}</div>
-          <div class="item-info">
-            <h3>${escapeHTML(i.name)}</h3>
-            <div class="owner">by ${escapeHTML(i.owner)} · <span class="stars">★ ${i.rating.toFixed(1)}</span></div>
-          </div>
-        </div>
-        <p class="desc">${escapeHTML(i.desc || 'Ready to borrow from a classmate.')}</p>
-        <span class="badge ${out ? 'out' : ''}">${out ? 'OUT ON RENT' : 'AVAILABLE'}</span>
-        ${i.mine ? '<span class="badge mine">YOUR ITEM</span>' : ''}
-        <div class="item-foot">
-          <div class="price"><b>${i.price}</b> <span>coins / day</span></div>
-          <button type="button" class="btn" data-rent="${i.id}" ${out ? 'disabled' : ''}>${out ? 'Rented' : 'Rent'}</button>
-        </div>
-      </article>`;
-    }).join('');
+    $('grid').innerHTML = list.map(itemCardHTML).join('');
     $('noResults').hidden = list.length > 0;
+  }
+
+  function renderFavs() {
+    const list = state.items.filter(i => state.favs.includes(i.id));
+    $('favGrid').innerHTML = list.map(itemCardHTML).join('');
+    $('noFavs').hidden = list.length > 0;
   }
 
   function renderRentals() {
@@ -662,13 +701,13 @@
   }
 
   function renderAll() {
-    renderHeader(); renderChips(); renderGrid(); renderRentals();
+    renderHeader(); renderChips(); renderGrid(); renderFavs(); renderRentals();
   }
 
   function setTab(tab) {
     ui.tab = tab;
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-    ['explore', 'rentals', 'list'].forEach(v => $('view-' + v).hidden = v !== tab);
+    ['explore', 'rentals', 'favs', 'list'].forEach(v => $('view-' + v).hidden = v !== tab);
   }
 
   /* ---- Rent modal ---- */
@@ -750,22 +789,26 @@
     $('search').value = ''; $('sort').value = 'featured';
     renderChips(); renderGrid();
   });
-  $('grid').addEventListener('click', e => {
+  function onCardClick(e) {
     const fav = e.target.closest('[data-fav]');
     if (fav) {
       const id = fav.dataset.fav;
       state.favs = state.favs.includes(id) ? state.favs.filter(x => x !== id) : [...state.favs, id];
-      save(); renderGrid();
+      save(); renderHeader(); renderGrid(); renderFavs();
       return;
     }
     const rent = e.target.closest('[data-rent]');
     if (rent) openModal(rent.dataset.rent);
+  }
+  $('grid').addEventListener('click', onCardClick);
+  $('favGrid').addEventListener('click', onCardClick);
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]');
+    if (go) setTab(go.dataset.go);
   });
   $('rentalList').addEventListener('click', e => {
     const ret = e.target.closest('[data-return]');
     if (ret) returnItem(ret.dataset.return);
-    const go = e.target.closest('[data-go]');
-    if (go) setTab(go.dataset.go);
   });
   $('minusDay').addEventListener('click', () => setDays(ui.days - 1));
   $('plusDay').addEventListener('click', () => setDays(ui.days + 1));
