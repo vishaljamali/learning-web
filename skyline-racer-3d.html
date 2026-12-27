@@ -322,7 +322,7 @@
 <div class="overlay" id="overlay">
   <div class="loading" id="loading">Building 3D world…</div>
   <h1 id="ovTitle">SKYLINE RACER 3D</h1>
-  <p id="ovDesc">Drive a shiny sports car down a neon highway — then press <b>SPACE</b> to unfold its wings and become a jet! Fly through glowing sky rings, past billboards and hot air balloons, and dodge traffic. Try <b>☀️ Day</b> for sunset &amp; starry night!</p>
+  <p id="ovDesc">Drive a shiny sports car down a neon highway — then press <b>SPACE</b> to unfold its wings and become a jet! Fly through glowing sky rings, past billboards, hot air balloons and glowing ghost riders on motorcycles, and dodge traffic. Try <b>☀️ Day</b> for sunset &amp; starry night!</p>
   <div class="keys">
     <span><kbd>W</kbd> / <kbd>↑</kbd> accelerate</span>
     <span><kbd>S</kbd> / <kbd>↓</kbd> brake / descend</span>
@@ -570,9 +570,10 @@ for (let i = 0; i < 70; i++) {
 
 // Glowing neon road edge strips + animated reflector posts
 const neonMats = [];
+const neonBase = [];
 [-12.55, 12.55].forEach((x, i) => {
   const nm = new THREE.MeshBasicMaterial({ color: i ? 0xff4fa3 : 0x00e5ff });
-  neonMats.push(nm);
+  neonMats.push(nm); neonBase.push(nm.color.clone());
   const strip = new THREE.Mesh(new THREE.PlaneGeometry(.22, 1400), nm);
   strip.rotation.x = -Math.PI / 2; strip.position.set(x, .045, -450); scene.add(strip);
 });
@@ -914,6 +915,63 @@ for (let i = 0; i < 12; i++) {
   scene.add(c); traffic.push({ obj: c, lane, speed: 14 + rnd(i * 7) * 14 });
 }
 
+// ---------- Ghost riders on glowing motorcycles ----------
+const ghostBodyMat = new THREE.MeshStandardMaterial({ color: 0x7df9ff, emissive: 0x00b4ff,
+  emissiveIntensity: 1.1, transparent: true, opacity: .6, roughness: .2 });
+const ghostRiderMat = new THREE.MeshStandardMaterial({ color: 0xd8faff, emissive: 0x00e5ff,
+  emissiveIntensity: 1.5, transparent: true, opacity: .68, roughness: .3 });
+const ghostWheelMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .9 });
+const ghostCloakMat = new THREE.MeshBasicMaterial({ color: 0x9b5de5, transparent: true,
+  opacity: .32, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+const ghostFlameMat = new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true,
+  opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false });
+const ghostBikes = [];
+for (let i = 0; i < 5; i++) {
+  const g = new THREE.Group();
+  // Neon motorcycle wheels
+  for (const z of [-1.05, 1.05]) {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(.5, .11, 8, 20), ghostWheelMat);
+    wheel.rotation.y = Math.PI / 2; wheel.position.set(0, .5, z); g.add(wheel);
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 8), ghostRiderMat);
+    hub.position.set(0, .5, z); g.add(hub);
+  }
+  // Frame, tank, seat, handlebars
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(.34, .4, 1.7), ghostBodyMat);
+  frame.position.set(0, .85, 0); g.add(frame);
+  const tank = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), ghostBodyMat);
+  tank.scale.set(.7, .6, 1.3); tank.position.set(0, 1.05, -.35); g.add(tank);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(.5, .14, .85), ghostBodyMat);
+  seat.position.set(0, 1.05, .55); g.add(seat);
+  const bars = new THREE.Mesh(new THREE.BoxGeometry(1.1, .08, .1), ghostWheelMat);
+  bars.position.set(0, 1.3, -.9); g.add(bars);
+  const fork = new THREE.Mesh(new THREE.BoxGeometry(.14, 1.0, .14), ghostBodyMat);
+  fork.position.set(0, .9, -1.0); fork.rotation.x = -.3; g.add(fork);
+  // Spectral ghost rider (hood, glowing eyes, arms, trailing cloak)
+  const torso = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.25, 8), ghostRiderMat);
+  torso.position.set(0, 1.65, .42); torso.rotation.x = -.22; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), ghostRiderMat);
+  head.position.set(0, 2.32, .2); g.add(head);
+  [-.11, .11].forEach(x => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.055, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(x, 2.35, -.04); g.add(eye);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .9, 6), ghostRiderMat);
+    arm.position.set(x * 3.2, 1.55, -.35); arm.rotation.x = 1.05; g.add(arm);
+  });
+  const cloak = new THREE.Mesh(new THREE.ConeGeometry(.65, 2.1, 8, 1, true), ghostCloakMat);
+  cloak.rotation.x = Math.PI / 2; cloak.position.set(0, 1.55, 1.5); g.add(cloak);
+  // Headlight, aura and spectral exhaust flame
+  const hl = makeGlow(0x7df9ff, 1.8); hl.position.set(0, 1.0, -1.35); g.add(hl);
+  const aura = makeGlow(i % 2 ? 0x9b5de5 : 0x00e5ff, 5.5); aura.position.set(0, 1.2, 0); g.add(aura);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.26, 1.5, 8), ghostFlameMat);
+  flame.rotation.x = Math.PI / 2; flame.position.set(0, .8, 1.9); g.add(flame);
+  const lane = [-9, -3.5, 3.5, 9, -6.5][i];
+  g.scale.setScalar(1.4);
+  g.position.set(lane, .15, -45 - i * 90);
+  scene.add(g);
+  ghostBikes.push({ obj: g, lane, speed: 12 + i * 2.5, cooldown: 0, phase: i * 1.3 });
+}
+
 const ringMat = new THREE.MeshStandardMaterial({ color: 0xffd93d, emissive: 0xffae00, emissiveIntensity: 1.2, metalness: .6, roughness: .2 });
 const rings = [];
 for (let i = 0; i < 8; i++) {
@@ -1185,7 +1243,7 @@ const keys = {};
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if (e.code === 'Space' && G.started && !G.crashed) transform();
+  if (e.code === 'Space' && !e.repeat && G.started && !G.crashed && !finished) transform();
   if (e.code === 'KeyR') reset();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1210,12 +1268,22 @@ function transform() {
   }
 }
 
+function setOverlayDefault() {
+  document.getElementById('ovTitle').textContent = 'SKYLINE RACER 3D';
+  document.getElementById('ovDesc').textContent = 'Drive a shiny sports car down a neon highway — then press SPACE to unfold its wings and become a jet! Fly through glowing sky rings, past billboards and hot air balloons, and dodge traffic. Try ☀️ Day for sunset & starry night!';
+  document.getElementById('startBtn').textContent = '▶ PLAY NOW';
+}
 function reset() {
   for (const k in keys) keys[k] = false;
   G.speed = 0; G.vx = 0; G.vy = 0; G.x = 0; G.y = 0;
   G.heading = 0; G.pitch = 0; G.bank = 0; G.suspension = 0;
   G.mode = 'car'; G.morph = 0; G.crashed = false; G.autoLand = false;
-  G.boost = 100; document.getElementById('overlay').classList.add('hidden');
+  G.boost = 100; G.dist = 0; G.score = 0; G.ringCount = 0;
+  finished = false; winner = -1;
+  document.getElementById('boostEdge').style.opacity = '0';
+  warpStreaks.forEach(st => st.visible = false);
+  setOverlayDefault();
+  document.getElementById('overlay').classList.add('hidden');
   showToast('🏁 NEW RUN!');
 }
 
@@ -1417,6 +1485,27 @@ function update(dt) {
   scrollWorld(dt, dz);
   checkInteractions(G, dt, dz);
   if (twoPlayers.on) checkInteractions(G2, dt, dz);
+  // Ghost riders weave along the highway (they are ghosts, so you can pass through!)
+  for (const gb of ghostBikes) {
+    gb.obj.position.z += dz - gb.speed * dt;
+    if (gb.obj.position.z > 50) gb.obj.position.z = -520 - Math.random() * 140;
+    gb.cooldown = Math.max(0, gb.cooldown - dt);
+    gb.obj.position.x = gb.lane + Math.sin(G.time * 1.4 + gb.phase) * .8;
+    gb.obj.position.y = .15 + Math.sin(G.time * 3 + gb.phase) * .14;
+    gb.obj.rotation.z = Math.sin(G.time * 1.4 + gb.phase) * .12;
+    if (G.started && !G.crashed && gb.cooldown <= 0 && Math.abs(gb.obj.position.z) < 4
+        && Math.abs(gb.obj.position.x - G.x) < 2.6 && G.y < 3.5) {
+      gb.cooldown = 3;
+      G.money += 100; G.score += 100; G.boost = Math.min(100, G.boost + 15);
+      emitBurst(gb.obj.position);
+      showToast('👻 GHOST RIDER! +$100');
+      beep(392, .14); beep(311, .14, .1); beep(262, .22, .2);
+    }
+    if (G.started && Math.random() < .55 && gb.obj.position.z > -140 && gb.obj.position.z < 30) {
+      emit(gb.obj.position.x, gb.obj.position.y + .8, gb.obj.position.z + 1.6,
+        gb.phase % 2 > 1 ? 0x9b5de5 : 0x00e5ff, 1.2, .9, 1);
+    }
+  }
 }
 
 function scrollWorld(dt, dz) {
@@ -1477,7 +1566,7 @@ function checkInteractions(P, dt, dz) {
       r.obj.position.set((Math.random() - .5) * 44, 12 + Math.random() * 34, -420 - Math.random() * 160);
     }
     if (P.y > 2 && Math.abs(r.obj.position.z) < 6 &&
-        Math.hypot(P.x - r.obj.position.x, G.y - r.obj.position.y) < 6.5) {
+        Math.hypot(P.x - r.obj.position.x, P.y - r.obj.position.y) < 6.5) {
       r.collected = true; r.obj.visible = false;
       emitBurst(r.obj.position); spawnShockwave(r.obj.position);
       P.ringCount++; P.score += 250; P.money += 300; P.boost = Math.min(100, P.boost + 30);
@@ -1507,7 +1596,7 @@ function updateCamera(dt) {
   skyDome.position.copy(camera.position);
   stars.position.copy(camera.position);
 }
-function boosting() { return G.started && !G.crashed && (keys.ShiftLeft || keys.ShiftRight || keys.nitro) && G.boost > 2 && G.speed > 5; }
+function boosting() { return G.started && !G.crashed && !finished && (keys.ShiftLeft || keys.ShiftRight || keys.nitro) && G.boost > 2 && G.speed > 5; }
 
 let hudTick = 0;
 function updateHUD() {
@@ -1556,8 +1645,10 @@ document.getElementById('timeBtn').addEventListener('click', () => {
   moon.visible = t.moon;
   cloudMat.color.setHex(t.cloud);
   buildingMats().forEach(m => m.emissiveIntensity = t.emissive);
-  neonMats.forEach(m => m.color.multiplyScalar(1)); // keep base colors
+  neonMats.forEach((m, i) => m.color.copy(neonBase[i]).multiplyScalar(t.neon));
   bloomPass.strength = t.bloom;
+  ghostRiderMat.emissiveIntensity = t.stars ? 2.1 : 1.5;
+  ghostBodyMat.emissiveIntensity = t.stars ? 1.7 : 1.1;
   wallNeonMats.forEach((m, i) => m.color.setHex([0x00e5ff, 0xff4fa3, 0xffd93d][i % 3]).multiplyScalar(t.stars ? 1.6 : (t.emissive > 0 ? 1.2 : 1)));
   document.getElementById('timeBtn').textContent = t.name;
 });
@@ -1576,10 +1667,7 @@ document.getElementById('soundBtn').addEventListener('click', e => {
 document.getElementById('resetBtn').addEventListener('click', reset);
 document.getElementById('startBtn').addEventListener('click', () => {
   initAudio();
-  if (G.crashed || finished) { reset(); finished = false; winner = -1;
-    document.getElementById('ovTitle').textContent = 'SKYLINE RACER 3D';
-    document.getElementById('ovDesc').textContent = 'Drive a shiny sports car down the highway — then press SPACE to unfold its wings and become a jet! Fly through glowing sky rings and dodge traffic.';
-    document.getElementById('startBtn').textContent = '▶ PLAY NOW'; }
+  reset();
   G.started = true;
   document.getElementById('overlay').classList.add('hidden');
   showToast('🚗 DRIVE! Press SPACE to fly');
@@ -1604,7 +1692,7 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 // Read-only debug hook for testing
-window.__appDebug = { G, keys, scene, camera, renderer, VEHICLES, scrollers, rings, traffic, particles, get fxOn() { return fxOn; }, get timeMode() { return timeMode; } };
+window.__appDebug = { G, keys, scene, camera, renderer, VEHICLES, scrollers, rings, traffic, particles, ghostBikes, get fxOn() { return fxOn; }, get timeMode() { return timeMode; } };
 
 // Ready!
 document.getElementById('loading').textContent = 'WebGL 3D ready ✨';
