@@ -337,6 +337,10 @@
 .ghost-btn { font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; color: #e5f3ff;
   background: rgba(255,255,255,.1); border: 1.5px solid rgba(255,255,255,.28);
   border-radius: 999px; padding: 10px 18px; }
+#addBotBtn { border-color: #7df9ff; color: #7df9ff; background: rgba(0,229,255,.14);
+  box-shadow: 0 0 16px rgba(0,229,255,.25); }
+#addBotBtn:hover:not(:disabled) { background: rgba(0,229,255,.3); transform: translateY(-2px); }
+#addBotBtn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .lobby-tip { font-size: 11px !important; color: #9fb4cc !important; margin-top: 12px !important; }
 .results-card { width: min(460px, 100%); background: rgba(11,17,36,.9);
   border: 2px solid #ffd93d; border-radius: 24px; padding: 22px;
@@ -452,9 +456,10 @@
     <div class="room-roster" id="lobbyRoster"></div>
     <div class="lobby-actions">
       <button class="start-btn" id="startBtn" disabled>Loading…</button>
+      <button class="ghost-btn" id="addBotBtn">🤖 + ADD PLAYER</button>
       <button class="ghost-btn" id="garageBtnLobby">🚗 CHOOSE RIDE (50)</button>
     </div>
-    <p class="lobby-tip">Open this same page in up to <b>5 tabs</b> or on <b>5 devices</b> with the same room code. On GitHub Pages, tabs on the same browser race together; run <b>node server.js</b> for online rooms across devices!</p>
+    <p class="lobby-tip">Open this same page in up to <b>5 tabs</b> or on <b>5 devices</b> with the same room code. Tap <b>🤖 + ADD PLAYER</b> to fill open slots with driving bots — a real friend always takes priority!</p>
     <div class="keys" style="margin-top:10px">
       <span><kbd>W</kbd> gas / climb</span><span><kbd>A</kbd><kbd>D</kbd> steer</span>
       <span><kbd>SPACE</kbd> car ⇄ jet</span><span><kbd>SHIFT</kbd> nitro</span>
@@ -1520,6 +1525,9 @@ const G = {
 const keys = {};
 const roster = new Map();          // id -> player info (includes me)
 const peerVisuals = new Map();     // id -> 3D clone + DOM name tag
+const myBots = new Set();          // bot ids hosted by this player
+const botConfig = new Map();       // bot id -> AI settings
+let botSeq = 0;
 const collectedRings = new Set();  // ring index collected by anyone
 let raceClock = 0, soloMode = false, countdownEnd = 0, countdownStep = 0, resultsShown = false;
 
@@ -1645,6 +1653,8 @@ function renderRoster() {
     slots.appendChild(d);
   }
   renderLeaderboard();
+  const ab = $('addBotBtn');
+  if (ab) { ab.disabled = list.length >= MAX_PLAYERS; ab.textContent = `🤖 + ADD PLAYER (${list.length}/5)`; }
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function renderLeaderboard() {
@@ -1724,7 +1734,24 @@ function handleMsg(m) {
     return;
   }
   const isNew = !roster.has(m.id);
+  if (m.t === 'botAdd' && m.bid) {
+    upsert(Object.assign({}, m, { id: m.bid }));
+    if (!isNew) showToast('🤖 ' + (m.name || 'Bot') + ' ADDED!');
+    makeRoomForPlayer();
+    renderRoster();
+    return;
+  }
+  if (m.t === 'botRemove' && m.bid) {
+    roster.delete(m.bid); removePeer(m.bid); renderRoster(); return;
+  }
+  if (m.t === 'botState' && m.bid) {
+    const prev = roster.get(m.bid);
+    if (prev) upsert(Object.assign({}, m, { id: m.bid, name: prev.name, color: prev.color, v: prev.v }));
+    renderLeaderboard();
+    return;
+  }
   if (['hello', 'join', 'state', 'ring', 'finish', 'start', 'vehicle'].includes(m.t)) upsert(m);
+  if (m.t === 'join' || (m.t === 'hello' && Net.mode === 'bc')) makeRoomForPlayer();
   if (m.t === 'leave') {
     roster.delete(m.id); removePeer(m.id); renderRoster(); return;
   }
@@ -1752,6 +1779,63 @@ function handleMsg(m) {
   }
   renderLeaderboard();
 }
+
+// ---------- Bot players (add with the + ADD PLAYER button) ----------
+function addBot() {
+  if (roster.size >= MAX_PLAYERS) { showToast('⚠️ ROOM FULL (5/5)!'); return; }
+  const usedNames = [...roster.values()].filter(p => p.name && p.name.startsWith('🤖 Bot')).length;
+  botSeq++;
+  const bid = 'bot' + myId.slice(1, 6) + botSeq;
+  const name = '🤖 Bot ' + (usedNames + 1);
+  const color = COLORS[(COLORS.indexOf(myColor) + botSeq) % COLORS.length];
+  const veh = VEHICLES[(vehicleId + botSeq * 7) % VEHICLES.length];
+  const startX = ((roster.size % 5) - 2) * 3.8;
+  upsert({ id: bid, name, color, v: veh.id, s: 0, x: startX, y: 0, speed: 0,
+    mode: 'car', morph: 0, score: 0, rings: 0, finished: false, ft: 0 });
+  myBots.add(bid);
+  botConfig.set(bid, { speed: 40 + (botSeq * 11) % 32, phase: botSeq * 1.9, lane: startX, jetBias: botSeq % 2 });
+  Net.send({ t: 'botAdd', bid, name, color, v: veh.id });
+  renderRoster();
+  showToast('🤖 ' + name + ' JOINED THE RACE!');
+  beep(660, .1); beep(880, .1, .09);
+}
+function removeMyBot(bid) {
+  if (!myBots.has(bid)) return;
+  myBots.delete(bid); botConfig.delete(bid);
+  roster.delete(bid); removePeer(bid);
+  Net.send({ t: 'botRemove', bid });
+  renderRoster();
+}
+function makeRoomForPlayer() {
+  if (roster.size < MAX_PLAYERS || myBots.size === 0) return;
+  const bid = [...myBots][0];
+  removeMyBot(bid);
+  showToast('🤖 BOT LEFT — ROOM FOR A REAL FRIEND!');
+}
+function updateBots(dt) {
+  myBots.forEach((bid) => {
+    const p = roster.get(bid), cfg = botConfig.get(bid);
+    if (!p || !cfg) return;
+    if (G.racing && !p.finished) {
+      const target = cfg.speed + Math.sin(raceClock * .45 + cfg.phase) * 10;
+      p.speed += (target - p.speed) * Math.min(1, dt * 1.3);
+      p.s = Math.min(RACE_DIST, p.s + p.speed * dt);
+      const wantJet = Math.sin(p.s * .003 + cfg.phase + cfg.jetBias) > .2;
+      p.mode = wantJet ? 'jet' : 'car';
+      p.morph += ((wantJet ? 1 : 0) - p.morph) * Math.min(1, dt * 3);
+      p.x = Math.sin(p.s * .011 + cfg.phase) * (wantJet ? 20 : 7.5);
+      p.y = wantJet ? Math.min(36, 10 + Math.sin(p.s * .008 + cfg.phase) * 7) : 0;
+      p.heading = Math.cos(p.s * .011 + cfg.phase) * .13;
+      p.bank = -p.heading * 1.3;
+      p.pitch = wantJet ? .05 : 0;
+      p.boost = 60 + Math.sin(raceClock + cfg.phase) * 30;
+      p.score += p.speed * dt * .4;
+      if (p.s >= RACE_DIST) { p.finished = true; p.ft = raceClock; }
+    }
+    p.lastSeen = performance.now();
+  });
+}
+$('addBotBtn').addEventListener('click', addBot);
 
 // ---------- Remote 3D cars ----------
 function makeRemote(color) {
@@ -2108,7 +2192,7 @@ function updatePeers(dt) {
   const proj = new THREE.Vector3();
   roster.forEach((p, id) => {
     if (id === myId) return;
-    if (now - p.lastSeen > 5000) { roster.delete(id); removePeer(id); return; }
+    if (!myBots.has(id) && now - p.lastSeen > 5000) { roster.delete(id); removePeer(id); return; }
     const v = ensurePeer(id, p.color);
     if (!v) return;
     const d = v.disp;
@@ -2219,8 +2303,8 @@ $('lobbyBtn').addEventListener('click', () => {
 $('startBtn').addEventListener('click', () => {
   myName = ($('nameInput').value || 'Racer').trim().slice(0, 14) || 'Racer';
   const newRoom = ($('roomInput').value || 'SKYLINE').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 10) || 'SKYLINE';
-  if (newRoom !== room) { room = newRoom; Net.connect(); }
-  roster.clear(); roster.set(myId, myEntry());
+  if (newRoom !== room) { room = newRoom; myBots.forEach(removePeer); myBots.clear(); botConfig.clear(); Net.connect(); }
+  roster.forEach((p, id) => { if (id !== myId && !myBots.has(id)) roster.delete(id); });
   Net.send({ t: 'hello' });
   startCountdown();
 });
@@ -2266,6 +2350,7 @@ function animate(now) {
   if (G.racing) raceClock += dt;
   if (countdownEnd) updateCountdown(now);
   updatePlayer(dt);
+  updateBots(dt);
   scrollWorld(dt);
   updatePeers(dt);
   updateCamera(dt);
@@ -2275,6 +2360,12 @@ function animate(now) {
     Net.send({ t: 'state', s: G.s, x: G.x, y: G.y, speed: G.speed, mode: G.mode,
       morph: G.morph, heading: G.heading, pitch: G.pitch, bank: G.bank, boost: G.boost,
       score: G.score, rings: G.ringCount, finished: G.finished, ft: G.finishTime, v: vehicleId });
+    myBots.forEach(bid => {
+      const p = roster.get(bid);
+      if (p) Net.send({ t: 'botState', bid, s: p.s, x: p.x, y: p.y, speed: p.speed,
+        mode: p.mode, morph: p.morph, heading: p.heading, pitch: p.pitch, bank: p.bank,
+        boost: p.boost, score: p.score, rings: p.rings, finished: p.finished, ft: p.ft });
+    });
   }
   if (now - saveTick > 5000) { saveTick = now; saveProgress(); }
   if (typeof composer !== 'undefined') composer.render(); else renderer.render(scene, camera);
@@ -2291,7 +2382,7 @@ setStatus('CONNECTING');
 $('loading').textContent = 'WebGL 3D ready ✨';
 $('startBtn').disabled = false;
 $('startBtn').textContent = '🚀 START 5-PLAYER RACE';
-window.__mpDebug = { G, roster, peerVisuals, Net, startCountdown, collectedRings, get room() { return room; }, get myId() { return myId; } };
+window.__mpDebug = { G, roster, peerVisuals, myBots, botConfig, Net, startCountdown, addBot, collectedRings, get room() { return room; }, get myId() { return myId; } };
 
 </script>
 </body>
