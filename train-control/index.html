@@ -975,7 +975,8 @@ function updateTrains(dt){
     const nextEdges=edgesFrom(t.node,t.dir).filter(e=>e.b!==t.prevNode && (!e.p || S.points[e.p].pos===e.pos));
     let stopDist=L;
     let chosen=null;
-    if(nextEdges.length){
+    // A train at its destination must finish its stop, even if a signal beyond it is red.
+    if(nextEdges.length && !t.arriving){
       // prefer straight (no point) if multiple
       chosen=nextEdges.find(e=>!e.p)||nextEdges[0];
       const sig=signalBetween(t.node,chosen.b);
