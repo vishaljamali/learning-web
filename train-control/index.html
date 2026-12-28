@@ -222,6 +222,34 @@
     header{align-items:flex-start}.hud{margin-left:0}.stat{min-width:48px}
     .tt-head,.tt-row{grid-template-columns:70px minmax(0,1fr) 58px}
   }
+  /* Clean reference finish */
+  .brand .ico,.hud{display:none}
+  header{padding:4px 10px}
+  h1{font-size:16px}
+  .classic-menu{align-items:center;gap:12px;padding:2px 10px}
+  .classic-menu button{background:#d4d4d4;color:#111;border:1px solid #555;padding:1px 5px;font-size:10px;cursor:pointer}
+  .cab-head{padding:2px;gap:3px}
+  .cab-title{font-size:9px}
+  .classic-ctrls .act{min-width:40px;padding:2px 4px;font-size:8px;min-height:22px}
+  .cbtn{font-size:8px;padding:2px 5px;min-height:22px}
+  .big-toggle{margin-left:0}
+  .pb{width:18px;height:18px;border-width:1px}
+  .pb::after{font-size:8px;top:calc(100% + 1px)}
+  .pb.wwn::before{inset:5px}
+  .guide-bar{padding:3px 6px;font-size:10px;gap:5px}
+  .guide-bar .step{padding:2px 5px;font-size:9px}
+  .guide-bar #guideNote{display:none}
+  .status-bar{padding:3px 6px;font-size:10px}
+  .classic-bottom .box{padding:3px}
+  .classic-bottom .box h2{font-size:9px;margin-bottom:3px}
+  .tt-head{font-size:8px;padding:2px}
+  .tt-row{padding:2px 4px;font-size:9px}
+  .tt-row small{font-size:7px}
+  .timetable,.occupancy{max-height:125px}
+  .occupancy{font-size:9px;padding:2px}
+  .occ-row{padding:2px}
+  .app .layout>aside{display:none}
+  .app.show-options .layout>aside{display:grid}
 </style>
 </head>
 <body>
@@ -240,7 +268,7 @@
       <div class="stat"><b id="hClock">00:00</b><span>Clock</span></div>
     </div>
   </header>
-  <div class="classic-menu"><span>Datei</span><span>Optionen</span><span>Hilfe</span></div>
+  <div class="classic-menu"><span>Datei</span><button id="bOptions" aria-pressed="false">Optionen</button><button id="bMenuHelp">Hilfe</button></div>
 
   <div class="layout">
     <section class="cabinet">
@@ -1208,14 +1236,14 @@ function drawTrack(){
     line(s.x,s.y,s.x,sy,'#333333',2.5);
     const headY=sy+(up?-8:8);
     ctx.fillStyle='#222222';ctx.strokeStyle='#111111';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.roundRect(s.x-7,headY-11,14,22,4);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(s.x-5,headY-8,10,16,3);ctx.fill();ctx.stroke();
     const aspects=s.kind==='shunt'
       ? [{c:'#ffd447',on:st.aspect==='YELLOW',y:headY}]
-      : [{c:'#ff4d5e',on:st.aspect==='RED',y:headY-6},
+      : [{c:'#ff4d5e',on:st.aspect==='RED',y:headY-4},
          {c:'#ffd447',on:st.aspect==='YELLOW',y:headY},
-         {c:'#39e58a',on:st.aspect==='GREEN',y:headY+6}];
+         {c:'#39e58a',on:st.aspect==='GREEN',y:headY+4}];
     for(const a of aspects){
-      ctx.beginPath();ctx.arc(s.x,a.y,3.1,0,7);
+      ctx.beginPath();ctx.arc(s.x,a.y,2.2,0,7);
       ctx.fillStyle=a.on?a.c:'#24313d';
       if(a.on){ctx.shadowColor=a.c;ctx.shadowBlur=11;}
       ctx.fill();ctx.shadowBlur=0;
@@ -1357,6 +1385,13 @@ document.getElementById('bHint').addEventListener('click',hint);
 document.getElementById('bPause').addEventListener('click',e=>{
   S.paused=!S.paused;e.target.textContent=S.paused?'▶ Resume':'⏸ Pause';
 });
+document.getElementById('bOptions').addEventListener('click',()=>{
+  const app=document.querySelector('.app');
+  const show=app.classList.toggle('show-options');
+  document.getElementById('bOptions').setAttribute('aria-pressed',String(show));
+  setMsg(show?'Options panel opened.':'Options panel closed.');
+});
+document.getElementById('bMenuHelp').addEventListener('click',()=>document.getElementById('helpModal').classList.add('show'));
 document.getElementById('bBig').addEventListener('click',()=>{
   const app=document.querySelector('.app');
   const big=app.classList.toggle('big-screen');
