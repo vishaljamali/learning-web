@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Signal Cabin — Train Traffic Control</title>
+<title>Weiel | StellwerkSim — Train Control</title>
 <style>
   :root{
     --bg:#0a1119; --panel:#111d29; --panel2:#162534; --line:#2a4054;
@@ -151,6 +151,77 @@
   .sheet ul{padding-left:20px;margin:6px 0}
   .sheet code{background:#0a141e;padding:2px 5px;border-radius:4px;color:#ffe066;font-size:12px}
   .close{float:right;background:#243b50;border:1px solid #456b8a;color:#fff;border-radius:8px;padding:6px 12px;font-weight:900;cursor:pointer}
+  /* Classic StellwerkSim-inspired layout */
+  body{background:#7f7f7f;color:#111;font-family:sans-serif}
+  .app{max-width:1600px;margin:0;padding:0;background:#7f7f7f}
+  header{background:#0000a8;color:#fff;padding:5px 10px;margin:0;border-bottom:2px solid #00007a;gap:8px}
+  .brand .ico{font-size:20px;filter:none}
+  h1{font-size:18px;color:#fff;letter-spacing:0}
+  .sub{color:#d9d9ff;font-size:10px;letter-spacing:0;text-transform:none}
+  .classic-menu{display:flex;gap:18px;background:#c6c6c6;color:#111;padding:3px 10px;border-bottom:1px solid #555;font-size:11px}
+  .hud{gap:4px}
+  .stat{background:#d4d4d4;color:#111;border:1px solid #555;border-radius:0;padding:2px 6px;min-width:58px}
+  .stat b{color:#111!important;font-size:14px}
+  .stat span{color:#333;font-size:8px}
+  .layout{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+  .layout>.cabinet{order:1}
+  .layout>.classic-bottom{order:2}
+  .layout>aside{order:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px}
+  .cabinet{background:#7f7f7f;border:1px solid #444;border-radius:0;padding:0;box-shadow:none}
+  .cab-head{background:#c6c6c6;border-bottom:1px solid #555;padding:3px;gap:4px;margin:0}
+  .cab-title{color:#111;font-size:10px;letter-spacing:.3px}
+  .cab-title em{color:#0000a8}
+  .common{gap:3px}
+  .cbtn{background:#d4d4d4;color:#111;border:1px solid #555;border-radius:0;padding:3px 6px;font-size:9px;min-height:24px}
+  .cbtn:hover{background:#eee}
+  .big-toggle{background:#0000a8;color:#fff;border-color:#00007a}
+  .classic-ctrls{margin-left:auto;gap:3px}
+  .classic-ctrls .act{min-width:54px;padding:3px 5px;font-size:9px}
+  .classic-ctrls #bGuide{background:#00ff00;color:#000}
+  .classic-ctrls #bHint{background:#ffff00;color:#000}
+  .classic-ctrls #bPause{background:#ff4d5e;color:#fff}
+  .classic-ctrls #bSpeed{background:#4aa8ff;color:#000}
+  .yard-wrap{background:#808080;border:1px solid #444;border-radius:0}
+  .panel{min-width:900px}
+  .guide-bar{background:#ffffcc;color:#111;border:1px solid #777;border-radius:0;box-shadow:none;padding:5px 8px;font-size:11px}
+  .guide-bar .step{background:#ddd;color:#111;border:1px solid #777;border-radius:0;font-size:10px}
+  .guide-bar .step.active{background:#ffff00;color:#000;box-shadow:none}
+  .guide-bar .train{color:#0000a8}
+  .status-bar{background:#c6c6c6;color:#111;border:1px solid #777;border-radius:0}
+  .status-bar .msg{color:#111}
+  .status-bar .msg.err{color:#a00000}.status-bar .msg.ok{color:#006600}
+  aside{background:#7f7f7f}
+  .box{background:#c6c6c6;color:#111;border:1px solid #555;border-radius:0;padding:6px}
+  .box h2{color:#0000a8;font-size:10px;letter-spacing:.3px}
+  .tip{color:#333}
+  .act{background:#d4d4d4;color:#111;border:1px solid #555;border-radius:0}
+  .act.primary{background:#00ff00;color:#000}
+  .legend{color:#111}.legend small{color:#333}
+  .counters .counter{background:#d4d4d4;border:1px solid #777}
+  .counter span{color:#333}.counter b{color:#0000a8}
+  #log{background:#fff;color:#111}
+  .entry{background:#eee;color:#111;border-left-color:#555}
+  .entry.ok{color:#006600}.entry.err{color:#a00000}.entry.warn{color:#805500}
+  .classic-bottom{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:4px}
+  .timetable-box,.occupancy-box{min-width:0}
+  .tt-head,.tt-row{grid-template-columns:90px minmax(0,1fr) 70px}
+  .tt-head{color:#0000a8;background:#d4d4d4;border:1px solid #777;padding:3px;margin:0}
+  .timetable{background:#fff;border:1px solid #777;max-height:170px}
+  .tt-row{background:#e8f8e8;color:#111;border:0;border-bottom:1px solid #bbb;padding:4px;font-size:10px}
+  .tt-row small{color:#333}
+  .tt-status{font-size:9px}
+  .tt-go{color:#006600}.tt-stop{color:#805500}.tt-alert{color:#a00000}
+  .tt-empty,.tt-next{color:#333;background:#fff}
+  .tt-next{border-top:1px solid #bbb}
+  .occupancy{background:#fff;border:1px solid #777;padding:4px;max-height:170px;overflow:auto;font-size:10px}
+  .occ-row{display:flex;justify-content:space-between;padding:3px;border-bottom:1px solid #ddd;color:#111}
+  .occ-row b{color:#a00000}.occ-row.free b{color:#006600}
+  @media(max-width:700px){
+    .classic-bottom{grid-template-columns:1fr}
+    .layout>aside{grid-template-columns:1fr}
+    header{align-items:flex-start}.hud{margin-left:0}.stat{min-width:48px}
+    .tt-head,.tt-row{grid-template-columns:70px minmax(0,1fr) 58px}
+  }
 </style>
 </head>
 <body>
@@ -158,8 +229,8 @@
   <header>
     <div class="brand">
       <div class="ico">🚦</div>
-      <div><h1>Signal Cabin — Train Traffic Control</h1>
-      <div class="sub">2D Top View · StellwerkSim-inspired signal cabin</div></div>
+      <div><h1>Weiel | StellwerkSim — Train Control</h1>
+      <div class="sub">Classic signal cabin · HTML5 + JavaScript</div></div>
     </div>
     <div class="hud">
       <div class="stat score"><b id="hScore">0</b><span>Score</span></div>
@@ -169,6 +240,7 @@
       <div class="stat"><b id="hClock">00:00</b><span>Clock</span></div>
     </div>
   </header>
+  <div class="classic-menu"><span>Datei</span><span>Optionen</span><span>Hilfe</span></div>
 
   <div class="layout">
     <section class="cabinet">
@@ -184,6 +256,15 @@
           <button class="cbtn key-in" id="bKEY" title="Station Master's key"><span class="led"></span>KEY</button>
         </div>
         <button class="cbtn big-toggle" id="bBig" aria-pressed="false" title="Make the whole track diagram bigger">🖥️ Big Screen</button>
+        <div class="ctrls classic-ctrls">
+          <button class="act primary" id="bGuide">🟢 Easy Guide: ON</button>
+          <button class="act" id="bHint">💡 Hint</button>
+          <button class="act" id="bPause">⏸ Pause</button>
+          <button class="act" id="bSpeed">⏩ 1×</button>
+          <button class="act" id="bSound">🔊 Sound</button>
+          <button class="act" id="bHelp">❓ Help</button>
+          <button class="act" id="bReset">↺ Reset</button>
+        </div>
       </div>
 
       <div class="yard-wrap">
@@ -210,28 +291,12 @@
     <aside>
       <div class="box">
         <h2>Control Desk</h2>
-        <div class="ctrls">
-          <button class="act primary" id="bGuide">🟢 Easy Guide: ON</button>
-          <button class="act" id="bHint">💡 Hint</button>
-          <button class="act" id="bPause">⏸ Pause</button>
-          <button class="act" id="bSpeed">⏩ 1×</button>
-          <button class="act" id="bSound">🔊 Sound</button>
-          <button class="act" id="bHelp">❓ Help</button>
-          <button class="act" id="bReset">↺ Reset</button>
-        </div>
         <div class="ctrls" style="margin-top:6px">
           <button class="act sel" data-diff="easy">Easy</button>
           <button class="act" data-diff="normal">Normal</button>
           <button class="act" data-diff="expert">Expert</button>
         </div>
         <p class="tip"><b>Easy Guide</b> shows the exact 2 buttons to tap. Turn it OFF for the <b>Real Panel</b> (all emergency buttons appear). In the real panel: <b>GN + UN</b> for main trains, <b>SH-GN + UN</b> for shunting, <b>WWN + WN</b> for point groups.</p>
-      </div>
-
-      <div class="box">
-        <h2>🚂 Train Timetable</h2>
-        <div class="tt-head"><span>Train</span><span>Destination</span><span>Status</span></div>
-        <div id="timetable" class="timetable"><div class="tt-empty">No trains yet. The next train is coming…</div></div>
-        <p class="tip">StellwerkSim-style: watch this list, then set a safe route for each train.</p>
       </div>
 
       <div class="box">
@@ -262,6 +327,17 @@
         <div id="log"></div>
       </div>
     </aside>
+    <div class="classic-bottom">
+      <div class="box timetable-box">
+        <h2>🚂 Fahrplan / Train Timetable</h2>
+        <div class="tt-head"><span>Train</span><span>Destination</span><span>Status</span></div>
+        <div id="timetable" class="timetable"><div class="tt-empty">No trains yet. The next train is coming…</div></div>
+      </div>
+      <div class="box occupancy-box">
+        <h2>Gleisbelegung / Track Occupancy</h2>
+        <div id="occupancy" class="occupancy"><div class="tt-empty">All tracks are free</div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1016,6 +1092,18 @@ function updateTimetable(){
   timetableKey = key;
   document.getElementById('timetable').innerHTML = key;
 }
+let occupancyKey = '';
+function updateOccupancy(){
+  const tracks = [['UM1','Up approach'],['UM2','Up home'],['UM3','Up main'],['UL2','Platform 1'],['UM4','Up east'],['DM1','Down approach'],['DM2','Down home'],['DM4','Down main'],['DL2','Platform 2'],['SD2','Siding 3'],['XO','Crossover']];
+  const rows = tracks.map(([id,label]) => {
+    const count = trainsOn(id).length;
+    return '<div class="occ-row' + (count ? '' : ' free') + '"><span>' + label + '</span><b>' + (count ? count + ' train' : 'free') + '</b></div>';
+  });
+  const key = rows.join('');
+  if (key === occupancyKey) return;
+  occupancyKey = key;
+  document.getElementById('occupancy').innerHTML = key;
+}
 
 // ---------- Drawing ----------
 function resize(){
@@ -1030,34 +1118,39 @@ function line(x1,y1,x2,y2,color,width){
 }
 function drawTrack(){
   // panel background grid
-  ctx.fillStyle='#0b141d';ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(77,226,255,.045)';ctx.lineWidth=1;
+  ctx.fillStyle='#808080';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=1;
   for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
   for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
   // zone labels
-  ctx.font='900 11px Trebuchet MS';ctx.fillStyle='#4d6b84';
+  ctx.font='900 11px Arial';ctx.fillStyle='#202020';
   ctx.fillText('UP LINE (EASTBOUND) →',18,105);
  
   ctx.fillText('STATION LIMITS',430,42);
   ctx.fillText('BLOCK SECTION',20,42);ctx.fillText('BLOCK SECTION',1120,42);
   // platform island
-  ctx.fillStyle='#223344';ctx.strokeStyle='#3d5a72';ctx.lineWidth=2;
+  ctx.fillStyle='#666666';ctx.strokeStyle='#444444';ctx.lineWidth=2;
   ctx.beginPath();ctx.roundRect(360,255,490,130,8);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#2c4256';ctx.fillRect(370,265,470,110);
+  ctx.fillStyle='#707070';ctx.fillRect(370,265,470,110);
   // canopy stripes
   for(let x=380;x<830;x+=26){ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(x,265,13,110);}
   // yellow safety lines
   line(365,262,845,262,'#ffd447',3); line(365,378,845,378,'#ffd447',3);
   // station building & foot overbridge
-  ctx.fillStyle='#3a556d';ctx.fillRect(545,295,120,50);
-  ctx.fillStyle='#4de2ff';ctx.font='900 11px Trebuchet MS';ctx.fillText('STATION',563,318);
-  ctx.fillStyle='#8fa9c0';ctx.font='10px Trebuchet MS';ctx.fillText('PASSENGER HALL',551,334);
-  ctx.fillStyle='#5b7b96';ctx.fillRect(730,130,18,460);
-  ctx.fillStyle='#9fc4df';ctx.font='900 9px Trebuchet MS';ctx.fillText('FOB',734,300);
-  ctx.fillStyle='#bfe6ff';ctx.font='900 10px Trebuchet MS';
-  ctx.fillText('PLATFORM 1  (UP LOOP)',430,282);
-  ctx.fillText('PLATFORM 2  (DOWN LOOP)',430,370);
-  ctx.fillStyle='#4d6b84';ctx.fillText('← DOWN LINE (WESTBOUND)',18,525);
+  ctx.fillStyle='#000080';ctx.fillRect(545,295,120,50);
+  ctx.fillStyle='#ffffff';ctx.font='900 11px Arial';ctx.fillText('STATION',563,318);
+  ctx.fillStyle='#d9d9ff';ctx.font='10px Arial';ctx.fillText('PASSENGER HALL',551,334);
+  ctx.fillStyle='#555555';ctx.fillRect(730,130,18,460);
+  ctx.fillStyle='#ffffff';ctx.font='900 9px Arial';ctx.fillText('FOB',734,300);
+  ctx.fillStyle='#000080';ctx.fillRect(420,270,190,18);
+  ctx.fillStyle='#ffffff';ctx.font='900 10px Arial';ctx.fillText('BLUMENKAMP (UP LOOP)',428,282);
+  ctx.fillStyle='#000080';ctx.fillRect(420,358,205,18);
+  ctx.fillStyle='#ffffff';ctx.fillText('FRIEDRICHSFELD (DOWN LOOP)',428,370);
+  ctx.fillStyle='#000080';ctx.fillRect(1000,80,170,18);
+  ctx.fillStyle='#ffffff';ctx.fillText('DINGDEN (EDGD)',1010,93);
+  ctx.fillStyle='#000080';ctx.fillRect(1000,285,170,18);
+  ctx.fillStyle='#ffffff';ctx.fillText('WEIEL (EWES)',1010,298);
+  ctx.fillStyle='#202020';ctx.fillText('← DOWN LINE (WESTBOUND)',18,525);
   // siding buffer
   line(300,545,300,575,'#ff4d5e',6);line(300,548,300,572,'#fff',2);
   ctx.fillStyle='#8fa9c0';ctx.font='900 10px Trebuchet MS';ctx.fillText('SIDING 3 — BUFFER',320,610);
@@ -1067,24 +1160,24 @@ function drawTrack(){
     const [a,b]=n.pts, L=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=-uy, ny=ux;
     // ballast
-    line(a[0],a[1],b[0],b[1],'#1b2833',22);
+    line(a[0],a[1],b[0],b[1],'#303030',22);
     // sleepers
     for(let d=7;d<L-4;d+=14){
       const cx=a[0]+ux*d, cy=a[1]+uy*d;
-      line(cx-nx*8,cy-ny*8,cx+nx*8,cy+ny*8,'#3a4b59',2.2);
+      line(cx-nx*8,cy-ny*8,cx+nx*8,cy+ny*8,'#111111',2.2);
     }
     // rails
-    line(a[0]+nx*5,a[1]+ny*5,b[0]+nx*5,b[1]+ny*5,'#9fb3c8',2);
-    line(a[0]-nx*5,a[1]-ny*5,b[0]-nx*5,b[1]-ny*5,'#9fb3c8',2);
+    line(a[0]+nx*5,a[1]+ny*5,b[0]+nx*5,b[1]+ny*5,'#eeeeee',2);
+    line(a[0]-nx*5,a[1]-ny*5,b[0]-nx*5,b[1]-ny*5,'#eeeeee',2);
     // track circuit indicator
     const occ=trainsOn(id).length>0, isLocked=locked.has(id);
-    let col='rgba(77,226,255,.22)';
-    if(occ) col='#ff4d5e'; else if(isLocked) col='#f2f7ff';
+    let col='rgba(0,0,0,.25)';
+    if(occ) col='#ff4d5e'; else if(isLocked) col='#00ff00';
     line(a[0],a[1],b[0],b[1],col,occ?3.2:(isLocked?2.6:1.2));
     // LED at midpoint
     const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
     if(occ||isLocked){
-      ctx.beginPath();ctx.arc(mx,my,3.6,0,7);ctx.fillStyle=occ?'#ff4d5e':'#ffffff';
+      ctx.beginPath();ctx.arc(mx,my,4,0,7);ctx.fillStyle=occ?'#ff4d5e':'#00ff00';
       ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
     }
   }
@@ -1098,8 +1191,8 @@ function drawTrack(){
     const target=d0<d1?bp[0]:bp[1];
     const ang=Math.atan2(target[1]-p.y,target[0]-p.x);
     const ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux;
-    line(p.x-nx*5,p.y-ny*5,p.x+ux*26-nx*2,p.y+uy*26-ny*2,'#e8f3ff',2.6);
-    line(p.x+nx*5,p.y+ny*5,p.x+ux*26+nx*2,p.y+uy*26+ny*2,'#e8f3ff',2.6);
+    line(p.x-nx*5,p.y-ny*5,p.x+ux*26-nx*2,p.y+uy*26-ny*2,'#eeeeee',2.6);
+    line(p.x+nx*5,p.y+ny*5,p.x+ux*26+nx*2,p.y+uy*26+ny*2,'#eeeeee',2.6);
     // point indicator LED
     const flashing=st.flash>S.t;
     const ledCol=flashing?(Math.floor(S.t*10)%2?'#ffd447':'#334'):(st.lockedBy?'#ffffff':'#39e58a');
@@ -1112,9 +1205,9 @@ function drawTrack(){
   for(const s of Object.values(SIGNALS)){
     const st=S.signals[s.id], up=s.y<300;
     const sy=s.y+(up?-16:16);
-    line(s.x,s.y,s.x,sy,'#8fa9c0',2.5);
+    line(s.x,s.y,s.x,sy,'#333333',2.5);
     const headY=sy+(up?-8:8);
-    ctx.fillStyle='#0a1119';ctx.strokeStyle='#6d8aa3';ctx.lineWidth=1.5;
+    ctx.fillStyle='#222222';ctx.strokeStyle='#111111';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.roundRect(s.x-7,headY-11,14,22,4);ctx.fill();ctx.stroke();
     const aspects=s.kind==='shunt'
       ? [{c:'#ffd447',on:st.aspect==='YELLOW',y:headY}]
@@ -1238,6 +1331,7 @@ function frame(now){
   refreshGuide();
   draw();
   updateTimetable();
+  updateOccupancy();
   document.getElementById('hScore').textContent=S.score;
   document.getElementById('hDelivered').textContent=S.delivered;
   document.getElementById('hStreak').textContent=S.streak;
@@ -1281,7 +1375,7 @@ document.getElementById('bHelp').addEventListener('click',()=>document.getElemen
 document.getElementById('bCloseHelp').addEventListener('click',()=>document.getElementById('helpModal').classList.remove('show'));
 document.getElementById('helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal')e.target.classList.remove('show');});
 document.getElementById('bReset').addEventListener('click',()=>{
-  S=freshState();timetableKey='';logEl.innerHTML='';updateCounters();refreshButtons();
+  S=freshState();timetableKey='';occupancyKey='';logEl.innerHTML='';updateCounters();refreshButtons();
   document.getElementById('bKEY').classList.add('key-in');document.getElementById('bKEY').classList.remove('key-out');
   document.getElementById('keyState').textContent='SM KEY IN';
   document.getElementById('bPause').textContent='⏸ Pause';
