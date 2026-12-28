@@ -1083,31 +1083,119 @@ const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 7.5),
 contactShadow.rotation.x = -Math.PI / 2; contactShadow.position.y = .03;
 scene.add(contactShadow);
 
-// Jet wings (hidden/scaled in car mode, unfold on transform)
-const wingMat = new THREE.MeshStandardMaterial({ color: 0xd9e3ee, metalness: .85, roughness: .22 });
+// ---------- Detailed futuristic jet (hidden in car mode, unfolds on transform) ----------
+const wingMat = new THREE.MeshStandardMaterial({ color: 0xd9e3ee, metalness: .8, roughness: .22 });
+const jetNeonMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+const jetAccentMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00e5ff,
+  emissiveIntensity: .8, metalness: .5, roughness: .2 });
+const jetFlames = [], jetGlows = [], jetStrobes = [], shockDiamonds = [];
 const wings = new THREE.Group(); vehicle.add(wings);
-[-1, 1].forEach(side => {
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(4.4, .14, 1.8), wingMat);
-  wing.position.set(side * 3.2, .78, .35); wing.rotation.z = side * -.06;
-  wing.castShadow = true; wings.add(wing);
-  const tip = new THREE.Mesh(new THREE.BoxGeometry(.18, .65, 1.2), bodyMat);
-  tip.position.set(side * 5.35, 1.05, .5); wings.add(tip);
-  // engine pod under each wing
-  const pod = new THREE.Mesh(new THREE.CylinderGeometry(.38, .44, 2.1, 12), chromeMat);
-  pod.rotation.x = Math.PI / 2; pod.position.set(side * 2.2, .45, .5); wings.add(pod);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(.34, 2.4, 10), thrustMat);
-  flame.rotation.x = Math.PI / 2; flame.position.set(side * 2.2, .45, 2.2); wings.add(flame);
+
+// Swept delta wing shape (extruded, not a flat box)
+const wingShape = new THREE.Shape();
+wingShape.moveTo(0, -1.7); wingShape.lineTo(5.3, -.35);
+wingShape.lineTo(5.3, 1.05); wingShape.lineTo(0, 1.45); wingShape.closePath();
+const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: .14, bevelEnabled: true,
+  bevelThickness: .04, bevelSize: .05, bevelSegments: 2 });
+wingGeo.rotateX(-Math.PI / 2);
+
+// Wing decal texture
+const wingDecalTex = canvasTex(256, 128, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#ffffff'; g.font = '900 44px "Trebuchet MS", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SKY-3D', 128, 64);
 });
-const tailFin = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.9, 1.4), bodyMat);
-tailFin.position.set(0, 1.7, 1.9); tailFin.rotation.x = -.2; wings.add(tailFin);
+
+[-1, 1].forEach(side => {
+  const wingGroup = new THREE.Group(); wingGroup.scale.x = side; wings.add(wingGroup);
+  const wing = new THREE.Mesh(wingGeo, wingMat);
+  wing.position.set(1.05, .95, 0); wing.rotation.z = side * -.04;
+  wing.castShadow = true; wingGroup.add(wing);
+  // Racing stripe + glowing leading edge + aileron
+  const jetStripe = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .24), jetAccentMat);
+  jetStripe.rotation.x = -Math.PI / 2; jetStripe.rotation.z = -.15;
+  jetStripe.position.set(3.0, 1.115, .35); wingGroup.add(jetStripe);
+  const jetEdge = new THREE.Mesh(new THREE.BoxGeometry(5.35, .05, .08), jetNeonMat);
+  jetEdge.position.set(3.7, 1.02, -1.0); jetEdge.rotation.y = .25; wingGroup.add(jetEdge);
+  const jetAileron = new THREE.Mesh(new THREE.BoxGeometry(2.0, .06, .38), bodyMat);
+  jetAileron.position.set(3.8, .94, 1.15); wingGroup.add(jetAileron);
+  const jetDecal = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .8),
+    new THREE.MeshBasicMaterial({ map: wingDecalTex, transparent: true, opacity: .85 }));
+  jetDecal.rotation.x = -Math.PI / 2; jetDecal.position.set(2.6, 1.12, .2); wingGroup.add(jetDecal);
+  // Canted wingtip winglet + navigation light + strobe
+  const jetWinglet = new THREE.Mesh(new THREE.BoxGeometry(.12, .9, 1.1), bodyMat);
+  jetWinglet.position.set(6.32, 1.35, .55); jetWinglet.rotation.z = side * -.35; wingGroup.add(jetWinglet);
+  const nav = makeGlow(side > 0 ? 0x39ff88 : 0xff3355, 1.8);
+  nav.position.set(6.38, 1.8, .55); wingGroup.add(nav);
+  const strobe = makeGlow(0xffffff, 2.8); strobe.position.set(6.38, 1.8, .55);
+  strobe.material.opacity = 0; wingGroup.add(strobe); jetStrobes.push(strobe);
+  // Under-wing engine pod with intake, turbine fan, nozzle and afterburner
+  const jetPod = new THREE.Mesh(new THREE.CylinderGeometry(.4, .46, 2.4, 16), chromeMat);
+  jetPod.rotation.x = Math.PI / 2; jetPod.position.set(2.55, .5, .35); wingGroup.add(jetPod);
+  const jetIntake = new THREE.Mesh(new THREE.TorusGeometry(.4, .07, 8, 18), jetAccentMat);
+  jetIntake.position.set(2.55, .5, -.85); wingGroup.add(jetIntake);
+  const jetFan = new THREE.Mesh(new THREE.CircleGeometry(.34, 16), darkMat);
+  jetFan.position.set(2.55, .5, -.86); jetFan.rotation.y = Math.PI; wingGroup.add(jetFan);
+  const jetNozzle = new THREE.Mesh(new THREE.TorusGeometry(.36, .08, 8, 18), chromeMat);
+  jetNozzle.position.set(2.55, .5, 1.58); wingGroup.add(jetNozzle);
+  const jetFlame = new THREE.Mesh(new THREE.ConeGeometry(.32, 2.7, 12), thrustMat);
+  jetFlame.rotation.x = Math.PI / 2; jetFlame.position.set(2.55, .5, 2.9); wingGroup.add(jetFlame);
+  jetFlames.push(jetFlame);
+  const jetFg = makeGlow(0x66e0ff, 5.2); jetFg.position.set(2.55, .5, 3.3); wingGroup.add(jetFg);
+  jetGlows.push(jetFg);
+  for (let d = 0; d < 3; d++) {
+    const sd = new THREE.Mesh(new THREE.SphereGeometry(.14 - d * .025, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+    sd.position.set(2.55, .5, 2.3 + d * .55); wingGroup.add(sd); shockDiamonds.push(sd);
+  }
+  // Twin canted vertical stabilizers with rudders and neon edges
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0); finShape.lineTo(.9, 0); finShape.lineTo(1.45, 1.9);
+  finShape.lineTo(.65, 1.9); finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: .1, bevelEnabled: true, bevelSize: .03, bevelThickness: .03 });
+  const jetFin = new THREE.Mesh(finGeo, bodyMat);
+  jetFin.position.set(side * 1.15, 1.25, 1.1); jetFin.rotation.z = side * -.28; wingGroup.add(jetFin);
+  const jetFinEdge = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.5, .06), jetNeonMat);
+  jetFinEdge.position.set(side * 2.2, 2.4, 2.25); wingGroup.add(jetFinEdge);
+  // Horizontal tailplane with elevator
+  const jetHT = new THREE.Mesh(new THREE.BoxGeometry(1.9, .1, .85), wingMat);
+  jetHT.position.set(1.4, 1.15, 2.25); wingGroup.add(jetHT);
+});
+
+// Bubble canopy with frame ribs and glowing cockpit HUD
+const jetCanopy = new THREE.Mesh(new THREE.SphereGeometry(.92, 18, 12), glassMat);
+jetCanopy.scale.set(.85, .62, 1.5); jetCanopy.position.set(0, 1.55, -.45); wings.add(jetCanopy);
+for (const z of [-.95, -.45, .05]) {
+  const jetRib = new THREE.Mesh(new THREE.TorusGeometry(.7, .035, 6, 18, Math.PI), chromeMat);
+  jetRib.position.set(0, 1.55, z); jetRib.rotation.z = 0; wings.add(jetRib);
+}
+const hudGlow = makeGlow(0x00e5ff, 1.8); hudGlow.position.set(0, 1.5, -1.15); wings.add(hudGlow);
+// Nose cone, pitot probe, sensor dome and side air intakes
+const jetNose = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.5, 14), bodyMat);
+jetNose.rotation.x = -Math.PI / 2; jetNose.position.set(0, .8, -2.8); wings.add(jetNose);
+const jetProbe = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, .9, 6), chromeMat);
+jetProbe.rotation.x = Math.PI / 2; jetProbe.position.set(0, .8, -3.9); wings.add(jetProbe);
+const jetSensor = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), jetAccentMat);
+jetSensor.position.set(0, .8, -3.55); wings.add(jetSensor);
+[-1, 1].forEach(side => {
+  const jetIntake = new THREE.Mesh(new THREE.BoxGeometry(.32, .5, 1.5), darkMat);
+  jetIntake.position.set(side * 1.18, .85, -1.2); wings.add(jetIntake);
+  const jetLip = new THREE.Mesh(new THREE.BoxGeometry(.36, .07, .12), jetAccentMat);
+  jetLip.position.set(side * 1.18, 1.1, -1.92); wings.add(jetLip);
+});
+// Dorsal spine + centerline fuel pod + main engine nozzle & afterburner
+const jetSpine = new THREE.Mesh(new THREE.BoxGeometry(.42, .35, 2.3), bodyMat);
+jetSpine.position.set(0, 1.7, 1.05); wings.add(jetSpine);
+const jetDropTank = new THREE.Mesh(new THREE.CapsuleGeometry(.28, 1.5, 6, 12), chromeMat);
+jetDropTank.rotation.x = Math.PI / 2; jetDropTank.position.set(0, .3, .2); wings.add(jetDropTank);
+const mainNozzle = new THREE.Mesh(new THREE.TorusGeometry(.52, .1, 10, 20), chromeMat);
+mainNozzle.position.set(0, .72, 2.5); wings.add(mainNozzle);
 const mainThrust = new THREE.Mesh(new THREE.ConeGeometry(.55, 3.2, 12), thrustMat);
 mainThrust.rotation.x = Math.PI / 2; mainThrust.position.set(0, .72, 3.7); wings.add(mainThrust);
+const mainGlow = makeGlow(0x66e0ff, 8); mainGlow.position.set(0, .72, 4.6); wings.add(mainGlow);
+jetFlames.push(mainThrust); jetGlows.push(mainGlow);
 wings.scale.setScalar(.001);
-// Afterburner glows on jet wings
-[-2.2, 2.2].forEach(x => {
-  const fg = makeGlow(0x66e0ff, 4.5); fg.position.set(x, .45, 2.9); wings.add(fg);
-});
-const mainGlow = makeGlow(0x66e0ff, 7); mainGlow.position.set(0, .72, 4.6); wings.add(mainGlow);
 
 // ---------- Traffic cars + sky rings ----------
 const traffic = [];
@@ -1323,6 +1411,9 @@ function applyVehicle(v) {
   underGlow.material.color.set(v.accent);
   mainGlow.material.color.set(v.flame);
   wheelRingMat.color.set(v.accent);
+  jetNeonMat.color.set(v.accent);
+  jetAccentMat.color.set(v.accent);
+  jetAccentMat.emissive.set(v.accent);
   G.perf = v;
 }
 function renderGarage() {
@@ -1683,6 +1774,13 @@ function update(dt) {
   if (wallNeonBarsL) wallNeonBarsL.position.z = (wallNeonBarsL.position.z + dz) % 25;
   if (wallNeonBarsR) wallNeonBarsR.position.z = (wallNeonBarsR.position.z + dz) % 25;
   sunRays.material.rotation += dt * .06;
+  // Jet afterburner flicker, shock diamonds & blinking wingtip strobes
+  const jetBoost = boosting();
+  const flick = 1 + Math.sin(G.time * 42) * .12 + (jetBoost ? .45 : 0);
+  jetFlames.forEach((f, i) => { f.scale.set(1, flick * (i === 2 ? 1.15 : 1), 1); });
+  jetGlows.forEach(g => { g.material.opacity = jetBoost ? .95 : .55 + Math.sin(G.time * 20) * .12; });
+  shockDiamonds.forEach((sd, i) => { sd.visible = jetBoost; sd.scale.setScalar(1 + Math.sin(G.time * 30 + i) * .2); });
+  jetStrobes.forEach((st, i) => { st.material.opacity = (Math.sin(G.time * 6 + i * 2) > .92) ? 1 : 0; });
   for (const bd of birds) {
     bd.obj.position.x += bd.speed * dt;
     if (bd.obj.position.x > 80) bd.obj.position.x = -80;
@@ -1999,7 +2097,7 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 // Read-only debug hook for testing
-window.__appDebug = { G, keys, scene, camera, renderer, VEHICLES, scrollers, rings, traffic, particles, ghostBikes, aurora, searchlights, wetRoad, rain, snow, birds, satellite, get weatherMode() { return weatherMode; }, get fxOn() { return fxOn; }, get timeMode() { return timeMode; } };
+window.__appDebug = { G, keys, scene, camera, renderer, VEHICLES, scrollers, rings, traffic, particles, ghostBikes, aurora, searchlights, wetRoad, rain, snow, birds, satellite, wings, jetFlames, jetStrobes, get weatherMode() { return weatherMode; }, get fxOn() { return fxOn; }, get timeMode() { return timeMode; } };
 
 // Ready!
 document.getElementById('loading').textContent = 'WebGL 3D ready ✨';
