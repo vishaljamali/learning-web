@@ -29,9 +29,9 @@
   .stat.good b{color:var(--green)} .stat.bad b{color:var(--red)} .stat.score b{color:var(--yellow)}
 
   .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;align-items:start}
-  @media(max-width:1080px){.layout{grid-template-columns:1fr}}
+  @media(max-width:1080px){.layout{grid-template-columns:minmax(0,1fr)}.cabinet,.yard-wrap,aside{min-width:0}}
 
-  .cabinet{background:linear-gradient(180deg,#1a2a3a,#0e1822);border:1px solid #35506a;
+  .cabinet{background:linear-gradient(180deg,#1a2a3a,#0e1822);border:1px solid #35506a;min-width:0;
     border-radius:16px;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
   .cab-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
   .cab-title{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#bfe6ff}
@@ -123,6 +123,16 @@
   .entry.warn{border-color:var(--yellow);color:#ffe79a}
   .entry b{color:#fff}
   .tip{font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+  .tt-head,.tt-row{display:grid;grid-template-columns:64px minmax(0,1fr) 62px;gap:6px;align-items:center}
+  .tt-head{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}
+  .timetable{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
+  .tt-row{padding:6px;background:#0d1823;border:1px solid #263d52;border-radius:7px;font-size:10px;color:#d6ecff}
+  .tt-row small{display:block;color:var(--muted);font-size:8px;margin-top:2px}
+  .tt-row>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+  .tt-status{font-size:8px;text-align:right}
+  .tt-go{color:var(--green)} .tt-stop{color:var(--yellow)} .tt-alert{color:var(--red)}
+  .tt-empty,.tt-next{font-size:10px;color:var(--muted);line-height:1.4}
+  .tt-next{border-top:1px solid var(--line);padding-top:6px}
 
   .modal{position:fixed;inset:0;background:rgba(4,9,15,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
   .modal.show{display:flex}
@@ -142,7 +152,7 @@
     <div class="brand">
       <div class="ico">🚦</div>
       <div><h1>Signal Cabin — Train Traffic Control</h1>
-      <div class="sub">2D Top View · Pushbutton Interlocking Panel (IRSEM style)</div></div>
+      <div class="sub">2D Top View · StellwerkSim-inspired signal cabin</div></div>
     </div>
     <div class="hud">
       <div class="stat score"><b id="hScore">0</b><span>Score</span></div>
@@ -207,6 +217,13 @@
           <button class="act" data-diff="expert">Expert</button>
         </div>
         <p class="tip"><b>Easy Guide</b> shows the exact 2 buttons to tap. Turn it OFF for the <b>Real Panel</b> (all emergency buttons appear). In the real panel: <b>GN + UN</b> for main trains, <b>SH-GN + UN</b> for shunting, <b>WWN + WN</b> for point groups.</p>
+      </div>
+
+      <div class="box">
+        <h2>🚂 Train Timetable</h2>
+        <div class="tt-head"><span>Train</span><span>Destination</span><span>Status</span></div>
+        <div id="timetable" class="timetable"><div class="tt-empty">No trains yet. The next train is coming…</div></div>
+        <p class="tip">StellwerkSim-style: watch this list, then set a safe route for each train.</p>
       </div>
 
       <div class="box">
@@ -974,6 +991,22 @@ function hint(){
   refreshGuide();
 }
 
+// ---------- Live timetable ----------
+let timetableKey = '';
+function updateTimetable(){
+  const rows = S.trains.map(t => {
+    const state = t.state === 'wait' ? 'STOP' : t.state === 'board' ? 'BOARDING' : t.state === 'incident' ? 'ALERT' : 'RUNNING';
+    const cls = t.state === 'wait' ? 'tt-stop' : t.state === 'incident' ? 'tt-alert' : 'tt-go';
+    return '<div class="tt-row"><span><b>#' + t.id + '</b><small>' + TYPES[t.type].name + ' · ' + t.dir + '</small></span><span>' + t.destLabel + '</span><b class="tt-status ' + cls + '">' + state + '</b></div>';
+  });
+  if (!rows.length) rows.push('<div class="tt-empty">No trains yet. The next train is coming…</div>');
+  rows.push('<div class="tt-next">Next train in ' + Math.max(0, Math.ceil(S.spawnTimer)) + ' s · ' + S.trains.length + ' on the panel</div>');
+  const key = rows.join('');
+  if (key === timetableKey) return;
+  timetableKey = key;
+  document.getElementById('timetable').innerHTML = key;
+}
+
 // ---------- Drawing ----------
 function resize(){
   const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -1194,6 +1227,7 @@ function frame(now){
   }
   refreshGuide();
   draw();
+  updateTimetable();
   document.getElementById('hScore').textContent=S.score;
   document.getElementById('hDelivered').textContent=S.delivered;
   document.getElementById('hStreak').textContent=S.streak;
@@ -1229,7 +1263,7 @@ document.getElementById('bHelp').addEventListener('click',()=>document.getElemen
 document.getElementById('bCloseHelp').addEventListener('click',()=>document.getElementById('helpModal').classList.remove('show'));
 document.getElementById('helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal')e.target.classList.remove('show');});
 document.getElementById('bReset').addEventListener('click',()=>{
-  S=freshState();logEl.innerHTML='';updateCounters();refreshButtons();
+  S=freshState();timetableKey='';logEl.innerHTML='';updateCounters();refreshButtons();
   document.getElementById('bKEY').classList.add('key-in');document.getElementById('bKEY').classList.remove('key-out');
   document.getElementById('keyState').textContent='SM KEY IN';
   document.getElementById('bPause').textContent='⏸ Pause';
