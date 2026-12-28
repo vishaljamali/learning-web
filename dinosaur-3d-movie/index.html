@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦖 Dinosaur World 3D — A 30 Minute Movie!</title>
+<style>
+  :root {
+    --gold: #ffd93d;
+    --amber: #ffae00;
+    --jungle: #4ef0b6;
+    --lava: #ff5e3a;
+    --cyan: #00e5ff;
+    --ink: #0a0718;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: hidden;
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+    color: #fff;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(255,94,58,.28), transparent 40%),
+      radial-gradient(circle at 88% 20%, rgba(78,240,182,.20), transparent 40%),
+      radial-gradient(circle at 50% 95%, rgba(255,217,61,.18), transparent 45%),
+      linear-gradient(160deg, #0b0718, #1a1026 55%, #080612);
+  }
+  /* CSS trick #1: drifting prehistoric dust/stars */
+  .dust {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+    background-image:
+      radial-gradient(2px 2px at 30px 40px, #ffe9a8, transparent),
+      radial-gradient(1.5px 1.5px at 130px 90px, #8effd6, transparent),
+      radial-gradient(2px 2px at 220px 170px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 310px 60px, #ffb07a, transparent);
+    background-size: 360px 230px;
+    animation: drift 22s linear infinite;
+  }
+  @keyframes drift { to { background-position: 360px 230px; } }
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 24px 18px 70px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 900;
+    letter-spacing: 2px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: #ffe9a8;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--jungle); box-shadow: 0 0 10px var(--jungle); animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  h1 {
+    font-size: clamp(32px, 6vw, 60px); font-weight: 900; line-height: 1.05; margin: 12px 0 6px;
+    background: linear-gradient(90deg, var(--lava), var(--gold), var(--jungle), var(--cyan), var(--lava));
+    background-size: 250% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: rainbow 7s linear infinite;
+  }
+  @keyframes rainbow { to { background-position: 250% center; } }
+  .lead { color: #d8c8f0; font-size: 15px; margin: 0 0 20px; line-height: 1.6; max-width: 720px; }
+  .lead b { color: var(--gold); }
+
+  /* CSS trick #2: glowing animated gradient cinema frame */
+  .screen-shell {
+    position: relative; padding: 4px; border-radius: 24px; overflow: hidden;
+    background: linear-gradient(120deg, var(--lava), var(--gold), var(--jungle), var(--cyan));
+    background-size: 300% 300%; animation: rainbow 9s ease infinite;
+    box-shadow: 0 0 55px rgba(255,94,58,.28), 0 24px 60px rgba(0,0,0,.55);
+  }
+  .screen-inner { position: relative; border-radius: 20px; overflow: hidden; background: #05040a; aspect-ratio: 16 / 9; }
+  #stage { display: block; width: 100%; height: 100%; }
+
+  /* Film grain + vignette + letterbox */
+  .grain {
+    position: absolute; inset: 0; pointer-events: none; opacity: .12; mix-blend-mode: overlay;
+    background-image: repeating-radial-gradient(circle at 17% 23%, #fff 0 1px, transparent 1px 3px);
+    background-size: 7px 7px;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%);
+  }
+  .bar { position: absolute; left: 0; right: 0; height: 5%; background: #000; pointer-events: none; z-index: 3; transition: height .4s; }
+  .bar.top { top: 0; } .bar.bottom { bottom: 0; }
+  .cinema-mode .bar { height: 9%; }
+
+  /* Overlays */
+  .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; }
+  .fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 6; }
+  .chapter-card {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .9s ease;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.25), rgba(0,0,0,.72));
+  }
+  .chapter-card.show { opacity: 1; }
+  .chapter-card .num { font-size: 13px; font-weight: 900; letter-spacing: 4px; color: var(--gold); text-shadow: 0 2px 10px #000; }
+  .chapter-card h2 {
+    font-size: clamp(26px, 5vw, 56px); margin: 8px 0 6px; font-weight: 900; letter-spacing: -1px;
+    text-shadow: 0 6px 26px rgba(0,0,0,.9), 0 0 40px rgba(255,217,61,.45);
+  }
+  .chapter-card p { margin: 0; font-size: clamp(13px, 1.8vw, 18px); color: #ffe9b8; text-shadow: 0 2px 10px #000; max-width: 600px; padding: 0 16px; }
+
+  .title-card {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 8; pointer-events: none; text-align: center; transition: opacity 1s;
+    background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.15));
+  }
+  .title-card.hide { opacity: 0; }
+  .title-card h1 {
+    font-size: clamp(34px, 7vw, 78px); margin: 0; color: #fff; letter-spacing: -2px;
+    text-shadow: 0 4px 0 #b8450a, 0 10px 40px rgba(0,0,0,.9), 0 0 60px rgba(255,174,0,.6);
+  }
+  .title-card .sub { font-size: clamp(12px, 2vw, 18px); color: var(--gold); font-weight: 900; letter-spacing: 3px; margin-top: 10px; text-shadow: 0 2px 10px #000; }
+  .title-card .play-hint {
+    margin-top: 26px; pointer-events: auto; cursor: pointer; border: 0; border-radius: 999px;
+    padding: 13px 28px; font-size: 16px; font-weight: 900; color: #1b0d00;
+    background: linear-gradient(180deg, #ffe066, #ff9d00); box-shadow: 0 5px 0 #a85a00, 0 12px 30px rgba(255,157,0,.5);
+    font-family: inherit; transition: transform .15s;
+  }
+  .title-card .play-hint:hover { transform: translateY(-3px) scale(1.04); }
+
+  .caption {
+    margin: 0 auto 7.5%; max-width: 82%; padding: 9px 18px; border-radius: 12px;
+    background: rgba(6,4,14,.78); border: 1px solid rgba(255,255,255,.2);
+    color: #fff; font-size: clamp(13px, 1.7vw, 18px); font-weight: 700; text-align: center; line-height: 1.4;
+    text-shadow: 0 2px 6px #000; backdrop-filter: blur(6px); opacity: 0; transition: opacity .35s;
+  }
+  .caption.show { opacity: 1; }
+  .hud-chapter {
+    position: absolute; top: 7%; left: 3.5%; z-index: 5; pointer-events: none;
+    font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ffe9b8;
+    text-shadow: 0 2px 8px #000; opacity: .85;
+  }
+  .hud-fact {
+    position: absolute; top: 7%; right: 3.5%; z-index: 5; pointer-events: none;
+    font-size: 11px; font-weight: 800; color: #a9ffe0; text-shadow: 0 2px 8px #000;
+    max-width: 240px; text-align: right; opacity: .9;
+  }
+  .loading {
+    position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #0a0718; color: var(--gold); font-size: 18px; font-weight: 900; gap: 14px;
+  }
+  .loading.hide { opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,217,61,.2); border-top-color: var(--gold); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Controls */
+  .controls {
+    margin-top: 14px; padding: 14px 16px; border-radius: 18px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button, select {
+    font-family: inherit; cursor: pointer; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.1); color: #fff; border-radius: 12px; padding: 8px 13px;
+    font-size: 13px; font-weight: 900; transition: transform .12s, background .2s, box-shadow .2s;
+  }
+  button:hover, select:hover { background: rgba(255,255,255,.18); transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(180deg, #ffe066, #ff9d00); color: #1b0d00; border-color: #ffca4d;
+    box-shadow: 0 3px 0 #a85a00, 0 8px 20px rgba(255,157,0,.3); min-width: 112px; font-size: 14px;
+  }
+  button.primary:hover { box-shadow: 0 5px 0 #a85a00, 0 12px 26px rgba(255,157,0,.45); }
+  button.on { background: rgba(78,240,182,.25); border-color: var(--jungle); color: #b7ffe6; }
+  .time { font-size: 13px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 96px; text-align: center; }
+  .scrub-wrap { position: relative; flex: 1; min-width: 200px; display: flex; align-items: center; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; outline: none;
+    background: linear-gradient(90deg, var(--lava) 0%, var(--gold) var(--pct, 0%), rgba(255,255,255,.16) var(--pct, 0%));
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--gold); box-shadow: 0 0 12px rgba(255,217,61,.8);
+  }
+  .ticks { position: absolute; left: 0; right: 0; top: 50%; height: 10px; transform: translateY(-50%); pointer-events: none; }
+  .tick { position: absolute; top: -4px; width: 2px; height: 18px; background: rgba(255,255,255,.55); border-radius: 2px; }
+  .spacer { flex: 1; }
+  .label { font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #b9a8d8; }
+
+  /* Chapter + director panels */
+  h2.sec { font-size: 24px; margin: 34px 0 4px; }
+  .sub { color: #a99bd8; font-size: 14px; margin: 0 0 14px; }
+  .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .ch-btn {
+    text-align: left; padding: 14px; border-radius: 16px; display: flex; gap: 12px; align-items: flex-start;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15);
+  }
+  .ch-btn:hover { border-color: var(--gold); background: rgba(255,217,61,.12); }
+  .ch-btn.active { border-color: var(--gold); box-shadow: 0 0 22px rgba(255,217,61,.3); background: rgba(255,217,61,.14); }
+  .ch-num { font-size: 24px; line-height: 1; }
+  .ch-title { font-size: 14px; font-weight: 900; color: #fff; }
+  .ch-time { font-size: 11px; color: #cbbbf0; margin-top: 3px; }
+  .ch-desc { font-size: 11px; color: #9f90c8; margin-top: 5px; line-height: 1.4; }
+
+  .director {
+    margin-top: 28px; padding: 18px; border-radius: 20px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16);
+  }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); cursor: pointer; transition: transform .15s, border-color .15s; }
+  .sw:hover { transform: scale(1.15); }
+  .sw.active { border-color: #fff; box-shadow: 0 0 14px rgba(255,255,255,.7); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+  .fact { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; }
+  .fact b { color: var(--jungle); font-size: 13px; }
+  .fact p { margin: 5px 0 0; font-size: 12px; color: #d5c8ee; line-height: 1.5; }
+  footer { text-align: center; margin-top: 40px; color: #9a8ac9; font-size: 13px; line-height: 1.8; }
+  a.foot { color: var(--cyan); text-decoration: none; font-weight: 800; }
+  @media (max-width: 700px) {
+    .wrap { padding: 16px 12px 50px; }
+    .controls { padding: 10px; }
+    .hud-fact { display: none; }
+    .caption { margin-bottom: 6%; max-width: 92%; }
+    button, select { min-height: 40px; }
+  }
+</style>
+<script type="importmap">
+{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div class="dust"></div>
+<div class="wrap">
+  <div class="pill"><span class="dot"></span> 🦖 THREE.JS 3D CINEMA · 30 MINUTES · 8 CHAPTERS</div>
+  <h1>Dinosaur World 3D</h1>
+  <p class="lead">A <b>30-minute 3D movie</b> about real dinosaurs — drawn live in your browser with <b>Three.js</b>, <b>JavaScript</b> and colorful <b>CSS</b>! Scrub to any moment, jump chapters, speed it up, or become the <b>Director</b> below. 🎬</p>
+
+  <div class="screen-shell" id="screenShell">
+    <div class="screen-inner" id="screenInner">
+      <canvas id="stage"></canvas>
+      <div class="grain"></div><div class="vignette"></div>
+      <div class="bar top"></div><div class="bar bottom"></div>
+      <div class="hud-chapter" id="hudChapter">CHAPTER 1 · THE FIRST SUNRISE</div>
+      <div class="hud-fact" id="hudFact"></div>
+      <div class="overlay">
+        <div class="caption" id="caption"></div>
+      </div>
+      <div class="chapter-card" id="chapterCard">
+        <div class="num" id="ccNum">CHAPTER 1</div>
+        <h2 id="ccTitle">The First Sunrise</h2>
+        <p id="ccSub"></p>
+      </div>
+      <div class="title-card" id="titleCard">
+        <h1>🦖 Dinosaur World</h1>
+        <div class="sub">A 30 MINUTE 3D MOVIE</div>
+        <button class="play-hint" id="bigPlay">▶ PLAY MOVIE</button>
+      </div>
+      <div class="fade" id="fade"></div>
+      <div class="loading" id="loading"><div class="spinner"></div><div>Building the prehistoric world... 🦕</div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button class="primary" id="playBtn">▶ Play</button>
+      <span class="time" id="timeLabel">00:00 / 30:00</span>
+      <div class="scrub-wrap">
+        <input type="range" id="scrub" min="0" max="1800" step="0.1" value="0" aria-label="Movie timeline">
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <button id="muteBtn" title="Sound on/off">🔇 Sound</button>
+    </div>
+    <div class="row">
+      <span class="label">SPEED</span>
+      <div id="speedBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <span class="spacer"></span>
+      <span class="label">CAMERA</span>
+      <select id="camMode">
+        <option value="cinematic">🎬 Cinematic</option>
+        <option value="follow">🦖 Follow Hero</option>
+        <option value="closeup">🔍 Dino Close-Up</option>
+        <option value="orbit">🖱️ Free Orbit (drag)</option>
+      </select>
+      <button id="fullBtn">⛶ Fullscreen</button>
+    </div>
+  </div>
+
+  <h2 class="sec">🎞️ Jump to a Chapter</h2>
+  <p class="sub">Every chapter is 3 minutes 45 seconds — the whole movie is exactly 30:00!</p>
+  <div class="chapters" id="chapterList"></div>
+
+  <div class="director">
+    <h2 class="sec" style="margin-top:0">🎨 Be the Director</h2>
+    <p class="sub">Change the hero dinosaurs' colors and the weather — the 3D movie updates right away!</p>
+    <div class="row">
+      <span class="label">HERO DINO COLOR</span>
+      <div class="swatches" id="swatches"></div>
+      <span class="spacer"></span>
+      <span class="label">WEATHER</span>
+      <select id="weather">
+        <option value="auto">✦ Movie Weather (auto)</option>
+        <option value="sunny">☀️ Sunny</option>
+        <option value="rain">🌧️ Rain</option>
+        <option value="snow">❄️ Snow</option>
+      </select>
+      <button id="cinemaBtn">🎥 Cinema Bars</button>
+    </div>
+    <div class="facts" id="facts"></div>
+  </div>
+
+  <footer>
+    Made with ❤️ using <b>HTML5 + JavaScript + Three.js + CSS</b> · Hosted on <a class="foot" href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a><br>
+    Tip: press <b>SPACE</b> to play/pause, <b>← →</b> to jump 10 seconds, and try <b>4×</b> speed to zoom through the whole story! ✨
+  </footer>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* ============================================================
+   DINOSAUR WORLD 3D — 30:00 procedural feature film
+   Everything is computed from time t (0..1800), so scrubbing
+   backwards or forwards always shows the exact same frame.
+   ============================================================ */
+const DURATION = 1800;
+const CH_LEN = 225;
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,k) => a + (b-a)*k;
+const smooth = k => { k = clamp(k,0,1); return k*k*(3-2*k); };
+const fmt = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+function rng(seed) { let s = seed >>> 0; return () => { s = (s*1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+/* ----------------------- CHAPTERS ----------------------- */
+const CHAPTERS = [
+  { title:'The First Sunrise', emoji:'🌅', desc:'Gentle giants wake in a golden valley.',
+    sub:'Sixty-six million years ago, the world belonged to the dinosaurs.',
+    captions:[
+      [0,'A long, long time ago... there were no cities, no cars, and no people.'],
+      [26,'This is the age of the DINOSAURS!'],
+      [56,'Look up — that is a Brachiosaurus, one of the tallest animals ever!'],
+      [90,'Its long neck reaches the leaves at the top of the trees.'],
+      [125,'Brachiosaurus ate only plants. It was gentle and calm.'],
+      [160,'A baby walks beside its mother, learning where the sweetest leaves grow.'],
+      [195,'The sun rises over a world full of giants.']
+    ]},
+  { title:'Leaf by Leaf', emoji:'🌿', desc:'Horns, plates, armor and a brand-new hatchling.',
+    sub:'Every dinosaur had its own special superpower.',
+    captions:[
+      [0,'In the thick jungle, a Triceratops grazes on low ferns.'],
+      [32,'Three sharp horns and a wide bony frill protect its head.'],
+      [66,'Stegosaurus carries diamond plates along its back to show off and stay cool.'],
+      [100,'Four spikes on its tail are called the thagomizer — a great name!'],
+      [134,'Ankylosaurus wears armor like a knight, with a heavy club tail.'],
+      [168,'Crack! A baby Triceratops hatches from its egg.'],
+      [200,'Welcome to the world, little one!']
+    ]},
+  { title:'The Shadow in the Trees', emoji:'🦖', desc:'A huge shadow moves between the ferns.',
+    sub:'Not every dinosaur ate leaves.',
+    captions:[
+      [0,'The jungle goes very quiet...'],
+      [30,'A shadow moves between the trees.'],
+      [62,'T-Rex! Tyrannosaurus Rex — the "Tyrant Lizard King".'],
+      [96,'Its bite was stronger than a car, with teeth as big as bananas!'],
+      [130,'T-Rex had tiny arms, but super strong legs and a giant nose for smells.'],
+      [165,'ROOOAAAR! The herd backs away slowly.'],
+      [200,'In the wild, staying safe means staying together.']
+    ]},
+  { title:'Run of the Raptors', emoji:'💨', desc:'A fast feathered pack dashes across the clearing.',
+    sub:'Speed, smarts, and feathers.',
+    captions:[
+      [0,'Rustle! Rustle! A pack of Velociraptors appears.'],
+      [30,'They were small, fast, and very clever — and they had FEATHERS!'],
+      [64,'A curved sickle claw on each foot helped them grip the ground.'],
+      [98,'Raptors hunted together as a team, like a sports squad.'],
+      [132,'The young Stegosaurus runs with all its might.'],
+      [166,'Its spiked tail swings — keep back!'],
+      [200,'Everyone escapes into the safety of the trees.']
+    ]},
+  { title:'The Great River', emoji:'🌊', desc:'A wide river, splashes, and wings in the sky.',
+    sub:'Dinosaurs lived near rivers, lakes and seas.',
+    captions:[
+      [0,'A wide, sparkling river crosses the valley.'],
+      [32,'The herd steps carefully into the cool water.'],
+      [66,'Splash! Giant feet make waves that ripple to the shore.'],
+      [100,'Above them, Pteranodons glide on huge wings (they are flying reptiles, not dinosaurs!).'],
+      [134,'Something with a long snout waits under the water...'],
+      [168,'The little ones splash safely to the other side.'],
+      [200,'The river brings life to the whole valley.']
+    ]},
+  { title:'Fire Mountain', emoji:'🌋', desc:'The volcano wakes up and the sky turns red.',
+    sub:'The Earth is always changing.',
+    captions:[
+      [0,'Far away, Fire Mountain begins to rumble.'],
+      [32,'Thick smoke rises into the sky.'],
+      [66,'BOOM! Red-hot lava pours down the mountain.'],
+      [100,'Glowing embers fly like orange fireflies.'],
+      [134,'The dinosaurs turn and move away from the heat.'],
+      [168,'Ash falls softly over the ferns and the river.'],
+      [200,'Even the biggest giants must respect a volcano.']
+    ]},
+  { title:'The Sky Falls', emoji:'☄️', desc:'Streaks of light cross the darkening sky.',
+    sub:'A mystery from space changes everything.',
+    captions:[
+      [0,'The sky grows dark. The air feels strange.'],
+      [30,'One by one, bright streaks of light cross the heavens...'],
+      [64,'Meteors! Giant rocks from space are falling toward Earth.'],
+      [98,'A huge flash lights up the whole valley.'],
+      [132,'The ground shakes, and a cloud of dust covers the sun.'],
+      [166,'For a long time, the world is quiet and grey.'],
+      [200,'But life is very, very strong.']
+    ]},
+  { title:'New Life', emoji:'🌈', desc:'The clouds break, and a new morning begins.',
+    sub:'The story of life goes on.',
+    captions:[
+      [0,'Slowly, the dust settles.'],
+      [32,'A thin golden ray of sun breaks through the clouds.'],
+      [66,'Green shoots push up through the ash.'],
+      [100,'The survivors gather in the warm morning light.'],
+      [134,'A new baby takes its first steps beside its parent.'],
+      [168,'The small, clever dinosaurs will inherit the future...'],
+      [200,'...and one day, their descendants will include US! 🦕❤️']
+    ]}
+];
+
+/* ----------------------- RENDERER ----------------------- */
+const canvas = $('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xd9b98a, 0.0022);
+const camera = new THREE.PerspectiveCamera(48, 16/9, 0.5, 900);
+
+const hemi = new THREE.HemisphereLight(0xffe9c4, 0x3b4a2b, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe0a6, 2.1);
+sun.position.set(-90, 110, -60);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -130; sun.shadow.camera.right = 130;
+sun.shadow.camera.top = 130; sun.shadow.camera.bottom = -130;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 350;
+sun.shadow.bias = -0.0007;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x88bbff, 0.35);
+fill.position.set(80, 40, 90); scene.add(fill);
+const lavaLight = new THREE.PointLight(0xff5a1a, 0, 260, 1.6);
+lavaLight.position.set(105, 42, -145); scene.add(lavaLight);
+const impactLight = new THREE.PointLight(0xffd09a, 0, 400, 1.3);
+impactLight.position.set(-120, 35, -170); scene.add(impactLight);
+
+/* ----------------------- TEXTURES ----------------------- */
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.25,'rgba(255,235,180,.85)');
+  gr.addColorStop(.6,'rgba(255,150,60,.25)'); gr.addColorStop(1,'rgba(255,100,30,0)');
+  g.fillStyle = gr; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTex();
+
+function skinTex(base, stripe, spot, seed=1) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); const r = rng(seed);
+  g.fillStyle = base; g.fillRect(0,0,256,256);
+  // overlapping scale pattern
+  for (let y=0; y<256; y+=12) {
+    for (let x=0; x<256; x+=14) {
+      const ox = (y/12)%2 ? 7 : 0;
+      g.beginPath(); g.arc(x+ox, y, 8, 0, Math.PI*2);
+      g.fillStyle = `rgba(255,255,255,${0.03 + r()*0.045})`; g.fill();
+      g.strokeStyle = `rgba(0,0,0,${0.08 + r()*0.08})`; g.lineWidth = 1; g.stroke();
+    }
+  }
+  // organic stripes
+  g.globalAlpha = .5; g.strokeStyle = stripe; g.lineWidth = 9;
+  for (let i=0;i<11;i++) {
+    g.beginPath(); const sx = r()*256;
+    g.moveTo(sx, 0); g.bezierCurveTo(sx+30,80, sx-35,160, sx+12,256); g.stroke();
+  }
+  // speckles
+  g.globalAlpha = .45; g.fillStyle = spot;
+  for (let i=0;i<140;i++) { g.beginPath(); g.arc(r()*256, r()*256, 1+r()*3.2, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2,2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* ----------------------- SKY DOME ----------------------- */
+const skyUniforms = {
+  top: { value: new THREE.Color(0x2f6fd0) },
+  bottom: { value: new THREE.Color(0xffc489) },
+  sunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.4).normalize() },
+  sunCol: { value: new THREE.Color(0xfff0b0) },
+  haze: { value: 0.45 }
+};
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(700, 32, 20),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: skyUniforms,
+    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform vec3 top, bottom, sunDir, sunCol; uniform float haze; varying vec3 vP;
+      void main(){
+        float h = clamp(vP.y*0.5+0.5, 0.0, 1.0);
+        vec3 col = mix(bottom, top, pow(h, 0.65));
+        float s = max(dot(normalize(vP), normalize(sunDir)), 0.0);
+        col += sunCol * pow(s, 260.0) * 1.9;
+        col += sunCol * pow(s, 14.0) * 0.35 * haze;
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  })
+);
+scene.add(sky);
+
+// Stars (visible when the sky darkens)
+const starGeo = new THREE.BufferGeometry();
+const starPos = []; { const r = rng(77); for(let i=0;i<900;i++){
+  const th = r()*Math.PI*2, ph = Math.acos(r()*0.9+0.05), R=660;
+  starPos.push(R*Math.sin(ph)*Math.cos(th), R*Math.cos(ph), R*Math.sin(ph)*Math.sin(th));
+}}
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos,3));
+const starMat = new THREE.PointsMaterial({ color:0xffffff, size:1.9, transparent:true, opacity:0, depthWrite:false, sizeAttenuation:false });
+scene.add(new THREE.Points(starGeo, starMat));
+
+/* ----------------------- TERRAIN ----------------------- */
+function heightAt(x,z) {
+  // valley floor + hills + river channel + distant volcano
+  let h = Math.sin(x*0.018)*Math.cos(z*0.015)*3.2 + Math.sin(x*0.045+z*0.03)*1.4;
+  h += Math.sin(x*0.008+2)*Math.sin(z*0.009-1)*6;
+  // river runs along z near x = -8 + sin(z*0.02)*10
+  const riverX = -8 + Math.sin(z*0.018)*11;
+  const d = Math.abs(x - riverX);
+  h -= 5.5 * Math.exp(-(d*d)/95);
+  // volcano cone at (105,-145)
+  const vx = x-105, vz = z+145, vd = Math.sqrt(vx*vx+vz*vz);
+  h += 52 * Math.exp(-(vd*vd)/4200);
+  if (vd < 16) h -= 10 * (1 - vd/16); // crater dip
+  // far mountains
+  const edge = Math.max(0, Math.hypot(x,z) - 175);
+  h += edge * 0.24;
+  return h;
+}
+const terrainGeo = new THREE.PlaneGeometry(620, 620, 150, 150);
+terrainGeo.rotateX(-Math.PI/2);
+{
+  const p = terrainGeo.attributes.position;
+  const cols = new Float32Array(p.count*3);
+  const c = new THREE.Color();
+  for (let i=0;i<p.count;i++) {
+    const x = p.getX(i), z = p.getZ(i), h = heightAt(x,z);
+    p.setY(i, h);
+    const riverX = -8 + Math.sin(z*0.018)*11;
+    const dRiver = Math.abs(x-riverX);
+    const vd = Math.hypot(x-105, z+145);
+    if (dRiver < 12) c.setHex(0xbfa87a);
+    else if (vd < 45) c.setHex(h>18 ? 0x5a4740 : 0x5c6b3c);
+    else if (h < -1.2) c.setHex(0x6b7a45);
+    else if (h > 14) c.setHex(0x6c7360);
+    else c.setHex(0x4d7b3a).lerp(new THREE.Color(0x789142), clamp((h+2)/18,0,1));
+    const n = (Math.sin(x*0.7)*Math.cos(z*0.6))*0.045;
+    cols[i*3] = c.r+n; cols[i*3+1] = c.g+n; cols[i*3+2] = c.b+n;
+  }
+  terrainGeo.setAttribute('color', new THREE.BufferAttribute(cols,3));
+  terrainGeo.computeVertexNormals();
+}
+const terrainMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.96, metalness:0 });
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.receiveShadow = true; scene.add(terrain);
+
+// River water with animated ripples
+const waterUniforms = { time:{value:0}, tint:{value:new THREE.Color(0x3ca9c8)} };
+const water = new THREE.Mesh(
+  new THREE.PlaneGeometry(46, 560, 12, 90),
+  new THREE.ShaderMaterial({
+    transparent:true, uniforms:waterUniforms,
+    vertexShader:`uniform float time; varying vec2 vUv; varying float vW;
+      void main(){ vUv=uv; vec3 p=position; float w=sin(p.y*0.14+time*2.2)*0.12+cos(p.y*0.31-time*1.4)*0.08; p.x+=w; p.z+=w; vW=w; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
+    fragmentShader:`uniform float time; uniform vec3 tint; varying vec2 vUv; varying float vW;
+      void main(){
+        float r = sin(vUv.y*250.0 + time*3.0)*0.5+0.5;
+        float r2 = sin(vUv.x*70.0 - time*2.0 + vUv.y*90.0)*0.5+0.5;
+        float foam = smoothstep(0.82,1.0,r*r2) * 0.45 + smoothstep(0.42,0.5,abs(vUv.x-0.5))*0.35;
+        vec3 col = mix(tint*0.72, tint*1.25, r2) + vec3(foam);
+        gl_FragColor = vec4(col, 0.86);
+      }`
+  })
+);
+water.rotation.x = -Math.PI/2;
+water.position.set(-8, -2.6, 0);
+scene.add(water);
+
+/* ----------------------- VEGETATION (INSTANCED) ----------------------- */
+const rand = rng(2026);
+function makeFernGeo() {
+  const g = new THREE.BufferGeometry(); const pos=[], norm=[], idx=[];
+  const fronds = 7;
+  for (let f=0; f<fronds; f++) {
+    const a = f/fronds*Math.PI*2, len = 1.5 + (f%3)*0.35;
+    for (let s=0;s<5;s++) {
+      const u = s/4, w = 0.28*(1-u*0.8), rr = u*len;
+      const cx = Math.cos(a)*rr, cz = Math.sin(a)*rr, y = 0.35 + Math.sin(u*Math.PI)*0.65 - u*0.25;
+      const px = -Math.sin(a)*w, pz = Math.cos(a)*w;
+      const base = pos.length/3;
+      pos.push(cx-px,y,cz-pz, cx+px,y,cz+pz, cx,y+0.08+rr*0.06,cz);
+      for(let k=0;k<3;k++) norm.push(0,1,0);
+      if(s<4){ idx.push(base,base+1,base+2, base+1,base+3,base+2); }
+    }
+  }
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const fernGeo = makeFernGeo();
+const fernMat = new THREE.MeshStandardMaterial({ color:0x3f9b45, roughness:.9, side:THREE.DoubleSide });
+const fernCount = 620;
+const ferns = new THREE.InstancedMesh(fernGeo, fernMat, fernCount);
+const dummy = new THREE.Object3D();
+let fi=0;
+for (let i=0;i<fernCount*3 && fi<fernCount;i++) {
+  const x=(rand()-.5)*310, z=(rand()-.5)*310;
+  const riverX=-8+Math.sin(z*0.018)*11;
+  if (Math.abs(x-riverX)<14 || Math.hypot(x-105,z+145)<48) continue;
+  const h=heightAt(x,z);
+  dummy.position.set(x,h,z); dummy.rotation.y=rand()*7; const s=0.7+rand()*1.6;
+  dummy.scale.set(s,s,s); dummy.updateMatrix(); ferns.setMatrixAt(fi++, dummy.matrix);
+}
+ferns.count=fi; ferns.instanceMatrix.needsUpdate=true; scene.add(ferns);
+
+// Grass tufts + tiny prehistoric flowers (instanced, super detailed ground)
+const grassGeo = new THREE.BufferGeometry();
+{
+  const gp=[], gi=[];
+  for(let b=0;b<5;b++){
+    const a=b/5*Math.PI*2, w=.09, h=.55+(b%2)*.22, dx=Math.cos(a)*.16, dz=Math.sin(a)*.16;
+    const k=gp.length/3;
+    gp.push(dx-w,0,dz, dx+w,0,dz, dx+Math.cos(a)*.12,h,dz+Math.sin(a)*.12);
+    gi.push(k,k+1,k+2);
+  }
+  grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
+  grassGeo.setIndex(gi); grassGeo.computeVertexNormals();
+}
+const grassMat = new THREE.MeshStandardMaterial({ color:0x69b248, roughness:.95, side:THREE.DoubleSide });
+const grassCount=1400, grass=new THREE.InstancedMesh(grassGeo,grassMat,grassCount);
+let gi2=0;
+for(let i=0;i<grassCount*3 && gi2<grassCount;i++){
+  const x=(rand()-.5)*240, z=(rand()-.5)*240, riverX=-8+Math.sin(z*0.018)*11;
+  if(Math.abs(x-riverX)<13 || Math.hypot(x-105,z+145)<50) continue;
+  dummy.position.set(x,heightAt(x,z),z); dummy.rotation.set(0,rand()*7,0);
+  const s=.6+rand()*1.3; dummy.scale.set(s,s,s); dummy.updateMatrix(); grass.setMatrixAt(gi2++,dummy.matrix);
+}
+grass.count=gi2; grass.instanceMatrix.needsUpdate=true; scene.add(grass);
+// Tiny colorful flowers among the grass
+const flowerGeo = new THREE.IcosahedronGeometry(.14,0);
+const flowerMat = new THREE.MeshStandardMaterial({ color:0xffd24a, roughness:.6, emissive:0x3a2400 });
+const flowerCount=180, flowers=new THREE.InstancedMesh(flowerGeo,flowerMat,flowerCount);
+let fli=0;
+for(let i=0;i<600 && fli<flowerCount;i++){
+  const x=(rand()-.5)*180, z=(rand()-.5)*180, riverX=-8+Math.sin(z*0.018)*11;
+  if(Math.abs(x-riverX)<14) continue;
+  dummy.position.set(x,heightAt(x,z)+.35,z); dummy.rotation.set(0,0,0); dummy.scale.setScalar(.7+rand()*.9);
+  dummy.updateMatrix(); flowers.setMatrixAt(fli++,dummy.matrix);
+}
+flowers.count=fli; flowers.instanceMatrix.needsUpdate=true; scene.add(flowers);
+
+// Cycads / palm trees (trunk + frond crown) as instanced meshes
+const trunkGeo = new THREE.CylinderGeometry(0.28,0.52,5.5,7);
+trunkGeo.translate(0,2.75,0);
+const trunkMat = new THREE.MeshStandardMaterial({ color:0x6b4a2e, roughness:1 });
+const crownGeo = new THREE.ConeGeometry(2.6, 2.2, 7);
+crownGeo.translate(0,6.1,0);
+const crownMat = new THREE.MeshStandardMaterial({ color:0x2d7d3e, roughness:.9, flatShading:true });
+const treeCount = 240;
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeCount);
+let ti=0;
+for (let i=0;i<treeCount*4 && ti<treeCount;i++) {
+  const x=(rand()-.5)*330, z=(rand()-.5)*330;
+  const riverX=-8+Math.sin(z*0.018)*11;
+  if (Math.abs(x-riverX)<16 || Math.hypot(x-105,z+145)<55 || Math.hypot(x,z)<42) continue;
+  const h=heightAt(x,z), s=0.8+rand()*1.9;
+  dummy.position.set(x,h,z); dummy.rotation.set(0,rand()*7,(rand()-.5)*0.12);
+  dummy.scale.set(s,s,s); dummy.updateMatrix();
+  trunks.setMatrixAt(ti,dummy.matrix); crowns.setMatrixAt(ti,dummy.matrix); ti++;
+}
+trunks.count=crowns.count=ti; trunks.instanceMatrix.needsUpdate=crowns.instanceMatrix.needsUpdate=true;
+scene.add(trunks,crowns);
+
+// Tall conifers / ancient trees (big silhouettes)
+const tallGeo = new THREE.ConeGeometry(2.2, 13, 8); tallGeo.translate(0,6.5,0);
+const tallTrunk = new THREE.CylinderGeometry(0.45,0.8,4,7); tallTrunk.translate(0,2,0);
+const tallMat = new THREE.MeshStandardMaterial({ color:0x265c36, roughness:.95, flatShading:true });
+const tallCount=90, tall1=new THREE.InstancedMesh(tallTrunk,trunkMat,tallCount), tall2=new THREE.InstancedMesh(tallGeo,tallMat,tallCount);
+let ki=0;
+for (let i=0;i<400 && ki<tallCount;i++) {
+  const x=(rand()-.5)*390, z=(rand()-.5)*390;
+  const riverX=-8+Math.sin(z*0.018)*11;
+  if (Math.abs(x-riverX)<20 || Math.hypot(x-105,z+145)<60 || Math.hypot(x,z)<48) continue;
+  const s=0.9+rand()*1.6; dummy.position.set(x,heightAt(x,z),z); dummy.rotation.set(0,rand()*7,0);
+  dummy.scale.set(s,s,s); dummy.updateMatrix(); tall1.setMatrixAt(ki,dummy.matrix); tall2.setMatrixAt(ki,dummy.matrix); ki++;
+}
+tall1.count=tall2.count=ki; tall1.instanceMatrix.needsUpdate=tall2.instanceMatrix.needsUpdate=true;
+scene.add(tall1,tall2);
+
+// Rocks
+const rockGeo = new THREE.DodecahedronGeometry(1,0);
+const rockMat = new THREE.MeshStandardMaterial({ color:0x777065, roughness:1, flatShading:true });
+const rockCount=260, rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockCount);
+let ri=0;
+for (let i=0;i<600 && ri<rockCount;i++) {
+  const x=(rand()-.5)*340, z=(rand()-.5)*340;
+  const riverX=-8+Math.sin(z*0.018)*11;
+  if (Math.abs(x-riverX)<11) continue;
+  const s=0.5+rand()*2.2; dummy.position.set(x,heightAt(x,z)+s*0.25,z);
+  dummy.rotation.set(rand()*3,rand()*3,rand()*3); dummy.scale.set(s,s*0.7,s); dummy.updateMatrix();
+  rocks.setMatrixAt(ri++,dummy.matrix);
+}
+rocks.count=ri; rocks.instanceMatrix.needsUpdate=true; scene.add(rocks);
+
+/* ----------------------- VOLCANO + LAVA ----------------------- */
+const volcanoGroup = new THREE.Group(); scene.add(volcanoGroup);
+const crater = new THREE.Mesh(new THREE.CylinderGeometry(11,15,4,20), new THREE.MeshStandardMaterial({color:0x3a2a24, roughness:1}));
+crater.position.set(105, heightAt(105,-145)+1, -145); volcanoGroup.add(crater);
+const lavaPool = new THREE.Mesh(new THREE.CircleGeometry(10.5,24), new THREE.MeshBasicMaterial({color:0xff5a12}));
+lavaPool.rotation.x=-Math.PI/2; lavaPool.position.set(105, heightAt(105,-145)+2.9, -145); volcanoGroup.add(lavaPool);
+// Lava river down the slope
+const lavaPts=[];
+for(let i=0;i<=26;i++){
+  const u=i/26, x=105 - u*42 + Math.sin(u*9)*3, z=-145 + u*52;
+  lavaPts.push(new THREE.Vector3(x, heightAt(x,z)+0.55, z));
+}
+const lavaCurve = new THREE.CatmullRomCurve3(lavaPts);
+const lavaMesh = new THREE.Mesh(new THREE.TubeGeometry(lavaCurve, 60, 1.9, 7, false),
+  new THREE.MeshBasicMaterial({color:0xff6a18}));
+volcanoGroup.add(lavaMesh);
+const lavaGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, color:0xff6a20, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false }));
+lavaGlow.position.set(105, heightAt(105,-145)+12, -145); lavaGlow.scale.set(70,70,1); volcanoGroup.add(lavaGlow);
+// Smoke plume (billboard puffs)
+const smokeMat = new THREE.MeshBasicMaterial({ color:0x3a3332, transparent:true, opacity:0, depthWrite:false });
+const smokePuffs=[];
+for(let i=0;i<18;i++){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(3+rand()*3,7,6), smokeMat.clone());
+  volcanoGroup.add(m); smokePuffs.push(m);
+}
+
+/* ----------------------- CLOUDS ----------------------- */
+const cloudMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.55, depthWrite:false });
+const clouds=[];
+for(let i=0;i<22;i++){
+  const g=new THREE.Group();
+  for(let j=0;j<4;j++){
+    const p=new THREE.Mesh(new THREE.SphereGeometry(6+rand()*5,7,6), cloudMat);
+    p.position.set((j-1.5)*7, rand()*2, rand()*4); g.add(p);
+  }
+  g.position.set((rand()-.5)*480, 62+rand()*40, (rand()-.5)*480);
+  g.scale.setScalar(0.8+rand()*1.4); scene.add(g); clouds.push(g);
+}
+
+/* ----------------------- PARTICLES ----------------------- */
+function makePoints(count, color, size, opacity) {
+  const geo = new THREE.BufferGeometry();
+  const arr = new Float32Array(count*3);
+  geo.setAttribute('position', new THREE.BufferAttribute(arr,3));
+  const mat = new THREE.PointsMaterial({ color, size, transparent:true, opacity, depthWrite:false, blending:THREE.AdditiveBlending, map:GLOW, sizeAttenuation:true });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled=false; scene.add(pts);
+  return { pts, arr, mat, count };
+}
+const fireflies = makePoints(220, 0xffe97a, 1.1, 0);
+const embers = makePoints(260, 0xff7a22, 1.5, 0);
+const ash = makePoints(520, 0x9d9a96, 1.0, 0);
+const rain = makePoints(700, 0xaad8ff, 0.55, 0);
+const dust = makePoints(260, 0xd9c49a, 1.0, 0.35);
+const pr = rng(991);
+const pSeeds = [];
+for(let i=0;i<720;i++) pSeeds.push([pr(),pr(),pr(),pr()]);
+
+/* ----------------------- METEORS ----------------------- */
+const meteorGroup = new THREE.Group(); scene.add(meteorGroup);
+const meteors=[];
+for(let i=0;i<14;i++){
+  const g=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.SphereGeometry(1.2+rand()*1.4,8,8), new THREE.MeshBasicMaterial({color:0xfff0b0}));
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(1.6, 26, 7), new THREE.MeshBasicMaterial({color:0xff7a28, transparent:true, opacity:.7, blending:THREE.AdditiveBlending, depthWrite:false}));
+  tail.rotation.x=Math.PI/2; tail.position.z=-13; g.add(core,tail);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff9a40,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+  glow.scale.set(14,14,1); g.add(glow);
+  meteorGroup.add(g); meteors.push({g, seed:i*137.5, delay:i*2.1});
+}
+const shockwave = new THREE.Mesh(new THREE.RingGeometry(2,4,48), new THREE.MeshBasicMaterial({color:0xffcf8a,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+shockwave.rotation.x=-Math.PI/2; shockwave.position.set(-120,heightAt(-120,-170)+2,-170); scene.add(shockwave);
+const impactGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffb45a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+impactGlow.position.set(-120,heightAt(-120,-170)+18,-170); impactGlow.scale.set(120,120,1); scene.add(impactGlow);
+
+/* ============================================================
+   SUPER DETAILED DINOSAUR BUILDER
+   ============================================================ */
+const heroMats = []; // materials that change with Director color
+function ellipsoid(rx,ry,rz,mat,seg=12) {
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(8,Math.floor(seg*0.75))),mat);
+  m.scale.set(rx,ry,rz); m.castShadow=true; return m;
+}
+function cone(r,h,mat,seg=7){
+  const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),mat); m.castShadow=true; return m;
+}
+function makeEye(s, side, amber=false){
+  const g=new THREE.Group();
+  const scl=ellipsoid(.28,.28,.28,new THREE.MeshStandardMaterial({color:amber?0xffcf4a:0xf4f1df,roughness:.2}),8);
+  const iris=ellipsoid(.16,.16,.16,new THREE.MeshStandardMaterial({color:amber?0x7a2400:0x1c2a2b,roughness:.1}),8);
+  iris.position.z=.19;
+  const pup=ellipsoid(.08,.12,.08,new THREE.MeshStandardMaterial({color:0x080808,roughness:.05}),8); pup.position.z=.29;
+  const hi=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color:0xffffff})); hi.position.set(.06,.07,.33);
+  g.add(scl,iris,pup,hi); g.position.set(side*s,0,0); return g;
+}
+
+function makeDino(spec) {
+  const {
+    type, scale=1, base='#5b8c4a', stripe='#2f5a2c', spot='#95be68', seed=1, hero=false
+  } = spec;
+  const tex = skinTex(base,stripe,spot,seed);
+  const skin = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: .075, roughness: .78, metalness: .03, color: 0xffffff });
+  const belly = new THREE.MeshStandardMaterial({ color:new THREE.Color(base).lerp(new THREE.Color('#f2d9a5'),.45), roughness:.9 });
+  const dark = new THREE.MeshStandardMaterial({ color:new THREE.Color(stripe).multiplyScalar(.75), roughness:.85 });
+  const bone = new THREE.MeshStandardMaterial({ color:0xf0e5c8, roughness:.55 });
+  const claw = new THREE.MeshStandardMaterial({ color:0x2b241d, roughness:.45 });
+  const horn = new THREE.MeshStandardMaterial({ color:0xd9caa4, roughness:.5 });
+  const eyeAmber = type==='trex'||type==='raptor';
+  if(hero) heroMats.push(skin,belly);
+
+  const root = new THREE.Group(); root.scale.setScalar(scale);
+  const body = new THREE.Group(); root.add(body);
+  const parts = { body, legs:[], arms:[], tail:[], neck:[], jaw:null, head:null, wings:[] };
+
+  // ---- Torso shape per species ----
+  let bodyLength = 4.2, bodyHeight = 2.0, bodyWidth = 1.6, bodyY = 3.2;
+  if(type==='brachio'){ bodyLength=5.2; bodyHeight=2.6; bodyWidth=2.1; bodyY=5.4; }
+  if(type==='triceratops'){ bodyLength=4.4; bodyHeight=2.1; bodyWidth=2.0; bodyY=2.5; }
+  if(type==='stego'){ bodyLength=4.6; bodyHeight=2.0; bodyWidth=1.7; bodyY=2.6; }
+  if(type==='trex'){ bodyLength=5.4; bodyHeight=2.5; bodyWidth=2.0; bodyY=3.9; }
+  if(type==='raptor'){ bodyLength=2.6; bodyHeight=1.0; bodyWidth=.85; bodyY=1.9; }
+  if(type==='ankylo'){ bodyLength=4.2; bodyHeight=1.5; bodyWidth=2.3; bodyY=1.7; }
+  if(type==='croc'){ bodyLength=5.0; bodyHeight=1.0; bodyWidth=1.4; bodyY=1.1; }
+  if(type==='pteranodon'){ bodyLength=1.6; bodyHeight=.9; bodyWidth=.9; bodyY=0; }
+
+  if(type!=='pteranodon'){
+    const chest=ellipsoid(bodyWidth*.98,bodyHeight*.95,bodyLength*.45,skin); chest.position.set(0,bodyY,bodyLength*.22); body.add(chest);
+    const hip=ellipsoid(bodyWidth,bodyHeight,bodyLength*.48,skin); hip.position.set(0,bodyY, -bodyLength*.24); body.add(hip);
+    const under=ellipsoid(bodyWidth*.82,bodyHeight*.55,bodyLength*.72,belly); under.position.set(0,bodyY-bodyHeight*.42,0); body.add(under);
+    // dorsal scutes / ridges
+    const nScutes = type==='ankylo'?26:16;
+    for(let i=0;i<nScutes;i++){
+      const u=i/(nScutes-1), z=lerp(bodyLength*.55,-bodyLength*.55,u);
+      const w = type==='ankylo'? .28:.14;
+      const sc=cone(w, type==='ankylo'?.32:.22, dark, 5);
+      sc.position.set((i%2?1:-1)*(type==='ankylo'?.55:.2), bodyY+bodyHeight*.85+Math.sin(u*Math.PI)*.12, z);
+      sc.rotation.z=(i%2?1:-1)*.3; body.add(sc);
+    }
+  }
+
+  // ---- STEGOSAURUS PLATES ----
+  if(type==='stego'){
+    for(let i=0;i<16;i++){
+      const u=i/15, z=lerp(bodyLength*.45,-bodyLength*.5,u);
+      const size = .65 + Math.sin(u*Math.PI)*1.15;
+      const plateGeo=new THREE.CylinderGeometry(0,size,size*1.45,4);
+      const pl=new THREE.Mesh(plateGeo, dark); pl.scale.set(.18,1,1);
+      pl.position.set((i%2?1:-1)*.32, bodyY+bodyHeight*.8+size*.62, z);
+      pl.rotation.y=Math.PI/4; pl.rotation.x=.15; pl.castShadow=true; body.add(pl);
+    }
+  }
+
+  // ---- ANKYLOSAURUS ARMOR ----
+  if(type==='ankylo'){
+    for(let i=0;i<24;i++){
+      const a=rand()*Math.PI*2, u=rand()*1.2-.6;
+      const o=ellipsoid(.35,.16,.45, bone,7);
+      o.position.set(Math.cos(a)*bodyWidth*.92, bodyY+bodyHeight*.55+Math.sin(a)*bodyHeight*.35, u*bodyLength*.8);
+      o.rotation.z=a; body.add(o);
+    }
+  }
+
+  // ---- NECK + HEAD ----
+  const headPivot = new THREE.Group(); body.add(headPivot); parts.head=headPivot;
+  if(type==='brachio'){
+    headPivot.position.set(0,bodyY+bodyHeight*.55, bodyLength*.45);
+    let py=0, pz=0;
+    for(let i=0;i<10;i++){
+      const u=i/9, r=lerp(.95,.42,u);
+      const seg=ellipsoid(r,r*1.05,r*1.25,skin);
+      seg.position.set(0,py+.55,pz+.42); headPivot.add(seg); parts.neck.push(seg);
+      py+=lerp(.82,.62,u); pz+=.42;
+    }
+    // small head at top
+    const hG=new THREE.Group(); hG.position.set(0,py+.45,pz+.4); headPivot.add(hG);
+    const skull=ellipsoid(.55,.5,.95,skin); hG.add(skull);
+    const snout=ellipsoid(.38,.34,.62,skin); snout.position.set(0,-.1,.9); hG.add(snout);
+    hG.add(makeEye(.5,1),makeEye(.5,-1));
+    const nos=new THREE.Mesh(new THREE.SphereGeometry(.07,6,6),dark); nos.position.set(0,.12,1.42); hG.add(nos);
+    parts.headPos = new THREE.Vector3(0,py,pz);
+  } else if(type==='pteranodon') {
+    headPivot.position.set(0,.2,.8);
+    const skull=ellipsoid(.36,.42,.9,skin); headPivot.add(skull);
+    const beak=cone(.28,2.2,bone,6); beak.rotation.x=Math.PI/2; beak.position.set(0,-.02,1.5); headPivot.add(beak);
+    const crest=cone(.45,2.5,dark,4); crest.rotation.x=-Math.PI/2+.4; crest.position.set(0,.3,-1.15); headPivot.add(crest);
+    headPivot.add(makeEye(.32,1,true),makeEye(.32,-1,true));
+  } else {
+    headPivot.position.set(0, bodyY+bodyHeight*.18, bodyLength*.48);
+    const hS = type==='trex'?1.55 : type==='triceratops'?1.25 : type==='raptor'?.72 : type==='croc'?1.05 : .68;
+    const skull=ellipsoid(hS*.72,hS*.62,hS*1.12,skin); headPivot.add(skull);
+    const snout=ellipsoid(hS*.56,hS*.42,hS*.95,skin); snout.position.set(0,-hS*.12,hS*1.05); headPivot.add(snout);
+    // jaw (opens for roar)
+    const jaw=new THREE.Group(); jaw.position.set(0,-hS*.35,hS*.15); headPivot.add(jaw); parts.jaw=jaw;
+    const jawMesh=ellipsoid(hS*.52,hS*.22,hS*1.05,belly); jawMesh.position.set(0,-hS*.08,hS*.78); jaw.add(jawMesh);
+    // teeth
+    if(type==='trex'||type==='raptor'||type==='croc'){
+      const nTeeth = type==='trex'?16:10;
+      for(let i=0;i<nTeeth;i++){
+        const z=hS*(.35+i/nTeeth*1.45), x=(i%2?1:-1)*hS*.46;
+        const t=cone(hS*.075,hS*.34,bone,5); t.rotation.x=Math.PI; t.position.set(x,-hS*.24,z); headPivot.add(t);
+        const t2=cone(hS*.065,hS*.26,bone,5); t2.position.set(x,hS*.1,z); jaw.add(t2);
+      }
+    }
+    // eyes + brow
+    headPivot.add(makeEye(hS*.62,1,eyeAmber),makeEye(hS*.62,-1,eyeAmber));
+    if(type==='trex'||type==='raptor'){
+      for(const s of [1,-1]){ const brow=ellipsoid(hS*.26,hS*.1,hS*.4,dark,7); brow.position.set(s*hS*.62,hS*.36,hS*.45); brow.rotation.z=s*.25; headPivot.add(brow); }
+    }
+    // nostrils
+    for(const s of [1,-1]){ const n=new THREE.Mesh(new THREE.SphereGeometry(hS*.08,6,6),dark); n.position.set(s*hS*.22,hS*.1,hS*1.9); headPivot.add(n); }
+    // TRICERATOPS HORNS + FRILL
+    if(type==='triceratops'){
+      const frill=new THREE.Mesh(new THREE.CylinderGeometry(1.85,1.45,.28,18),skin);
+      frill.rotation.x=Math.PI/2-.25; frill.position.set(0,.55,-.5); frill.scale.set(1.15,.9,1); frill.castShadow=true; headPivot.add(frill);
+      for(let i=0;i<14;i++){
+        const a=i/14*Math.PI*2, sc=cone(.16,.35,dark,5);
+        sc.position.set(Math.cos(a)*1.95,.55+Math.sin(a)*1.6,-.45); sc.rotation.z=-a+Math.PI/2; headPivot.add(sc);
+      }
+      for(const s of [1,-1]){
+        const h=cone(.2,2.1,horn,8); h.position.set(s*.62,.8,1.25); h.rotation.x=.85; h.rotation.z=-s*.25; headPivot.add(h);
+      }
+      const noseH=cone(.16,.85,horn,7); noseH.position.set(0,.45,1.85); noseH.rotation.x=.45; headPivot.add(noseH);
+      const beak=cone(.4,.65,bone,6); beak.rotation.x=Math.PI/2; beak.position.set(0,-.35,1.9); headPivot.add(beak);
+    }
+    // RAPTOR HEAD CREST FEATHERS
+    if(type==='raptor'){
+      for(let i=0;i<7;i++){
+        const f=cone(.09,.7,dark,4); f.position.set(0,.45+i*.04,-.25-i*.16); f.rotation.x=-.6-i*.08; headPivot.add(f);
+      }
+    }
+  }
+
+  // ---- LEGS ----
+  const legDefs = type==='brachio' ? [[-1,1],[1,1],[-1,-1],[1,-1]]
+    : type==='pteranodon' ? [] : [[-1,1],[1,1],[-1,-1],[1,-1]];
+  const legLen = type==='brachio'?bodyY*0.88 : type==='trex'?3.1 : type==='raptor'?1.5 : type==='ankylo'?1.15 : type==='croc'?.75 : 1.9;
+  const legR = type==='brachio'?.62 : type==='trex'?.62 : type==='raptor'?.22 : type==='ankylo'?.48 : .46;
+  for(const [sx,sz] of legDefs){
+    const hipG=new THREE.Group(); hipG.position.set(sx*bodyWidth*.74, bodyY-bodyHeight*.25, sz*bodyLength*.34);
+    body.add(hipG);
+    const upper=ellipsoid(legR,legLen*.52,legR*1.05,skin); upper.position.y=-legLen*.42; hipG.add(upper);
+    const knee=new THREE.Group(); knee.position.y=-legLen*.82; hipG.add(knee);
+    const lower=ellipsoid(legR*.72,legLen*.45,legR*.8,skin); lower.position.y=-legLen*.38; knee.add(lower);
+    const foot=new THREE.Group(); foot.position.y=-legLen*.78; knee.add(foot);
+    const footM=ellipsoid(legR*1.15,legR*.4,legR*1.55,skin); footM.position.z=legR*.35; foot.add(footM);
+    for(let c=-1;c<=1;c++){
+      const cl=cone(legR*.22,legR*.85,claw,5); cl.rotation.x=Math.PI/2+.2;
+      cl.position.set(c*legR*.65,-legR*.08,legR*1.55); foot.add(cl);
+    }
+    parts.legs.push({hipG,knee,foot,phase:(sx>0?0:Math.PI)+(sz>0?Math.PI*0.5:0)});
+  }
+
+  // ---- ARMS ----
+  if(type==='trex'||type==='raptor'){
+    const armScale = type==='trex'?.55:1.0;
+    for(const s of [1,-1]){
+      const a=new THREE.Group(); a.position.set(s*bodyWidth*.78,bodyY+bodyHeight*.2,bodyLength*.35); body.add(a);
+      const u=ellipsoid(.18*armScale,.62*armScale,.2*armScale,skin); u.position.y=-.45*armScale; a.add(u);
+      const f=new THREE.Group(); f.position.y=-.85*armScale; a.add(f);
+      const l=ellipsoid(.14*armScale,.55*armScale,.15*armScale,skin); l.position.set(0,-.35*armScale,.2*armScale); f.add(l);
+      for(let c=-1;c<=1;c+=2){ const cl=cone(.06*armScale,.32*armScale,claw,4); cl.rotation.x=Math.PI/2; cl.position.set(c*.1*armScale,-.65*armScale,.42*armScale); f.add(cl); }
+      if(type==='raptor'){
+        for(let i=0;i<6;i++){ const fe=cone(.08,.85,dark,4); fe.position.set(s*.1,-.35-i*.08,-.12-i*.06); fe.rotation.x=-.5; a.add(fe); }
+      }
+      parts.arms.push({a,f,s});
+    }
+  }
+
+  // ---- TAIL ----
+  const tailN = type==='brachio'?10 : type==='raptor'?9 : type==='croc'?11 : 8;
+  let prev = body;
+  for(let i=0;i<tailN;i++){
+    const u=i/tailN, r=lerp(type==='brachio'?.95:type==='trex'?.85:.55, .09, u);
+    const segG=new THREE.Group();
+    if(i===0) segG.position.set(0,bodyY+bodyHeight*.1,-bodyLength*.5);
+    else segG.position.set(0,0,-lerp(type==='brachio'?1.05:type==='trex'?.95:.65, .3, u));
+    prev.add(segG);
+    const seg=ellipsoid(r,r*.85,r*1.35,skin); segG.add(seg);
+    if(type==='stego' && i>=tailN-4){
+      for(const s of [1,-1]){ const sp=cone(.11,1.25,bone,5); sp.position.set(s*.42,.35,-r*.8); sp.rotation.x=-.85; sp.rotation.z=-s*.4; segG.add(sp); }
+    }
+    if(type==='ankylo' && i===tailN-1){
+      const club=ellipsoid(.85,.65,.95,dark); club.position.z=-.3; segG.add(club);
+      for(const s of [1,-1]){ const sp=cone(.2,.7,bone,5); sp.position.set(s*.75,0,-.4); sp.rotation.z=-s*1.1; segG.add(sp); }
+    }
+    if(type==='raptor'){
+      for(let f=0;f<3;f++){ const fe=cone(.09,.9,dark,4); fe.position.set((f-1)*.12,.1,-.3); fe.rotation.x=-1.1; segG.add(fe); }
+    }
+    if(type==='croc'){
+      const fin=cone(.35,1.4,dark,4); fin.scale.set(1,1,.2); fin.position.y=r*.8; segG.add(fin);
+    }
+    parts.tail.push(segG); prev=segG;
+  }
+
+  // ---- PTERANODON WINGS ----
+  if(type==='pteranodon'){
+    for(const s of [1,-1]){
+      const w=new THREE.Group(); w.position.set(s*.5,.1,0); body.add(w);
+      const arm=ellipsoid(.18,.18,1.7,skin); arm.position.set(s*1.6,0,.3); arm.rotation.z=s*.1; w.add(arm);
+      const shape=new THREE.Shape();
+      shape.moveTo(0,0); shape.lineTo(s*3.2,.5); shape.lineTo(s*6.2,-.1); shape.lineTo(s*3.5,-1.7); shape.lineTo(0,-1.1); shape.closePath();
+      const mem=new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({color:new THREE.Color(base).lerp(new THREE.Color('#d9a06a'),.35), side:THREE.DoubleSide, roughness:.8, transparent:true, opacity:.92}));
+      mem.rotation.x=-Math.PI/2; mem.position.z=.1; w.add(mem);
+      const finger=ellipsoid(.09,.09,3.2,dark); finger.position.set(s*3.1,0,.3); finger.rotation.z=s*Math.PI/2; w.add(finger);
+      parts.wings.push({w,s});
+    }
+  }
+
+  // ---- ANIMATION ----
+  root.userData.animate = (t, opts={}) => {
+    const { gait=0, roar=0, speed=1, wing=1 } = opts;
+    const ph = t*gait*speed + (root.userData.phase||0);
+    const moving = gait>0.02;
+    for(const L of parts.legs){
+      const sw = moving ? Math.sin(ph + L.phase)*0.42*clamp(gait*1.6,0,1) : Math.sin(t*.4+L.phase)*.02;
+      L.hipG.rotation.x = sw;
+      L.knee.rotation.x = moving ? Math.max(0, -Math.cos(ph+L.phase))*0.5 : 0;
+      L.foot.rotation.x = -sw*0.35;
+    }
+    // body bob & sway
+    body.position.y = moving ? Math.abs(Math.sin(ph))*0.11*clamp(gait,0,1) : Math.sin(t*.7)*.03;
+    body.rotation.z = Math.sin(ph*.5)*.025*clamp(gait,0,1);
+    // tail wave
+    for(let i=0;i<parts.tail.length;i++){
+      parts.tail[i].rotation.y = Math.sin(t*1.5 - i*.42 + (root.userData.phase||0))* (0.07 + i*0.012) + roar*0.05;
+      parts.tail[i].rotation.x = Math.sin(t*.9 - i*.3)*.025;
+    }
+    // neck / head
+    if(parts.neck.length){
+      for(let i=0;i<parts.neck.length;i++) parts.neck[i].rotation.x = Math.sin(t*.55 - i*.25)*.025 + Math.sin(t*.9)*.015;
+      headPivot.rotation.x = Math.sin(t*.45)*.06 - (opts.graze||0)*.55;
+      headPivot.rotation.y = Math.sin(t*.28)*.14;
+    } else {
+      headPivot.rotation.x = Math.sin(t*.8)*.05 - roar*.32;
+      headPivot.rotation.y = Math.sin(t*.35)*.08;
+    }
+    if(parts.jaw) parts.jaw.rotation.x = roar*.55 + Math.sin(t*.6)*.02;
+    // arms
+    for(const A of parts.arms){ A.a.rotation.x = Math.sin(ph*.5+A.s)*.25 + roar*.4; A.f.rotation.x = Math.sin(ph*.5+A.s+1)*.2; }
+    // wings
+    for(const W of parts.wings){ W.w.rotation.z = W.s*(Math.sin(t*wing*3.6)*.55 + .12); }
+  };
+  root.userData.parts = parts;
+  return root;
+}
+
+/* ----------------------- CAST OF CHARACTERS ----------------------- */
+const ACTORS = {
+  brachio1: makeDino({type:'brachio', base:'#6b8f4e', stripe:'#3e5c2c', spot:'#a8c978', seed:11, scale:1.0, hero:true}),
+  brachio2: makeDino({type:'brachio', base:'#7b9a5a', stripe:'#4a6838', spot:'#b5d28a', seed:12, scale:0.85}),
+  brachio3: makeDino({type:'brachio', base:'#5e8550', stripe:'#365231', spot:'#9fc178', seed:13, scale:0.68}),
+  babyBrachio: makeDino({type:'brachio', base:'#8fb86b', stripe:'#5b7a3c', spot:'#d2e8a3', seed:14, scale:0.36}),
+  trike1: makeDino({type:'triceratops', base:'#3f8f8a', stripe:'#235a5b', spot:'#8ad6c6', seed:21, scale:1.05, hero:true}),
+  trike2: makeDino({type:'triceratops', base:'#4d9c92', stripe:'#266160', spot:'#9ce0d0', seed:22, scale:0.82}),
+  babyTrike: makeDino({type:'triceratops', base:'#6fc2b2', stripe:'#3a7c73', spot:'#c6f2e5', seed:23, scale:0.38}),
+  stego1: makeDino({type:'stego', base:'#b86a3c', stripe:'#7a3d23', spot:'#e8a66e', seed:31, scale:1.0, hero:true}),
+  stego2: makeDino({type:'stego', base:'#a85f38', stripe:'#6d3620', spot:'#df9b64', seed:32, scale:0.66}),
+  ankylo: makeDino({type:'ankylo', base:'#7a7e62', stripe:'#4b4f3b', spot:'#b7bd95', seed:41, scale:0.95}),
+  trex: makeDino({type:'trex', base:'#8b4a35', stripe:'#4d231a', spot:'#c8845c', seed:51, scale:1.25, hero:true}),
+  raptor1: makeDino({type:'raptor', base:'#557a9c', stripe:'#2c4460', spot:'#a9cbe8', seed:61, scale:0.85, hero:true}),
+  raptor2: makeDino({type:'raptor', base:'#627e8f', stripe:'#334a59', spot:'#b0d0df', seed:62, scale:0.78}),
+  raptor3: makeDino({type:'raptor', base:'#4a6d8c', stripe:'#263b54', spot:'#9cc0df', seed:63, scale:0.72}),
+  croc: makeDino({type:'croc', base:'#4b6b3e', stripe:'#2a4023', spot:'#88a96c', seed:71, scale:1.25})
+};
+Object.values(ACTORS).forEach((a,i)=>{ a.userData.phase=i*1.37; scene.add(a); });
+
+// Eggs (for hatching in chapter 2)
+const nest = new THREE.Group(); scene.add(nest);
+const eggMat = new THREE.MeshStandardMaterial({ color:0xf0e3c2, roughness:.7 });
+for(let i=0;i<4;i++){
+  const e=ellipsoid(.42,.58,.42,eggMat,10); e.position.set((i%2)*.9-.45,heightAt(18,10)+.4,Math.floor(i/2)*.9-.45); nest.add(e);
+}
+const eggShell = new THREE.Mesh(new THREE.SphereGeometry(.45,10,8,0,Math.PI*2,0,Math.PI*.6), eggMat);
+eggShell.position.set(18,heightAt(18,10)+.45,10); nest.add(eggShell);
+
+// Flying pterosaurs
+const flyers=[];
+for(let i=0;i<10;i++){
+  const p=makeDino({type:'pteranodon', base:i%2?'#c9966b':'#b4815e', stripe:'#6b4630', spot:'#e8c39e', seed:80+i, scale:0.8+rand()*0.5});
+  p.userData.phase=i*2.1; scene.add(p); flyers.push(p);
+}
+
+/* ----------------------- CHAPTER LIGHTING PALETTE ----------------------- */
+const PALETTES = [
+  { top:0x2f6fd0, bot:0xffc489, fog:0xe6bb92, sun:0xffe0a6, sunI:2.1, hemiI:.85, haze:.5, stars:0, exp:1.06 }, // dawn
+  { top:0x2b8fd6, bot:0xbce6c2, fog:0xa8d6b4, sun:0xfff4d2, sunI:2.3, hemiI:1.0, haze:.35, stars:0, exp:1.08 }, // jungle day
+  { top:0x1d4b6b, bot:0xd0a878, fog:0x9d8c70, sun:0xffca8a, sunI:1.5, hemiI:.65, haze:.3, stars:0, exp:1.02 }, // shadow
+  { top:0x3a86c8, bot:0xf2d49d, fog:0xdcc9a0, sun:0xffe3ab, sunI:2.2, hemiI:.9, haze:.45, stars:0, exp:1.08 }, // chase
+  { top:0x248ac9, bot:0xb8e8f0, fog:0xb5dce0, sun:0xfff7db, sunI:2.4, hemiI:1.05, haze:.4, stars:0, exp:1.08 }, // river
+  { top:0x4a1d1a, bot:0xff6a2a, fog:0xa84a2c, sun:0xff8a44, sunI:1.4, hemiI:.55, haze:.8, stars:.25, exp:1.15 }, // volcano
+  { top:0x0b0e1c, bot:0x5a2a1e, fog:0x3d2a26, sun:0xffa060, sunI:.9, hemiI:.35, haze:.6, stars:.95, exp:1.1 }, // meteors
+  { top:0x3d80c0, bot:0xffd8a0, fog:0xd8cbb0, sun:0xffe6b0, sunI:2.0, hemiI:.9, haze:.55, stars:0, exp:1.1 } // new dawn
+];
+const cA = new THREE.Color(), cB = new THREE.Color();
+function applyPalette(t) {
+  const idx = clamp(Math.floor(t/CH_LEN),0,7), u = t - idx*CH_LEN;
+  const p = PALETTES[idx], q = PALETTES[Math.min(idx+1,7)];
+  const k = smooth((u-(CH_LEN-14))/14);
+  skyUniforms.top.value.copy(cA.setHex(p.top).lerp(cB.setHex(q.top),k));
+  skyUniforms.bottom.value.copy(cA.setHex(p.bot).lerp(cB.setHex(q.bot),k));
+  scene.fog.color.copy(cA.setHex(p.fog).lerp(cB.setHex(q.fog),k));
+  sun.color.copy(cA.setHex(p.sun).lerp(cB.setHex(q.sun),k));
+  sun.intensity = lerp(p.sunI,q.sunI,k);
+  hemi.intensity = lerp(p.hemiI,q.hemiI,k);
+  skyUniforms.haze.value = lerp(p.haze,q.haze,k);
+  starMat.opacity = lerp(p.stars,q.stars,k);
+  renderer.toneMappingExposure = lerp(p.exp,q.exp,k);
+  // sun slowly travels across sky
+  const ang = 0.25 + (t/DURATION)*0.9;
+  skyUniforms.sunDir.value.set(Math.cos(ang)*-.8, Math.sin(ang)*.65, -.45).normalize();
+  sun.position.copy(skyUniforms.sunDir.value).multiplyScalar(140);
+}
+
+/* ----------------------- STAGE / ACTOR POSITIONS ----------------------- */
+const heroTarget = new THREE.Vector3();
+function place(a, x, z, rotY, opts={}) {
+  a.position.set(x, heightAt(x,z) + (opts.y||0), z);
+  a.rotation.y = rotY;
+  a.visible = opts.visible !== false;
+  a.userData.animate(currentT, opts);
+}
+let currentT = 0;
+function stage(t) {
+  currentT = t;
+  const ch = clamp(Math.floor(t/CH_LEN),0,7), u = t - ch*CH_LEN;
+  const A = ACTORS;
+  // hide all first, then place actors for this chapter
+  Object.values(A).forEach(a=>a.visible=false);
+  flyers.forEach(f=>f.visible=false);
+  nest.visible = (ch===1);
+  const walk = (gait)=>({gait});
+  if(ch===0){
+    // Dawn valley: brachiosaurus herd
+    place(A.brachio1, -28+u*.14, 16+Math.sin(u*.02)*5, Math.PI/2 + Math.sin(u*.02)*.1, {...walk(.55), graze: .25+Math.sin(u*.05)*.25});
+    place(A.brachio2, 12+u*.11, -12+Math.cos(u*.02)*4, Math.PI/2-.3, {...walk(.45), graze:.35});
+    place(A.brachio3, -52+u*.09, -24, Math.PI/2+.4, {...walk(.4), graze:.5});
+    place(A.babyBrachio, -21+u*.14, 21+Math.sin(u*.02)*5, Math.PI/2, {...walk(.85)});
+    heroTarget.set(-28+u*.14, heightAt(-28+u*.14,16)+10, 16+Math.sin(u*.02)*5);
+  } else if(ch===1){
+    // Jungle: triceratops, stego, ankylo, egg hatch
+    place(A.trike1, 18+u*.06, 10, 1.2, {...walk(.35), graze:.4});
+    place(A.trike2, 26+u*.05, 2, 2.1, {...walk(.3), graze:.35});
+    place(A.babyTrike, 18+Math.min(u,168)*.06 + Math.max(0,u-168)*.28, 10+Math.max(0,u-168)*.18, 1.1, {...walk(u>168?.9:0)});
+    eggShell.visible = u<168; eggShell.position.y = heightAt(18,10)+.45 + (u>165?Math.sin((u-165)*.7)*.04:0);
+    place(A.stego1, -16+u*.08, -8, -.5, {...walk(.45), graze:.2});
+    place(A.stego2, -26+u*.07, -16, -.3, {...walk(.4)});
+    place(A.ankylo, 38+u*.04, -18, 2.6, {...walk(.3)});
+    heroTarget.set(18+u*.06, heightAt(18+u*.06,10)+2.5, 10);
+  } else if(ch===2){
+    // T-Rex appears
+    const roar = (u>140 && u<185) ? Math.sin((u-140)/45*Math.PI) : 0;
+    place(A.trex, 42-u*.09, -22+u*.04, -Math.PI/2+.25, {...walk(u>30?.42:0), roar});
+    place(A.trike1, 8-u*.05, 12+u*.03, -Math.PI/2-.4, {...walk(u>120?.7:0), roar:roar*.3});
+    place(A.trike2, 18-u*.05, 4+u*.03, -Math.PI/2-.3, {...walk(u>120?.75:0)});
+    place(A.stego1, -6-u*.05, -4+u*.03, -Math.PI/2, {...walk(u>120?.7:0)});
+    place(A.ankylo, -18-u*.03, -14, -Math.PI/2+.2, {...walk(u>120?.35:0)});
+    heroTarget.set(42-u*.09, heightAt(42-u*.09,-22)+5, -22+u*.04);
+  } else if(ch===3){
+    // Raptor pack chase
+    const chase = u<150 ? 1 : 0.25;
+    place(A.raptor1, -50+u*1.15, 22+Math.sin(u*.09)*4, Math.PI/2, {...walk(1.6*chase), y:Math.abs(Math.sin(u*3.2))*.35*chase});
+    place(A.raptor2, -60+u*1.12, 28+Math.sin(u*.09+1)*4, Math.PI/2, {...walk(1.5*chase), y:Math.abs(Math.sin(u*3.1+1))*.3*chase});
+    place(A.raptor3, -56+u*1.1, 16+Math.sin(u*.09+2)*4, Math.PI/2, {...walk(1.55*chase), y:Math.abs(Math.sin(u*3+2))*.3*chase});
+    place(A.stego2, -26+u*.95, 20+Math.sin(u*.07)*3, Math.PI/2, {...walk(1.3*chase), roar:(u>140&&u<175)?1:0});
+    place(A.trex, 60-u*.08,0, -40, -Math.PI/2, {...walk(.2)});
+    heroTarget.set(-50+u*1.15, heightAt(-50+u*1.15,22)+2, 22+Math.sin(u*.09)*4);
+  } else if(ch===4){
+    // River crossing
+    const p = u/CH_LEN;
+    place(A.brachio1, -6+Math.sin(p*6)*3, -55+u*.62, Math.PI, {...walk(.45), y:.4});
+    place(A.trike1, -10+Math.sin(p*6+1)*2, -50+u*.62, Math.PI, {...walk(.55), y:.2});
+    place(A.babyTrike, -14+Math.sin(p*6+2)*2, -46+u*.62, Math.PI, {...walk(.75), y:.1});
+    place(A.stego1, -3+Math.sin(p*6+3)*2, -58+u*.62, Math.PI, {...walk(.5), y:.3});
+    place(A.croc, -12, 18+Math.sin(u*.03)*6, -Math.PI/2, {...walk(.15), y:-.35});
+    heroTarget.set(-8, heightAt(-8,0)+3, -55+u*.62);
+  } else if(ch===5){
+    // Volcano eruption & escape
+    const evac = clamp((u-60)/60,0,1);
+    place(A.brachio1, -20-evac*u*.38, 10+evac*u*.18, -Math.PI*.75, {...walk(.3+evac*.75)});
+    place(A.brachio2, 8-evac*u*.36, -14+evac*u*.2, -Math.PI*.7, {...walk(.3+evac*.75)});
+    place(A.trike1, 20-evac*u*.42, 8+evac*u*.22, -Math.PI*.75, {...walk(.35+evac*.9)});
+    place(A.stego1, -8-evac*u*.4, -6+evac*u*.2, -Math.PI*.75, {...walk(.35+evac*.9)});
+    place(A.raptor1, 34-evac*u*.5, 22+evac*u*.25, -Math.PI*.75, {...walk(.5+evac*1.2)});
+    place(A.raptor2, 40-evac*u*.5, 28+evac*u*.25, -Math.PI*.75, {...walk(.5+evac*1.2)});
+    heroTarget.set(20-evac*u*.42, heightAt(20,8)+3, 8+evac*u*.22);
+  } else if(ch===6){
+    // Meteors & impact
+    const after = clamp((u-100)/40,0,1);
+    place(A.brachio1, -65+u*.08,0, 35, -Math.PI/2, {...walk(.15+after*.3)});
+    place(A.trike1, -35+u*.08,0, 8, -Math.PI/2, {...walk(.15+after*.3)});
+    place(A.stego1, -50+u*.08,0, -12, -Math.PI/2, {...walk(.15+after*.3)});
+    place(A.raptor1, -15+u*.08,0, 18, -Math.PI/2, {...walk(.2+after*.4)});
+    place(A.raptor2, -20+u*.08,0, 24, -Math.PI/2, {...walk(.2+after*.4)});
+    heroTarget.set(-35+u*.08,0, heightAt(-35,8)+3, 8);
+  } else {
+    // New dawn
+    place(A.brachio1, -34+u*.1, 18, Math.PI/2, {...walk(.35), graze:.3});
+    place(A.babyBrachio, -26+u*.1, 23, Math.PI/2, {...walk(.7)});
+    place(A.trike1, 6+u*.08,0, 4, Math.PI/2+.2, {...walk(.3), graze:.3});
+    place(A.babyTrike, 3+u*.08,0, 9, Math.PI/2, {...walk(.65)});
+    place(A.stego1, -14+u*.08,0, -8, Math.PI/2, {...walk(.3)});
+    place(A.raptor1, 24+u*.12, 16, Math.PI/2, {...walk(.8)});
+    place(A.raptor2, 29+u*.12, 21, Math.PI/2, {...walk(.8)});
+    heroTarget.set(6+u*.08,0, heightAt(6,4)+2, 4);
+  }
+  // Flyers always circle in the sky (except deep ash)
+  flyers.forEach((f,i)=>{
+    const a = u*.055*(i%2?1:-1) + i*1.9, R = 55 + (i%4)*18;
+    const cx = ch===4? -8 : 0, cz = ch===5? -40 : 0;
+    const x = cx + Math.cos(a)*R, z = cz + Math.sin(a)*R;
+    const y = heightAt(x,z) + 26 + (i%3)*7 + Math.sin(t*.8+i)*2;
+    f.position.set(x,y,z); f.rotation.y = -a + (i%2?Math.PI/2:-Math.PI/2);
+    f.visible = ch!==6 || u<80;
+    f.userData.animate(t,{gait:0,wing:1});
+  });
+}
+
+/* ----------------------- CAMERA PATHS ----------------------- */
+const camKeys = [
+  // each chapter: array of [at, camX,camY,camZ, lookX,lookY,lookZ, fov]
+  [ [0,-72,34,62, -28,11,16,50], [70,-44,18,44, -20,9,18,44], [140,-12,24,38, -14,10,16,48], [225,22,16,52, -6,10,19,46] ],
+  [ [0,46,12,34, 18,3,10,46], [65,8,7,24, 18,3,10,42], [130,-30,10,-2, -14,4,-8,46], [168,28,4,19, 18,2,10,40], [225,52,14,28, 24,3,4,48] ],
+  [ [0,52,10,20, 42,6,-22,44], [60,28,5,4, 32,5,-20,40], [120,10,4,22, 18,4,-5,42], [175,26,12,32, 22,5,-16,48], [225,4,16,40, 10,4,-8,50] ],
+  [ [0,-64,10,42, -48,3,22,48], [60,-28,7,36, -20,3,24,44], [120,4,9,38, 10,3,22,46], [180,42,12,42, 44,3,22,48], [225,80,18,50, 80,3,24,50] ],
+  [ [0,-42,22,44, -8,2,-42,50], [60,-32,9,16, -8,1,-18,46], [120,24,10,22, -10,1,10,46], [180,22,6,48, -12,1,52,48], [225,-38,18,60, -8,2,72,50] ],
+  [ [0,62,38,-72, 105,42,-145,50], [55,84,62,-96, 105,46,-145,46], [115,0,0,0,0,0,0], [225,0,0,0,0,0,0] ].slice(0,2).concat([
+    [115,0,0,0,0,0,0], [225,0,0,0,0,0,0]
+  ]),
+  [ [0,-35,26,20, -120,30,-170,52], [60,-60,36,-10, -120,30,-170,48], [120,-85,20,30, -50,6,0,50], [180,-30,14,40, -20,5,10,48], [225,10,20,52, -10,5,10,50] ],
+  [ [0,30,14,42, 6,3,4,48], [60,12,8,26, 6,3,4,42], [120,-16,10,28, -14,5,-8,46], [180,36,16,40, 20,4,14,48], [225,0,44,92, 0,4,0,56] ]
+];
+// Fix chapter 6 keyframes cleanly
+camKeys[5] = [
+  [0,62,38,-72, 105,42,-145,50],
+  [65,80,60,-92, 105,45,-145,46],
+  [125,42,20,30, 10,5,16,50],
+  [180,-10,16,42, -20,5,20,48],
+  [225,-36,22,56, -32,5,24,50]
+];
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+function cinematicCamera(t) {
+  const ch = clamp(Math.floor(t/CH_LEN),0,7), u = t - ch*CH_LEN;
+  const ks = camKeys[ch];
+  let i=0; while(i<ks.length-2 && u>ks[i+1][0]) i++;
+  const a=ks[i], b=ks[i+1];
+  const k = smooth((u-a[0]) / Math.max(1, b[0]-a[0]));
+  camPos.set(lerp(a[1],b[1],k), lerp(a[2],b[2],k), lerp(a[3],b[3],k));
+  camLook.set(lerp(a[4],b[4],k), lerp(a[5],b[5],k), lerp(a[6],b[6],k));
+  camera.fov = lerp(a[7],b[7],k);
+  // gentle cinematic drift + handheld sway
+  const sway = (ch>=5 && ch<=6) ? (ch===6 && u>95 ? 0.55 : 0.22) : 0.06;
+  camPos.x += Math.sin(t*.31)*sway*3; camPos.y += Math.cos(t*.23)*sway*1.8;
+  // During danger, shake on roar / eruption / impact
+  if(ch===2 && u>140 && u<185) { const s=(1-Math.abs(u-162)/23)*.35; camPos.x+=Math.sin(t*24)*s; camPos.y+=Math.cos(t*29)*s; }
+  if(ch===5 && u>60) { const s=.28; camPos.x+=Math.sin(t*19)*s; camPos.y+=Math.cos(t*23)*s; }
+  if(ch===6 && u>95 && u<140) { const s=(1-(u-95)/45)*1.4; camPos.x+=Math.sin(t*31)*s; camPos.y+=Math.cos(t*27)*s; }
+}
+
+/* ----------------------- PARTICLE UPDATE ----------------------- */
+function updateParticles(t) {
+  const ch = clamp(Math.floor(t/CH_LEN),0,7), u = t - ch*CH_LEN;
+  const weather = $('weather').value;
+  const W = weather==='auto' ? null : weather;
+  const ff = W ? 0 : (ch===0||ch===1||ch===7 ? .85 : ch===2 ? .2 : 0);
+  const em = (ch===5 ? clamp((u-20)/30,0,1) : ch===6 ? .55 : 0);
+  const as = (ch===5 ? clamp((u-50)/50,0,1)*.55 : ch===6 ? clamp((u-90)/40,0,1)*.9 : ch===7 ? Math.max(0,.45-u/90) : 0);
+  const rn = W==='rain' ? .8 : (W===null && (ch===4||ch===6)) ? .25 : 0;
+  const sn = W==='snow' ? .9 : 0;
+  fireflies.mat.opacity = ff; embers.mat.opacity = em; ash.mat.opacity = as; rain.mat.opacity = rn; dust.mat.opacity = W?0:.3;
+  ash.mat.color.setHex(sn>0?0xffffff:0x9d9a96);
+  const fillSystem = (sys, fn) => {
+    if(sys.mat.opacity <= .01) { sys.pts.visible=false; return; }
+    sys.pts.visible = true;
+    for(let i=0;i<sys.count;i++){
+      const s = pSeeds[i%pSeeds.length];
+      const p = fn(i,s,t);
+      sys.arr[i*3]=p[0]; sys.arr[i*3+1]=p[1]; sys.arr[i*3+2]=p[2];
+    }
+    sys.pts.geometry.attributes.position.needsUpdate = true;
+  };
+  fillSystem(fireflies, (i,s,tt)=>{
+    const a=s[0]*Math.PI*2+tt*.08*(s[1]>.5?1:-1), R=12+s[2]*95;
+    return [Math.cos(a)*R, heightAt(Math.cos(a)*R,Math.sin(a)*R)+1+s[3]*7+Math.sin(tt*2+i)*.8, Math.sin(a)*R];
+  });
+  fillSystem(embers, (i,s,tt)=>{
+    const a=s[0]*Math.PI*2, R=s[1]*38;
+    const life=((tt*.25+s[2])%1);
+    return [105+Math.cos(a)*R - life*18, heightAt(105,-145)+4+life*75, -145+Math.sin(a)*R + life*22];
+  });
+  fillSystem(ash, (i,s,tt)=>{
+    const x=(s[0]-.5)*260, z=(s[1]-.5)*260;
+    const life=((tt*.09+s[2])%1);
+    return [x+Math.sin(tt*.7+i)*3, heightAt(x,z)+life*65, z+Math.cos(tt*.5+i)*3];
+  });
+  fillSystem(rain, (i,s,tt)=>{
+    const x=(s[0]-.5)*160, z=(s[1]-.5)*160;
+    const life=((tt*1.4+s[2])%1);
+    return [x, heightAt(x,z)+45-life*50, z];
+  });
+  fillSystem(dust, (i,s,tt)=>{
+    const a=s[0]*Math.PI*2+tt*.02, R=12+s[2]*95;
+    return [Math.cos(a)*R, heightAt(Math.cos(a)*R,Math.sin(a)*R)+1+s[2]*12, Math.sin(a)*R];
+  });
+  // Footstep dust puffs around the walking hero dinosaur
+  if(dust.pts.visible && t>0){
+    for(let i=0;i<36;i++){
+      const s=pSeeds[i], k=((t*1.4 + s[2])%1);
+      const r=1+s[0]*3.5, a=s[1]*Math.PI*2;
+      dust.arr[i*3]   = heroTarget.x + Math.cos(a)*r;
+      dust.arr[i*3+1] = heightAt(heroTarget.x,heroTarget.z) + .3 + k*2.4;
+      dust.arr[i*3+2] = heroTarget.z + Math.sin(a)*r;
+    }
+    dust.pts.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+function updateEffects(t) {
+  const ch = clamp(Math.floor(t/CH_LEN),0,7), u = t - ch*CH_LEN;
+  waterUniforms.time.value = t;
+  // clouds drift
+  clouds.forEach((c,i)=>{ c.position.x = ((c.position.x + 0.006*(i%2?1:-1) + 260) % 520) - 260; });
+  // volcano
+  const erupt = ch===5 ? clamp((u-30)/35,0,1) : ch===6 ? .6 : 0;
+  lavaLight.intensity = erupt * (3.0 + Math.sin(t*4)*.4);
+  lavaGlow.material.opacity = erupt * .65;
+  lavaMesh.material.color.setHex(erupt>0?0xff6a18:0x7a3a22);
+  lavaPool.material.color.setHex(erupt>0?0xff5a12:0x8a3b1e);
+  smokeMat.opacity = erupt*.55;
+  smokePuffs.forEach((m,i)=>{
+    const life = ((t*.09 + i/18)%1);
+    m.position.set(105 + Math.sin(t*.3+i)*life*22, heightAt(105,-145)+6+life*110, -145 + Math.cos(t*.25+i)*life*18);
+    m.scale.setScalar(.6+life*2.5); m.material.opacity = erupt*(1-life)*.5;
+  });
+  // meteors
+  meteorGroup.visible = (ch===6 && u<115);
+  if(meteorGroup.visible){
+    meteors.forEach((m,i)=>{
+      const st = ((u - m.delay) % 22 + 22) % 22;
+      const active = u>m.delay && st<14 && u<110;
+      m.g.visible = active;
+      if(active){
+        const k = st/14;
+        m.g.position.set(-120 + (1-k)*150, 200 - k*175, -170 + (1-k)*110);
+        m.g.lookAt(-120, heightAt(-120,-170), -170);
+      }
+    });
+  }
+  const impact = ch===6 ? clamp((u-100)/10,0,1) : 0;
+  impactLight.intensity = impact>0 ? (1-clamp((u-100)/35,0,1))*6 : 0;
+  impactGlow.material.opacity = impact>0 ? (1-clamp((u-100)/35,0,1))*.95 : 0;
+  shockwave.material.opacity = impact>0 ? (1-clamp((u-100)/45,0,1))*.85 : 0;
+  shockwave.scale.setScalar(1 + clamp((u-100)/45,0,1)*95);
+}
+
+/* ----------------------- SOUND (PROCEDURAL) ----------------------- */
+let actx=null, gain=null, muted=true, lastRoar=-100, lastChime=-100;
+function initAudio(){
+  if(actx) return;
+  try{
+    actx = new (window.AudioContext||window.webkitAudioContext)();
+    gain = actx.createGain(); gain.gain.value = .0; gain.connect(actx.destination);
+  }catch(e){ actx=null; }
+}
+function setMute(v){
+  muted=v; initAudio(); if(!actx) return;
+  if(!muted && actx.state==='suspended') actx.resume();
+  gain.gain.setTargetAtTime(muted?0:.22, actx.currentTime, .3);
+  $('muteBtn').textContent = muted?'🔇 Sound':'🔊 Sound';
+  $('muteBtn').classList.toggle('on', !muted);
+}
+function playRoar(power=1){
+  if(muted||!actx) return;
+  const now=actx.currentTime;
+  const o=actx.createOscillator(), o2=actx.createOscillator(), f=actx.createBiquadFilter(), g=actx.createGain();
+  o.type='sawtooth'; o2.type='triangle';
+  o.frequency.setValueAtTime(115*power,now); o.frequency.exponentialRampToValueAtTime(52*power,now+1.4);
+  o2.frequency.setValueAtTime(62*power,now); o2.frequency.exponentialRampToValueAtTime(38*power,now+1.4);
+  f.type='lowpass'; f.frequency.setValueAtTime(900,now); f.frequency.exponentialRampToValueAtTime(220,now+1.5);
+  g.gain.setValueAtTime(.001,now); g.gain.linearRampToValueAtTime(.5*power,now+.12);
+  g.gain.exponentialRampToValueAtTime(.001,now+1.7);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(gain);
+  o.start(now); o2.start(now); o.stop(now+1.75); o2.stop(now+1.75);
+}
+function playChime(){
+  if(muted||!actx) return;
+  const now=actx.currentTime;
+  [392,494,587,784].forEach((hz,i)=>{
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type='sine'; o.frequency.value=hz;
+    g.gain.setValueAtTime(.001,now+i*.09); g.gain.linearRampToValueAtTime(.09,now+i*.09+.04);
+    g.gain.exponentialRampToValueAtTime(.001,now+i*.09+1.1);
+    o.connect(g); g.connect(gain); o.start(now+i*.09); o.stop(now+i*.09+1.2);
+  });
+}
+function playBoom(){
+  if(muted||!actx) return;
+  const now=actx.currentTime, len=actx.sampleRate*2;
+  const buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(actx.sampleRate*.55));
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=260;
+  const g=actx.createGain(); g.gain.value=.65;
+  src.connect(f); f.connect(g); g.connect(gain); src.start(now);
+}
+function soundEvents(t, prev){
+  if(Math.abs(t-prev)>3) return;
+  const marks = [62,130,166, 262,350, 462,540, 685, 840, 915, 960, 1050, 1130, 1200, 1300, 1410, 1550, 1600, 1620, 1700];
+  for(const m of marks){
+    if(prev<m && t>=m){
+      if(m===1620||m===960) playBoom();
+      else if(m===166||m===462||m===840||m===1130||m===1300) playRoar(m===462?1.2:1);
+      else playChime();
+    }
+  }
+}
+
+/* ----------------------- PLAYER STATE ----------------------- */
+let t = 0, playing = false, speed = 1, lastFrame = performance.now();
+let orbitYaw = 0.6, orbitPitch = 0.28, orbitDist = 42, dragging = false, lastMX = 0, lastMY = 0;
+const camMode = ()=>$('camMode').value;
+
+function updateUI() {
+  const ch = clamp(Math.floor(t/CH_LEN),0,7), u = t - ch*CH_LEN;
+  $('timeLabel').textContent = fmt(t) + ' / 30:00';
+  $('scrub').value = t;
+  $('scrub').style.setProperty('--pct', (t/DURATION*100).toFixed(2)+'%');
+  $('hudChapter').textContent = `CHAPTER ${ch+1} · ${CHAPTERS[ch].title.toUpperCase()}`;
+  // caption
+  const caps = CHAPTERS[ch].captions;
+  let text = '';
+  for(let i=0;i<caps.length;i++){
+    if(u>=caps[i][0] && (i===caps.length-1 || u<caps[i+1][0])) { text = caps[i][1]; break; }
+  }
+  const capEl = $('caption');
+  if(text && t>3){ capEl.textContent = text; capEl.classList.add('show'); }
+  else capEl.classList.remove('show');
+  // chapter title card for first 8 seconds
+  const card = $('chapterCard');
+  const showCard = u<8 && t>0;
+  card.classList.toggle('show', showCard);
+  if(showCard){ $('ccNum').textContent = `CHAPTER ${ch+1} · ${fmt(ch*CH_LEN)}`; $('ccTitle').textContent = CHAPTERS[ch].title; $('ccSub').textContent = CHAPTERS[ch].sub; }
+  // fade at chapter start
+  const fade = $('fade');
+  fade.style.opacity = (u<1.2 ? 1-u/1.2 : 0).toFixed(3);
+  // active chapter button
+  document.querySelectorAll('.ch-btn').forEach((b,i)=>b.classList.toggle('active', i===ch));
+  // fact
+  const facts = ['🦕 Brachiosaurus was as tall as a 4-story house!','🦕 Triceratops had 3 horns and a bony neck frill.',
+    '🦖 T-Rex had teeth as long as bananas!','🪶 Velociraptors really had feathers.',
+    '🌊 Pteranodons were flying reptiles, not dinosaurs.','🌋 Volcanoes shaped the prehistoric land.',
+    '☄️ A giant asteroid hit Earth 66 million years ago.','🌈 Birds are the living dinosaur relatives today!'];
+  $('hudFact').textContent = facts[ch];
+}
+
+function setPlaying(v){
+  playing=v; $('playBtn').textContent = v?'⏸ Pause':'▶ Play';
+  $('playBtn').classList.toggle('on',v);
+  if(v){ $('titleCard').classList.add('hide'); if(!muted) setMute(false); }
+}
+function seek(nt){ t=clamp(nt,0,DURATION); if(t>0.5) $('titleCard').classList.add('hide'); lastFrame=performance.now(); stage(t); applyPalette(t); updateEffects(t); updateParticles(t); updateUI(); }
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now-lastFrame)/1000, .1); lastFrame=now;
+  const prev=t;
+  if(playing){ t += dt*speed; if(t>=DURATION){ t=DURATION; setPlaying(false); } }
+  if(t!==prev) soundEvents(t,prev);
+  stage(t); applyPalette(t); updateEffects(t); updateParticles(t); updateUI();
+  // camera
+  cinematicCamera(t);
+  const mode=camMode();
+  if(mode==='orbit'){
+    const look = heroTarget;
+    camera.position.set(look.x + Math.sin(orbitYaw)*Math.cos(orbitPitch)*orbitDist,
+      look.y + Math.sin(orbitPitch)*orbitDist, look.z + Math.cos(orbitYaw)*Math.cos(orbitPitch)*orbitDist);
+    camera.lookAt(look);
+  } else if(mode==='follow'){
+    const look = heroTarget.clone().add(new THREE.Vector3(0,1,0));
+    const ang = t*.045;
+    camera.position.set(look.x + Math.sin(ang)*16, look.y + 5, look.z + Math.cos(ang)*16);
+    camera.lookAt(look);
+  } else if(mode==='closeup'){
+    const look = heroTarget.clone().add(new THREE.Vector3(0,1.5,0));
+    const ang = t*.09;
+    camera.position.set(look.x + Math.sin(ang)*8.5, look.y + 2.2, look.z + Math.cos(ang)*8.5);
+    camera.lookAt(look);
+  } else {
+    camera.position.copy(camPos); camera.lookAt(camLook);
+  }
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+}
+
+/* ----------------------- UI WIRING ----------------------- */
+$('playBtn').addEventListener('click',()=>setPlaying(!playing));
+$('bigPlay').addEventListener('click',()=>setPlaying(true));
+$('scrub').addEventListener('input',e=>seek(parseFloat(e.target.value)));
+$('muteBtn').addEventListener('click',()=>setMute(!muted));
+$('fullBtn').addEventListener('click',()=>{
+  const el=$('screenInner');
+  if(!document.fullscreenElement) (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+  else document.exitFullscreen();
+});
+$('cinemaBtn').addEventListener('click',()=>{ $('screenShell').classList.toggle('cinema-mode'); $('cinemaBtn').classList.toggle('on'); });
+[1,2,4,8,16].forEach(v=>{
+  const b=document.createElement('button'); b.textContent=v+'×'; b.dataset.speed=v;
+  if(v===1) b.classList.add('on');
+  b.addEventListener('click',()=>{ speed=v; document.querySelectorAll('#speedBtns button').forEach(x=>x.classList.toggle('on',x===b)); });
+  $('speedBtns').appendChild(b);
+});
+CHAPTERS.forEach((c,i)=>{
+  const start=i*CH_LEN;
+  // timeline ticks
+  const tick=document.createElement('div'); tick.className='tick'; tick.style.left=(start/DURATION*100)+'%'; $('ticks').appendChild(tick);
+  // chapter card
+  const b=document.createElement('button'); b.className='ch-btn';
+  b.innerHTML = `<span class="ch-num">${c.emoji}</span><span><div class="ch-title">${i+1}. ${c.title}</div><div class="ch-time">${fmt(start)} – ${fmt(start+CH_LEN)}</div><div class="ch-desc">${c.desc}</div></span>`;
+  b.addEventListener('click',()=>{ seek(start + 1.4); setPlaying(true); $('screenShell').scrollIntoView({behavior:'smooth',block:'center'}); });
+  $('chapterList').appendChild(b);
+});
+const swatches = [
+  ['Jungle',0x6b8f4e],['Ocean',0x3f8f8a],['Sunset',0xb86a3c],['Amber',0xd19032],['Royal',0x6d5cae],['Rose',0xb85a7a]
+];
+swatches.forEach(([name,hex],i)=>{
+  const s=document.createElement('div'); s.className='sw'+(i===0?' active':'');
+  s.style.background='#'+hex.toString(16).padStart(6,'0'); s.title=name;
+  s.addEventListener('click',()=>{
+    document.querySelectorAll('.sw').forEach(x=>x.classList.remove('active')); s.classList.add('active');
+    const col=new THREE.Color(hex);
+    heroMats.forEach(m=>{ if(m.map) m.color.copy(col).multiplyScalar(1.55); else m.color.copy(col).lerp(new THREE.Color(0xf2d9a5),.42); });
+  });
+  $('swatches').appendChild(s);
+});
+const factList = [
+  ['🦕 Brachiosaurus','Up to 23 metres tall — like a 7-story building! Its nostrils were on top of its head.'],
+  ['🦕 Triceratops','Three horns, a wide frill, and a beak like a parrot. It ate only plants.'],
+  ['🦖 Tyrannosaurus Rex','Its bite was one of the strongest ever — about 3,600 kg of force!'],
+  ['🪶 Velociraptor','About the size of a turkey, covered in feathers, and a very clever hunter.'],
+  ['🦕 Stegosaurus','17 diamond plates on its back and 4 tail spikes called a thagomizer.'],
+  ['🛡️ Ankylosaurus','A living tank: bony armor on top and a heavy club at the end of its tail.'],
+  ['🪽 Pteranodon','A flying reptile with a wingspan up to 7 metres — not a dinosaur!'],
+  ['🌍 Did you know?','Birds are living dinosaurs! The movie ends with their descendants.']
+];
+$('facts').innerHTML = factList.map(([h,p]) => `<div class="fact"><b>${h}</b><p>${p}</p></div>`).join('');
+
+// Keyboard controls
+window.addEventListener('keydown', e => {
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if(e.code==='Space'){ e.preventDefault(); setPlaying(!playing); }
+  else if(e.code==='ArrowRight'){ e.preventDefault(); seek(t+10); }
+  else if(e.code==='ArrowLeft'){ e.preventDefault(); seek(t-10); }
+  else if(e.code==='KeyM'){ setMute(!muted); }
+});
+
+// Free orbit camera controls
+const inner = $('screenInner');
+inner.addEventListener('pointerdown', e => {
+  if(camMode()!=='orbit') return;
+  dragging=true; lastMX=e.clientX; lastMY=e.clientY; inner.setPointerCapture(e.pointerId);
+});
+inner.addEventListener('pointermove', e => {
+  if(!dragging||camMode()!=='orbit') return;
+  orbitYaw -= (e.clientX-lastMX)*0.006; orbitPitch = clamp(orbitPitch+(e.clientY-lastMY)*0.005, -0.1, 1.2);
+  lastMX=e.clientX; lastMY=e.clientY;
+});
+inner.addEventListener('pointerup', ()=>{ dragging=false; });
+inner.addEventListener('wheel', e => {
+  if(camMode()!=='orbit') return;
+  e.preventDefault(); orbitDist = clamp(orbitDist + e.deltaY*0.04, 12, 130);
+}, {passive:false});
+
+// Resize
+function resize(){
+  const w = inner.clientWidth, h = inner.clientHeight;
+  if(w>0 && h>0){ renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+}
+window.addEventListener('resize', resize);
+
+// Start
+stage(0); applyPalette(0); updateEffects(0); updateParticles(0); updateUI(); resize();
+requestAnimationFrame(frame);
+setTimeout(()=>{ $('loading').classList.add('hide'); }, 350);
+
+// Test helper (handy when learning to code!)
+window.__movie = {
+  seek, setPlaying, setMute, setSpeed: v => { speed=v; },
+  get t(){ return t; }, get playing(){ return playing; },
+  get duration(){ return DURATION; }, get chapters(){ return CHAPTERS.length; },
+  get dinoCount(){ return Object.keys(ACTORS).length + flyers.length; },
+  get scene(){ return scene; }, get renderer(){ return renderer; }
+};
+</script>
+</body>
+</html>
+ 
