@@ -235,7 +235,7 @@
   .top-left { top: 8px; left: 8px; flex-direction: column; align-items: flex-start; gap: 6px; }
   .mode { font-size: 10px; padding: 4px 9px; }
   .score { padding: 6px 9px; font-size: 11px; }
-  .top-right { top: 8px; right: 8px; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 66vw; }
+  .top-right { top: 76px; right: 8px; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 62vw; }
   .top-right button { font-size: 10px; padding: 6px 8px; min-height: 34px; }
   .bottom-left { top: 90px; bottom: auto; left: 8px; min-width: 0; width: 128px;
     padding: 7px 10px; }
@@ -378,6 +378,8 @@ container.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xa9cbe8, 140, 620);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.2, 1600);
+camera.position.set(0, 3.9, 12.5 + (innerWidth < 760 ? 4 : 0));
+camera.lookAt(0, 1.8, -22);
 // Bloom post-processing = real glowing neon, lights, rings and afterburners
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -1325,11 +1327,11 @@ function spawnShockwave(pos) {
 
 // 3D nitro speed streaks around the car
 const warpStreaks = [];
-const warpMat = new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false });
+const warpMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false });
 for (let i = 0; i < 26; i++) {
   const st = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, 7 + rnd(i) * 8), warpMat);
   st.visible = false;
-  st.position.set((rnd(i * 3) - .5) * 34, 1 + rnd(i * 7) * 14, -rnd(i * 11) * 110 + 20);
+  st.position.set((rnd(i * 3) > .5 ? 1 : -1) * (5 + rnd(i * 17) * 12), 1 + rnd(i * 7) * 14, -rnd(i * 11) * 110 + 20);
   scene.add(st); warpStreaks.push(st);
 }
 
@@ -1822,7 +1824,7 @@ function update(dt) {
     st.visible = boostNow;
     if (boostNow) {
       st.position.z += dz * 2.6 + 90 * dt;
-      if (st.position.z > 24) st.position.set((Math.random() - .5) * 34, 1 + Math.random() * 14, -110);
+      if (st.position.z > 24) st.position.set((Math.random() > .5 ? 1 : -1) * (5 + Math.random() * 12), 1 + Math.random() * 14, -110);
     }
   }
   if (G.started && !G.crashed) {
