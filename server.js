@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { attachRaceRelay } = require('./server/race-relay');
 
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -195,6 +196,7 @@ const server = http.createServer(async (req, res) => {
   serveFile(res, route, req.method);
 });
 
+attachRaceRelay(server);
 server.listen(PORT, HOST, () => {
   console.log('Learning Web server listening on ' + HOST + ':' + PORT + ' (PORT=' + PORT + ')');
   console.log('Serving ' + listPages().length + ' HTML pages: ' + listPages().join(', '));

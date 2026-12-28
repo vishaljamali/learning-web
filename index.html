@@ -143,6 +143,15 @@
   }
   .play:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #b96c00, 0 14px 28px rgba(255,174,0,.45); }
   .play:active { transform: translateY(3px); box-shadow: 0 1px 0 #b96c00; }
+  .play-mp {
+    margin-top: 8px; color: #04121c;
+    background: linear-gradient(90deg, #7df9ff, #4ef0b6, #ffd93d, #7df9ff);
+    background-size: 220% auto; animation: mpShine 3s linear infinite;
+    box-shadow: 0 4px 0 #0b7d8f, 0 10px 24px rgba(0,229,255,.45);
+  }
+  .play-mp:hover { box-shadow: 0 6px 0 #0b7d8f, 0 14px 32px rgba(0,229,255,.65); }
+  .play-mp:active { box-shadow: 0 1px 0 #0b7d8f; }
+  @keyframes mpShine { to { background-position: 220% center; } }
 
   /* Mini "what you learn" cards */
   .learn { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 30px; }
@@ -199,7 +208,7 @@
   </div></div>
 
   <h2>🎯 Pick your adventure</h2>
-  <p class="section-sub">6 projects ready to play, watch &amp; use — no downloads needed!</p>
+  <p class="section-sub">7 projects ready to play, watch &amp; use — no downloads needed!</p>
 
   <div class="cards">
     <div class="card-shell">
@@ -212,7 +221,22 @@
         <h3>Skyline Racer 3D</h3>
         <p>Drive a shiny sports car on the highway, then press <b>SPACE</b> to unfold wings and become a jet! Pick from <b>50 cars &amp; planes</b>, earn money, unlock faster rides, and hold the <b>⚡ NITRO</b> button for crazy speed.</p>
         <div class="tags"><span class="tag">THREE.JS 3D</span><span class="tag">REAL PHYSICS</span><span class="tag">GAME</span></div>
-        <a class="play" href="skyline-racer-3d.html">▶ PLAY NOW</a>
+        <a class="play" href="skyline-racer-3d.html">▶ PLAY SOLO</a>
+        <a class="play play-mp" href="skyline-racer-multiplayer/index.html">🌐 5-PLAYER MULTIPLAYER</a>
+      </div>
+    </div>
+
+    <div class="card-shell">
+      <div class="card">
+        <div class="preview p-game" style="background: radial-gradient(circle at 30% 30%, rgba(0,229,255,.55), rgba(139,92,246,.45) 60%, rgba(10,16,32,.9))">
+          <span class="badge">🌐 UP TO 5 FRIENDS</span>
+          <span class="float">🏁</span>
+          <span class="count">5 racers · live rooms</span>
+        </div>
+        <h3>Skyline Racer 3D — 5 Player</h3>
+        <p>Race with <b>up to 5 friends</b> in the same 3D city! Pick your name, color and ride, share a <b>room code</b>, see everyone's cars and jets in real time, grab glowing sky rings, and be first to 2,500 m.</p>
+        <div class="tags"><span class="tag">MULTIPLAYER</span><span class="tag">LIVE RANKING</span><span class="tag">5 PLAYERS</span></div>
+        <a class="play play-mp" href="skyline-racer-multiplayer/index.html">🌐 PLAY 5-PLAYER NOW</a>
       </div>
     </div>
 
