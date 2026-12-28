@@ -258,7 +258,7 @@
         <input type="range" id="scrub" min="0" max="1800" step="0.1" value="0" aria-label="Movie timeline">
         <div class="ticks" id="ticks"></div>
       </div>
-      <button id="muteBtn" title="Sound on/off">🔇 Sound</button>
+      <button id="muteBtn" title="Sound on/off — press Play to hear dinosaurs">🔇 Sound</button>
     </div>
     <div class="row">
       <span class="label">SPEED</span>
@@ -1371,7 +1371,7 @@ function updateEffects(t) {
 }
 
 /* ----------------------- SOUND (PROCEDURAL) ----------------------- */
-let actx=null, gain=null, muted=true, lastRoar=-100, lastChime=-100;
+let actx=null, gain=null, muted=true, soundEventCount=0, lastRoar=-100, lastChime=-100, lastFootstep=-100, lastSplash=-100;
 function initAudio(){
   if(actx) return;
   try{
@@ -1380,11 +1380,12 @@ function initAudio(){
   }catch(e){ actx=null; }
 }
 function setMute(v){
-  muted=v; initAudio(); if(!actx) return;
-  if(!muted && actx.state==='suspended') actx.resume();
-  gain.gain.setTargetAtTime(muted?0:.22, actx.currentTime, .3);
+  muted=v; initAudio();
   $('muteBtn').textContent = muted?'🔇 Sound':'🔊 Sound';
   $('muteBtn').classList.toggle('on', !muted);
+  if(!actx) return;
+  if(!muted && actx.state==='suspended') actx.resume();
+  gain.gain.setTargetAtTime(muted?0:.22, actx.currentTime, .3);
 }
 function playRoar(power=1){
   if(muted||!actx) return;
@@ -1420,15 +1421,85 @@ function playBoom(){
   const g=actx.createGain(); g.gain.value=.65;
   src.connect(f); f.connect(g); g.connect(gain); src.start(now);
 }
+function playDinoCall(kind = 'trex', power = 1) {
+  if (muted || !actx) return;
+  soundEventCount++;
+  const profiles = {
+    brachio: [70, 46, 'sine', 1.8, 500],
+    trike: [150, 90, 'sawtooth', 1.1, 1100],
+    stego: [95, 60, 'triangle', 1.4, 700],
+    ankylo: [65, 42, 'sawtooth', 1.5, 450],
+    trex: [130, 48, 'sawtooth', 1.7, 1000],
+    raptor: [420, 180, 'square', .55, 1800],
+    croc: [85, 55, 'sawtooth', 1.3, 600],
+    pteranodon: [650, 320, 'triangle', .7, 2200]
+  };
+  const p = profiles[kind] || profiles.trex;
+  const now = actx.currentTime;
+  const o = actx.createOscillator(), o2 = actx.createOscillator();
+  const f = actx.createBiquadFilter(), g = actx.createGain();
+  o.type = p[2]; o2.type = 'triangle';
+  o.frequency.setValueAtTime(p[0] * power, now);
+  o.frequency.exponentialRampToValueAtTime(p[1] * power, now + p[3]);
+  o2.frequency.setValueAtTime(p[0] * .5 * power, now);
+  o2.frequency.exponentialRampToValueAtTime(p[1] * .5 * power, now + p[3]);
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(p[4], now);
+  f.frequency.exponentialRampToValueAtTime(180, now + p[3]);
+  g.gain.setValueAtTime(.001, now);
+  g.gain.linearRampToValueAtTime(.22 * power, now + .08);
+  g.gain.exponentialRampToValueAtTime(.001, now + p[3]);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(gain);
+  o.start(now); o2.start(now);
+  o.stop(now + p[3] + .05); o2.stop(now + p[3] + .05);
+}
+function noiseBurst(duration, filterType, frequency, volume) {
+  if (muted || !actx) return;
+  soundEventCount++;
+  const now = actx.currentTime, len = Math.floor(actx.sampleRate * duration);
+  const buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = buf; f.type = filterType; f.frequency.value = frequency;
+  g.gain.setValueAtTime(volume, now);
+  g.gain.exponentialRampToValueAtTime(.001, now + duration);
+  src.connect(f); f.connect(g); g.connect(gain);
+  src.start(now); src.stop(now + duration);
+}
+function playFootstep(size = 1) { noiseBurst(.16, 'lowpass', 180, .16 * size); }
+function playSplash() { noiseBurst(.45, 'highpass', 900, .12); }
 function soundEvents(t, prev){
   if(Math.abs(t-prev)>3) return;
   const marks = [62,130,166, 262,350, 462,540, 685, 840, 915, 960, 1050, 1130, 1200, 1300, 1410, 1550, 1600, 1620, 1700];
   for(const m of marks){
     if(prev<m && t>=m){
       if(m===1620||m===960) playBoom();
-      else if(m===166||m===462||m===840||m===1130||m===1300) playRoar(m===462?1.2:1);
+      else if(m===166) playDinoCall('trex',1.2);
+      else if(m===462) playDinoCall('trex',1.35);
+      else if(m===62||m===130) playDinoCall('brachio',.8);
+      else if(m===262) playDinoCall('trike',.9);
+      else if(m===350) playDinoCall('stego',.8);
+      else if(m===540) { playDinoCall('raptor',1); playDinoCall('raptor',.8); }
+      else if(m===685) playDinoCall('croc',.8);
+      else if(m===840) playDinoCall('pteranodon',.9);
+      else if(m===915) playSplash();
+      else if(m===1050) playDinoCall('ankylo',.8);
+      else if(m===1130) playDinoCall('trex',1.1);
+      else if(m===1200||m===1300) playDinoCall('raptor',.9);
+      else if(m===1410) playDinoCall('brachio',.8);
+      else if(m===1550||m===1600||m===1700) playDinoCall('trike',.7);
       else playChime();
     }
+  }
+  // Soft footsteps and river splashes during normal playback.
+  if (playing && t - lastFootstep > 1.15) {
+    const ch = clamp(Math.floor(t / CH_LEN), 0, 7);
+    playFootstep(ch===2||ch===5 ? 1.2 : .75);
+    lastFootstep = t;
+  }
+  if (playing && t > 675 && t < 900 && t - lastSplash > 4) {
+    playSplash();
+    lastSplash = t;
   }
 }
 
@@ -1473,7 +1544,7 @@ function updateUI() {
 function setPlaying(v){
   playing=v; $('playBtn').textContent = v?'⏸ Pause':'▶ Play';
   $('playBtn').classList.toggle('on',v);
-  if(v){ $('titleCard').classList.add('hide'); if(!muted) setMute(false); }
+  if(v){ $('titleCard').classList.add('hide'); setMute(false); }
 }
 function seek(nt){ t=clamp(nt,0,DURATION); if(t>0.5) $('titleCard').classList.add('hide'); lastFrame=performance.now(); stage(t); applyPalette(t); updateEffects(t); updateParticles(t); updateUI(); }
 
@@ -2120,6 +2191,23 @@ window.addEventListener('resize', resize);
     }
     return c;
   }
+  // Shared shapes and materials for extra dinosaur anatomy details.
+  const dinoBoneMat = new THREE.MeshStandardMaterial({ color: 0xf0e5c8, roughness: .5 });
+  const dinoDarkMat = new THREE.MeshStandardMaterial({ color: 0x2b241d, roughness: .65 });
+  const dinoAccentMat = new THREE.MeshStandardMaterial({ color: 0xd9a06a, roughness: .6 });
+  const dinoSphereGeo = new THREE.SphereGeometry(1, 8, 6);
+  const dinoConeGeo = new THREE.ConeGeometry(1, 1, 5);
+  const dinoBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  function addDinoDetail(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.scale.set(sx, sy, sz);
+    m.castShadow = true;
+    parent.add(m);
+    R.dinoDetailCount = (R.dinoDetailCount || 0) + 1;
+    return m;
+  }
   const seen = new Set();
   Object.values(ACTORS).forEach((a, idx) => {
     const parts = a.userData.parts;
@@ -2157,13 +2245,14 @@ window.addEventListener('resize', resize);
       mat.needsUpdate = true;
     });
 
-    // Find skull scale to derive species head size
-    let hS = .7;
+    // Find the skull so face details sit on the actual head, not the neck.
+    let hS = .7, skullMesh = null;
     parts.head.traverse(o => {
       if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.scale.z > o.scale.x * 1.3 && o.scale.x > .3) {
-        hS = Math.max(hS, o.scale.x / .72);
+        if (o.scale.x / .72 >= hS) { hS = o.scale.x / .72; skullMesh = o; }
       }
     });
+    const headAnchor = skullMesh ? skullMesh.parent : parts.head;
     const darkSkin = new THREE.MeshStandardMaterial({ color: 0x3a3126, roughness: .85 });
     const lipMat = new THREE.MeshStandardMaterial({ color: 0x4a2d28, roughness: .62 });
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xc46b6e, roughness: .35 });
@@ -2172,7 +2261,7 @@ window.addEventListener('resize', resize);
 
     // Mouth interior + tongue (visible when the jaw opens)
     const mouth = ellipsoid(hS * .48, hS * .20, hS * .95, lipMat, 10);
-    mouth.position.set(0, -hS * .23, hS * .75); parts.head.add(mouth);
+    mouth.position.set(0, -hS * .23, hS * .75); headAnchor.add(mouth);
     const tongue = ellipsoid(hS * .30, hS * .08, hS * .72, tongueMat, 8);
     tongue.position.set(0, -hS * .28, hS * .82);
     (parts.jaw || parts.head).add(tongue);
@@ -2182,7 +2271,7 @@ window.addEventListener('resize', resize);
       const lid = ellipsoid(hS * .30, hS * .10, hS * .30, eyeLidMat, 8);
       lid.position.set(s * hS * .62, hS * .24, hS * .52);
       lid.rotation.z = s * .12;
-      parts.head.add(lid); eyelids.push(lid);
+      headAnchor.add(lid); eyelids.push(lid);
     }
     // Skin folds / muscle ridges around neck and hips
     const foldMat = darkSkin;
@@ -2212,6 +2301,74 @@ window.addEventListener('resize', resize);
           f.rotation.x = -.55; f.rotation.z = A.s * .2; A.f.add(f);
         }
       });
+    }
+    // Extra species-specific anatomy, positioned on the animated body parts.
+    const species = actorKey.toLowerCase();
+    if (species.includes('brachio')) {
+      // Neck rings, top-of-head nostrils and a little tail tuft.
+      parts.neck.forEach((seg, i) => {
+        if (i % 3 !== 0) return;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(seg.scale.x * 1.05, .04, 5, 12), dinoDarkMat);
+        ring.position.copy(seg.position);
+        ring.rotation.x = Math.PI / 2;
+        ring.castShadow = true;
+        parts.head.add(ring);
+      });
+      for (const s of [-1, 1]) {
+        addDinoDetail(headAnchor, dinoSphereGeo, dinoDarkMat, s * .18, .18, 1.35, 0, 0, 0, .07, .05, .07);
+      }
+      const tailTip = parts.tail[parts.tail.length - 1];
+      if (tailTip) addDinoDetail(tailTip, dinoConeGeo, dinoAccentMat, 0, .1, -.5, Math.PI / 2, 0, 0, .16, .7, .16);
+    } else if (species.includes('trike')) {
+      // A bright frill rim and two cheek spikes.
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.55, .08, 6, 20), dinoBoneMat);
+      rim.position.set(0, .55, -.48);
+      rim.rotation.x = Math.PI / 2 - .25;
+      rim.scale.set(1.15, .9, 1);
+      rim.castShadow = true;
+      parts.head.add(rim);
+      for (const s of [-1, 1]) {
+        addDinoDetail(parts.head, dinoConeGeo, dinoBoneMat, s * 1.25, .55, .1, 0, 0, s * .8, .12, .45, .12);
+      }
+    } else if (species.includes('stego')) {
+      // Light ridges on the plates and pale tips on the tail spikes.
+      let plateIndex = 0;
+      parts.body.traverse(o => {
+        if (o.isMesh && o.geometry && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters && o.geometry.parameters.radiusTop === 0) {
+          if (plateIndex % 2 === 0) addDinoDetail(o, dinoBoxGeo, dinoAccentMat, 0, 0, 0, 0, 0, 0, .08, .65, .08);
+          plateIndex++;
+        }
+      });
+      const tailTip = parts.tail[parts.tail.length - 1];
+      if (tailTip) for (const s of [-1, 1]) {
+        addDinoDetail(tailTip, dinoConeGeo, dinoBoneMat, s * .42, .35, -.5, -.85, 0, -s * .4, .08, .35, .08);
+      }
+    } else if (species === 'ankylo') {
+      // Three rows of bony osteoderms across the armor.
+      for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) {
+        addDinoDetail(parts.body, dinoSphereGeo, dinoBoneMat, (k - 1.5) * .55, 2.55 + row * .16, -1.2 + k * .65, 0, 0, 0, .22, .10, .28);
+      }
+    } else if (species === 'trex') {
+      // Nasal ridges and extra serrated tooth tips.
+      for (const s of [-1, 1]) {
+        addDinoDetail(headAnchor, dinoConeGeo, dinoDarkMat, s * .32, .28, 1.55, .4, 0, 0, .10, .45, .10);
+      }
+      for (let k = 0; k < 5; k++) {
+        addDinoDetail(headAnchor, dinoConeGeo, dinoBoneMat, (k % 2 ? 1 : -1) * .65, -.15, .55 + k * .22, Math.PI, 0, 0, .06, .22, .06);
+      }
+    } else if (species.includes('raptor')) {
+      // Colorful head feathers and a curved sickle claw on each foot.
+      for (let k = 0; k < 4; k++) {
+        addDinoDetail(headAnchor, dinoConeGeo, k % 2 ? dinoAccentMat : dinoDarkMat, 0, .55 + k * .05, -.25 - k * .14, -.6, 0, 0, .07, .45, .07);
+      }
+      parts.legs.forEach(L => {
+        addDinoDetail(L.foot, dinoConeGeo, dinoBoneMat, 0, -.12, .65, Math.PI / 2, 0, 0, .08, .55, .08);
+      });
+    } else if (species === 'croc') {
+      // Armored scutes down the back.
+      for (let k = 0; k < 6; k++) {
+        addDinoDetail(parts.body, dinoConeGeo, dinoDarkMat, 0, 1.75, -1.8 + k * .65, 0, 0, 0, .16, .35, .16);
+      }
     }
     // Breathing + blink animation wrapper
     const origAnimate = a.userData.animate;
@@ -2592,6 +2749,7 @@ window.addEventListener('resize', resize);
   ];
   const sunProj = new THREE.Vector3();
   R.update = (t) => {
+    if (R.updateLife) R.updateLife(t);
     const ch = clamp(Math.floor(t / CH_LEN), 0, 7), u = t - ch * CH_LEN;
     // sync sky uniforms with palette so water reflects the real sky
     waterUniforms.skyTop.value.copy(skyUniforms.top.value);
@@ -2656,6 +2814,19 @@ window.addEventListener('resize', resize);
   });
   $('cinemaBtn').parentNode.appendChild(rBtn);
 
+  // A separate switch for the new flowers, insects, nests and river details.
+  const lifeBtn = document.createElement('button');
+  lifeBtn.id = 'lifeBtn';
+  lifeBtn.className = 'on';
+  lifeBtn.textContent = '🐝 Life Details: ON';
+  lifeBtn.addEventListener('click', () => {
+    detailGroup.visible = !detailGroup.visible;
+    lifeBtn.textContent = detailGroup.visible ? '🐝 Life Details: ON' : '🐝 Life Details: OFF';
+    lifeBtn.classList.toggle('on', detailGroup.visible);
+    if (R.updateLife) R.updateLife(t);
+  });
+  $('cinemaBtn').parentNode.appendChild(lifeBtn);
+
   window.__realism = R;
 })();
 /* =================== END REALISM UPGRADE =================== */
@@ -2675,7 +2846,8 @@ window.__movie = {
   get t(){ return t; }, get playing(){ return playing; },
   get duration(){ return DURATION; }, get chapters(){ return CHAPTERS.length; },
   get dinoCount(){ return Object.keys(ACTORS).length + flyers.length; },
-  get scene(){ return scene; }, get renderer(){ return renderer; }, realism: window.__realism
+  get scene(){ return scene; }, get renderer(){ return renderer; }, realism: window.__realism,
+  get audio(){ return { muted, ready: !!actx, state: actx ? actx.state : 'none', events: soundEventCount }; }
 };
 </script>
 </body>
