@@ -413,6 +413,7 @@
       <li><b>White lights</b> along the track = route set and locked &nbsp;·&nbsp; <b>Red lights</b> = track circuit occupied by a train</li>
       <li>Flashing point light = point moving / not detected &nbsp;·&nbsp; Small white dot at a point = locked in a route</li>
     </ul>
+    <p><b>Track ends:</b> Red-and-white markers show where the tracks end. The siding has a buffer stop.</p>
     <p><b>Goal:</b> deliver trains safely to their destination tag. Earn points, keep your safe streak, and avoid collisions or SPAD (passing a signal at danger). Use <b>💡 Hint</b> any time!</p>
   </div>
 </div>
@@ -1144,6 +1145,16 @@ function line(x1,y1,x2,y2,color,width){
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
 }
+function drawEndMarker(x,y,side,label,labelDy){
+  const bx=side==='left'?x+8:x-8;
+  line(bx,y-12,bx,y+12,'#ff4d5e',5);
+  line(bx,y-12,bx,y+12,'#ffffff',2);
+  line(bx-5,y+14,bx+5,y+14,'#222222',3);
+  const lx=side==='left'?bx+12:bx-82;
+  const ly=y+labelDy;
+  ctx.fillStyle='#000080';ctx.fillRect(lx,ly,74,14);
+  ctx.fillStyle='#ffffff';ctx.font='900 8px Arial';ctx.fillText(label,lx+4,ly+10);
+}
 function drawTrack(){
   // panel background grid
   ctx.fillStyle='#808080';ctx.fillRect(0,0,W,H);
@@ -1179,9 +1190,7 @@ function drawTrack(){
   ctx.fillStyle='#000080';ctx.fillRect(1000,285,170,18);
   ctx.fillStyle='#ffffff';ctx.fillText('WEIEL (EWES)',1010,298);
   ctx.fillStyle='#202020';ctx.fillText('← DOWN LINE (WESTBOUND)',18,525);
-  // siding buffer
-  line(300,545,300,575,'#ff4d5e',6);line(300,548,300,572,'#fff',2);
-  ctx.fillStyle='#8fa9c0';ctx.font='900 10px Trebuchet MS';ctx.fillText('SIDING 3 — BUFFER',320,610);
+  // Siding buffer and outer track ends are drawn below.
   // track circuits
   const locked=lockedNodes();
   for(const [id,n] of Object.entries(NODES)){
@@ -1254,6 +1263,12 @@ function drawTrack(){
   }
   // trains
   for(const t of S.trains) drawTrain(t);
+  // Visible track ends and buffer stops
+  drawEndMarker(0,150,'left','UP BLOCK',-28);
+  drawEndMarker(1280,150,'right','UP END',18);
+  drawEndMarker(1280,490,'right','DOWN BLOCK',-28);
+  drawEndMarker(0,490,'left','DOWN END',-28);
+  drawEndMarker(300,560,'left','BUFFER',-28);
 }
 function drawTrain(t){
   const spec=TYPES[t.type], [x,y]=posOn(t.node,t.dir,t.dist), ang=angleOn(t.node,t.dir);
