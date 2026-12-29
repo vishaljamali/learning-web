@@ -96,7 +96,7 @@ The reference track image is **1288 × 465 logical pixels**. Use x to the right 
 
 ## Editor-based layout creation
 
-The system shall provide a GUI drag-and-drop editor before simulation playback.
+The system shall provide a GUI drag-and-drop editor before simulation playback. Layouts are created by the user from components in the editor; no predefined station dataset is required.
 
 1. Open the editor and select a component from the palette.
 2. Drag the component onto the canvas and place it at numeric coordinates.

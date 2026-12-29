@@ -7,6 +7,6 @@ Archived files:
 - `index.html`: previous simplified simulator page
 - `track-reference.png`: previous simulator track image asset
 
-The SRS, rebuild plan, verification plan and Freudenstadt layout documents remain in the parent directory.
+The SRS, rebuild plan and verification plan remain in the parent directory.
 
 No new simulator code was written during this cleanup.
