@@ -58,6 +58,44 @@ Positions are approximate visual reads. Band assignments marked with `/` or `ver
 | LOC-22 | Hausach | station | 1600, 650 | dx=1600, dy=8 from TB-10 | TB-10 |
 | LOC-23 | Abstelllage | siding | 1100, 180 | not confirmed | TB-03/TB-04 |
 
+## Readable element candidates
+
+These candidates were read from enlarged image crops. Positions are approximate source-image pixels. High/medium/low confidence describes the visual read, not a verified layout export.
+
+| Candidate ID | Element number | Candidate type | Absolute x/y | Confidence |
+| --- | --- | --- | --- | --- |
+| S-111 | 111 | signal | 726, 158 | high |
+| S-120 | 120 | signal | 906, 166 | high |
+| S-128 | 128 | signal | 726, 182 | high |
+| S-129 | 129 | signal | 870, 186 | high |
+| S-133 | 133 | signal | 726, 206 | high |
+| S-134 | 134 | signal | 870, 210 | high |
+| S-136 | 136 | signal | 942, 210 | medium |
+| S-139 | 139 | signal | 918, 274 | medium |
+| S-143 | 143 | signal | 1098, 310 | high |
+| S-148 | 148 | signal | 1338, 302 | high |
+| S-164 | 164 | signal | 522, 422 | high |
+| P-163 | 163 | point | 462, 426 | low |
+| S-153 | 153 | signal | 1266, 394 | high |
+| S-154 | 154 | signal | 1422, 402 | high |
+| S-171 | 171 | signal | 1266, 418 | high |
+| S-172 | 172 | signal | 1422, 410 | high |
+| S-180 | 180 | signal | 1242, 442 | high |
+| S-181 | 181 | signal | 1434, 450 | high |
+| S-176 | 176 | signal | 1590, 426 | high |
+| P-174 | 174 | point | 1510, 420 | low |
+| P-175 | 175 | point | 1540, 426 | low |
+| S-198 | 198 | signal | 858, 638 | high |
+| P-196 | 196 | point | 822, 642 | low |
+| S-104 | 104 | signal | 666, 78 | high |
+| S-103 | 103 | signal | 666, 110 | high |
+| S-110 | 110 | signal | 786, 94 | high |
+| P-109 | 109 | point | 738, 102 | medium |
+| P-111 | 111 | point | 690, 143 | low |
+| P-112 | 112 | point | 950, 140 | low |
+
+Unreadable or unverified signal/switch numbers remain unresolved. A complete Phase 1 component register and track graph still require a layout export or verified higher-resolution source.
+
 ## Component definitions and required fields
 
 - Every component must have `id`, `type`, `name`, `geometry` and `state`.

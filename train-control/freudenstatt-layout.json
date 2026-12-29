@@ -455,7 +455,7 @@
     },
     {
       "id": "LOC-16",
-      "name": "Baierbrunn (RBSN)",
+      "name": "Baiersbrunn (RBSN)",
       "type": "station",
       "absolutePosition": [
         1400,
@@ -519,7 +519,7 @@
     },
     {
       "id": "LOC-20",
-      "name": "Schiltach (RSCH)",
+      "name": "Schiltach (RSCL)",
       "type": "station",
       "absolutePosition": [
         800,
@@ -588,5 +588,506 @@
     "Small signal and switch labels are not reliably readable at the source resolution.",
     "A complete signal/switch register and exact track graph require a higher-resolution image or a StellwerkSim layout export.",
     "Band assignments and positions are approximate and must be verified before implementation."
-  ]
+  ],
+  "phase1Extraction": {
+    "status": "readable candidates extracted; complete component register and track graph remain unresolved",
+    "candidates": [
+      {
+        "id": "S-111",
+        "elementNumber": "111",
+        "candidateType": "signal",
+        "absolutePosition": [
+          726,
+          158
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 726,
+          "dy": 158
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-120",
+        "elementNumber": "120",
+        "candidateType": "signal",
+        "absolutePosition": [
+          906,
+          166
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 906,
+          "dy": 166
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-128",
+        "elementNumber": "128",
+        "candidateType": "signal",
+        "absolutePosition": [
+          726,
+          182
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 726,
+          "dy": 182
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-129",
+        "elementNumber": "129",
+        "candidateType": "signal",
+        "absolutePosition": [
+          870,
+          186
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 870,
+          "dy": 186
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-133",
+        "elementNumber": "133",
+        "candidateType": "signal",
+        "absolutePosition": [
+          726,
+          206
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 726,
+          "dy": 206
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-134",
+        "elementNumber": "134",
+        "candidateType": "signal",
+        "absolutePosition": [
+          870,
+          210
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 870,
+          "dy": 210
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-136",
+        "elementNumber": "136",
+        "candidateType": "signal",
+        "absolutePosition": [
+          942,
+          210
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 942,
+          "dy": 210
+        },
+        "confidence": "medium",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-139",
+        "elementNumber": "139",
+        "candidateType": "signal",
+        "absolutePosition": [
+          918,
+          274
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 918,
+          "dy": 274
+        },
+        "confidence": "medium",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-143",
+        "elementNumber": "143",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1098,
+          310
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1098,
+          "dy": 310
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-148",
+        "elementNumber": "148",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1338,
+          302
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1338,
+          "dy": 302
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-164",
+        "elementNumber": "164",
+        "candidateType": "signal",
+        "absolutePosition": [
+          522,
+          422
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 522,
+          "dy": 422
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "P-163",
+        "elementNumber": "163",
+        "candidateType": "point",
+        "absolutePosition": [
+          462,
+          426
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 462,
+          "dy": 426
+        },
+        "confidence": "low",
+        "stellwerkSimType": null,
+        "position": null
+      },
+      {
+        "id": "S-153",
+        "elementNumber": "153",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1266,
+          394
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1266,
+          "dy": 394
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-154",
+        "elementNumber": "154",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1422,
+          402
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1422,
+          "dy": 402
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-171",
+        "elementNumber": "171",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1266,
+          418
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1266,
+          "dy": 418
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-172",
+        "elementNumber": "172",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1422,
+          410
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1422,
+          "dy": 410
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-180",
+        "elementNumber": "180",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1242,
+          442
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1242,
+          "dy": 442
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-181",
+        "elementNumber": "181",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1434,
+          450
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1434,
+          "dy": 450
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-176",
+        "elementNumber": "176",
+        "candidateType": "signal",
+        "absolutePosition": [
+          1590,
+          426
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1590,
+          "dy": 426
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "P-174",
+        "elementNumber": "174",
+        "candidateType": "point",
+        "absolutePosition": [
+          1510,
+          420
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1510,
+          "dy": 420
+        },
+        "confidence": "low",
+        "stellwerkSimType": null,
+        "position": null
+      },
+      {
+        "id": "P-175",
+        "elementNumber": "175",
+        "candidateType": "point",
+        "absolutePosition": [
+          1540,
+          426
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 1540,
+          "dy": 426
+        },
+        "confidence": "low",
+        "stellwerkSimType": null,
+        "position": null
+      },
+      {
+        "id": "S-198",
+        "elementNumber": "198",
+        "candidateType": "signal",
+        "absolutePosition": [
+          858,
+          638
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 858,
+          "dy": 638
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "P-196",
+        "elementNumber": "196",
+        "candidateType": "point",
+        "absolutePosition": [
+          822,
+          642
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 822,
+          "dy": 642
+        },
+        "confidence": "low",
+        "stellwerkSimType": null,
+        "position": null
+      },
+      {
+        "id": "S-104",
+        "elementNumber": "104",
+        "candidateType": "signal",
+        "absolutePosition": [
+          666,
+          78
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 666,
+          "dy": 78
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-103",
+        "elementNumber": "103",
+        "candidateType": "signal",
+        "absolutePosition": [
+          666,
+          110
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 666,
+          "dy": 110
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "S-110",
+        "elementNumber": "110",
+        "candidateType": "signal",
+        "absolutePosition": [
+          786,
+          94
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 786,
+          "dy": 94
+        },
+        "confidence": "high",
+        "stellwerkSimType": null,
+        "observedAspect": "RED"
+      },
+      {
+        "id": "P-109",
+        "elementNumber": "109",
+        "candidateType": "point",
+        "absolutePosition": [
+          738,
+          102
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 738,
+          "dy": 102
+        },
+        "confidence": "medium",
+        "stellwerkSimType": null,
+        "position": null
+      },
+      {
+        "id": "P-111",
+        "elementNumber": "111",
+        "candidateType": "point",
+        "absolutePosition": [
+          690,
+          143
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 690,
+          "dy": 143
+        },
+        "confidence": "low",
+        "stellwerkSimType": null,
+        "position": null
+      },
+      {
+        "id": "P-112",
+        "elementNumber": "112",
+        "candidateType": "point",
+        "absolutePosition": [
+          950,
+          140
+        ],
+        "relativePosition": {
+          "reference": "canvas origin",
+          "dx": 950,
+          "dy": 140
+        },
+        "confidence": "low",
+        "stellwerkSimType": null,
+        "position": null
+      }
+    ],
+    "readableSignalCandidates": 22,
+    "readableSwitchCandidates": 7,
+    "note": "Numbers were read from enlarged image crops. Positions are approximate source-image pixels. Number-to-component mapping and StellwerkSim type remain subject to layout-export verification."
+  }
 }
