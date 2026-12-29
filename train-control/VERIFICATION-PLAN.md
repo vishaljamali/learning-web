@@ -21,12 +21,13 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 - TS-04: invalid scenario and invalid operator action.
 - TS-06: Freudenstadt draft layout for canvas and geometry checks; not a complete component register.
 - TS-05: component catalog containing every defined component type and state.
+- TS-07: editor scenario with a palette and draggable track, point, signal and level-crossing components.
 
 ## 3. Entry and exit criteria
 
 **Entry:** SRS and source plan are available, test data is prepared, and the browser error hook is installed.
 
-**Exit:** all 32 verification cases pass, all SRS IDs are covered, and no critical or high-severity defect remains open.
+**Exit:** all 38 verification cases pass, all SRS IDs are covered, and no critical or high-severity defect remains open.
 
 ## 4. Verification cases
 
@@ -66,13 +67,20 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 | V-031 | SRS-F-025 | Browser | Compare registry IDs with rendered components and controls. | Every rendered component and control resolves to a registry entry. | Browser renderer and controls; Phase 4 |
 | V-032 | SRS-N-007 | Unit and browser | Scan scenario types and compare them with the catalog and tests. | Every scenario type has a definition and a verification case. | Component definitions; Phases 1 and 6 |
 
+| V-033 | SRS-F-026 | Browser | Open the editor and create a new layout. | The editor opens and returns a scenario to the simulation engine. | Editor-based layout creation; Phase 4A |
+| V-034 | SRS-F-027 | Browser | Drag track, point, signal and level-crossing components from the palette onto the canvas. | Each drag creates a unique ID, type and numeric geometry. | Editor-based layout creation; Phase 4A |
+| V-035 | SRS-F-028 | Browser | Select, move and delete editor components. | Movement updates geometry and deletion updates graph validation. | Editor-based layout creation; Phase 4A |
+| V-036 | SRS-F-029 | Browser and unit | Attempt to start simulation with invalid and valid layouts. | Invalid layout blocks playback. Valid layout starts simulation. | Editor-based layout creation; Phase 4A |
+| V-037 | SRS-F-030 | Browser and unit | Save, reload and return to the editor after simulation. | Components and geometry are preserved and the editor reopens. | Editor-based layout creation; Phase 4A |
+| V-038 | SRS-N-008 | Browser accessibility check | Perform editor actions using keyboard controls. | Keyboard alternatives work and editor controls have accessible names. | Editor-based layout creation; Phase 4A |
+
 ## 5. Traceability and coverage
 
-- SRS requirement IDs: `SRS-F-001` through `SRS-F-025` and `SRS-N-001` through `SRS-N-007`.
-- Verification IDs: `V-001` through `V-032`.
+- SRS requirement IDs: `SRS-F-001` through `SRS-F-030` and `SRS-N-001` through `SRS-N-008`.
+- Verification IDs: `V-001` through `V-038`.
 - Each SRS requirement maps to exactly one verification case in this plan.
 - Each verification case maps back to one SRS requirement and one source-plan section.
-- Coverage is complete when all 32 requirement IDs have a passing test case.
+- Coverage is complete when all 38 requirement IDs have a passing test case.
 
 ## 6. Defect handling
 

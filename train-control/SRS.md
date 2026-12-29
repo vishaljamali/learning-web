@@ -9,7 +9,7 @@
 
 ## 1. Purpose and scope
 
-This SRS defines the requirements for a browser-based railway signal-box simulation. The system must follow the StellwerkSim working principle using a track graph, interlocking, timetable and train movement. The PDF is a visual reference only.
+This SRS defines the requirements for a browser-based railway signal-box simulation. The system must follow the StellwerkSim working principle using a track graph, interlocking, timetable and train movement. The PDF is a visual reference only. The system shall also provide a GUI drag-and-drop editor for creating layouts before simulation playback.
 
 ## 2. Requirement conventions
 
@@ -34,6 +34,8 @@ This SRS defines the requirements for a browser-based railway signal-box simulat
 
 Types are scenario-defined. A scenario may use a subset of types, but it may not use an undefined type.
 
+| Layout editor | GUI drag-and-drop editor for creating and modifying scenarios before simulation playback. | DragDropEditor | id, type, canvas, components, selectedComponentId, mode, dirty |
+
 ## 4. Required data fields
 
 | Component | Required fields |
@@ -46,6 +48,8 @@ Types are scenario-defined. A scenario may use a subset of types, but it may not
 | Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |
 
 Combined main/protection operation is a function, not a separate base signal type. Ersatzsignal is an operating mode for a faulty signal, not a separate signal type.
+
+| Editor session | `id`, `type`, `canvas`, `components`, `selectedComponentId`, `mode`, `dirty` |
 
 Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 465 logical pixels. Curves use polylines; points and signals use x/y coordinates.
 
@@ -80,6 +84,12 @@ Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 46
 | SRS-F-024 | The system shall define route states and allowed transitions. | Routes use REQUESTED, LOCKED, ACTIVE or RELEASED and follow the working sequence. | V-030 | Route controller; Working sequence |
 | SRS-F-025 | The system shall provide a component registry. | Every rendered component and control resolves to a registry ID with type and state. | V-031 | Browser renderer and controls; Phase 4 |
 
+| SRS-F-026 | The system shall provide a GUI drag-and-drop layout editor before simulation playback. | The editor opens, accepts layout creation commands and returns a scenario to the simulation engine. | V-033 | Editor-based layout creation; Phase 4A |
+| SRS-F-027 | The editor shall allow components to be dragged from a palette onto the canvas. | Dragging a palette component creates a component with a unique ID, type and numeric geometry. | V-034 | Editor-based layout creation; Phase 4A |
+| SRS-F-028 | The editor shall allow selected components to be moved and deleted. | Moving updates geometry; deleting removes the component and updates graph validation. | V-035 | Editor-based layout creation; Phase 4A |
+| SRS-F-029 | The editor shall validate the layout before simulation playback starts. | Invalid layouts block playback with errors. Valid layouts allow simulation to start. | V-036 | Editor-based layout creation; Phase 4A |
+| SRS-F-030 | The editor shall save and reload layouts and return to the editor after simulation. | Save/load preserves components and geometry. The editor reopens with the saved scenario. | V-037 | Editor-based layout creation; Phase 4A |
+
 ## 6. Non-functional requirements
 
 | ID | Requirement | Acceptance criteria | Verification | Plan trace |
@@ -92,6 +102,8 @@ Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 46
 | SRS-N-006 | Controls shall be accessible. | Buttons have accessible names and keyboard focus. Help and Options can be opened by keyboard. | V-025 | Browser controls; Phase 4 |
 
 | SRS-N-007 | Component definitions shall be complete and traceable. | Every component type used in a scenario has a definition and a verification case. | V-032 | Component definitions; Phases 1 and 6 |
+
+| SRS-N-008 | Editor operations shall have an accessible keyboard alternative. | Drag-and-drop actions have keyboard-operable equivalents, and editor controls have accessible names. | V-038 | Editor-based layout creation; Phase 4A |
 
 ## 7. Traceability rule
 

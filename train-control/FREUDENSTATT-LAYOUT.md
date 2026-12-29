@@ -96,6 +96,12 @@ These candidates were read from enlarged image crops. Positions are approximate 
 
 Unreadable or unverified signal/switch numbers remain unresolved. A complete Phase 1 component register and track graph still require a layout export or verified higher-resolution source.
 
+## Editor workflow
+
+The layout can be created in the GUI drag-and-drop editor before simulation playback. The editor assigns component IDs, types and numeric geometry, validates the graph and saves the scenario.
+
+The current Freudenstadt data is a draft import, not a complete editor-created layout. A full editor-created scenario still requires verified component geometry and a complete component register.
+
 ## Component definitions and required fields
 
 - Every component must have `id`, `type`, `name`, `geometry` and `state`.

@@ -52,6 +52,7 @@ The current simplified app is not the target design. Its hard-coded routes must 
 | Simulation clock | Controls time, pause, speed and scheduled actions |
 | Browser renderer | Draws tracks, signals, points and trains |
 | Browser controls | Connects buttons to the interlocking engine |
+| Layout editor | GUI drag-and-drop editor for creating and modifying scenarios before playback |
 | Scenario persistence | Saves and loads layout and timetable data |
 | Tests | Checks safety rules, movement and browser behavior |
 
@@ -76,6 +77,8 @@ Every component must have these common fields:
 | Train | `id`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
 | Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |
 
+| Editor session | `id`, `type`, `canvas`, `components`, `selectedComponentId`, `mode`, `dirty` |
+
 ### Numeric geometry
 
 The reference track image is **1288 × 465 logical pixels**. Use x to the right and y downward. Curves are polylines; points and signals use x/y coordinates. Length is calculated from the polyline. Full scenario data must contain numeric geometry for every component. The example below shows the required format, not a replacement for the complete layout dataset.
@@ -90,6 +93,19 @@ The reference track image is **1288 × 465 logical pixels**. Use x to the right 
   ]
 }
 ```
+
+## Editor-based layout creation
+
+The system shall provide a GUI drag-and-drop editor before simulation playback.
+
+1. Open the editor and select a component from the palette.
+2. Drag the component onto the canvas and place it at numeric coordinates.
+3. Connect track sections and assign point, signal and level-crossing elements.
+4. Validate the graph and save the scenario.
+5. Start the simulation and play the timetable.
+6. Return to the editor to modify and replay the layout.
+
+The editor must create the same component IDs, types, geometry and states used by the simulation engine. It must not replace interlocking rules with random components.
 
 ## Working sequence
 
@@ -127,7 +143,14 @@ The reference track image is **1288 × 465 logical pixels**. Use x to the right 
 - Release sections only after the train clears them.
 - Test platform arrival, siding arrival and through movements.
 
-### Phase 4 — Browser renderer and controls
+### Phase 4A — GUI drag-and-drop layout editor
+
+- Implement palette, drag-and-drop placement, selection, movement and deletion.
+- Assign IDs, types and numeric geometry to new components.
+- Validate and save scenarios before simulation playback.
+- Test editor workflows and keyboard alternatives.
+
+### Phase 4 — Browser renderer, editor integration and simulation playback
 
 - Render graph geometry on canvas or SVG.
 - Place accessible controls over signals, points and route buttons.
@@ -161,6 +184,8 @@ The reference track image is **1288 × 465 logical pixels**. Use x to the right 
 - Scenario and seed produce repeatable behavior.
 - All browser controls work without JavaScript errors.
 - Wide-screen, phone and Big Screen layouts are verified.
+
+- The GUI editor can create, modify, validate, save and reload a layout before simulation playback.
 
 ## First milestone
 
