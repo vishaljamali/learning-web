@@ -19,6 +19,7 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 - TS-02: scenario with an occupied section and a conflicting route lock.
 - TS-03: timetable with four trains and a fixed random seed.
 - TS-04: invalid scenario and invalid operator action.
+- TS-06: Freudenstadt draft layout for canvas and geometry checks; not a complete component register.
 - TS-05: component catalog containing every defined component type and state.
 
 ## 3. Entry and exit criteria

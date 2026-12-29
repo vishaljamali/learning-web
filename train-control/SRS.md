@@ -5,6 +5,7 @@
 **Version:** 1.0  
 **Status:** Draft for verification  
 **Source plan:** `train-control/REBUILD-PLAN.md`
+**Layout reference:** `train-control/FREUDENSTATT-LAYOUT.md` and `train-control/freudenstatt-layout.json` (draft; approximate; not a complete component register)
 
 ## 1. Purpose and scope
 
