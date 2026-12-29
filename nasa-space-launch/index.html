@@ -86,6 +86,7 @@
   .secondary:hover { background:rgba(34,211,238,.2); transform:translateY(-2px); }
   .hangar-top { pointer-events:auto; cursor:pointer; color:#cffafe; font:900 12px "Trebuchet MS",system-ui,sans-serif;
     padding:10px 13px; border-radius:13px; background:rgba(7,17,31,.82); border:1px solid rgba(103,232,249,.45); }
+  .fx-top.off { opacity:.6; }
   .hangar-modal { width:min(680px,100%); }
   .hangar-layout { display:grid; grid-template-columns:1.15fr 1fr; gap:14px; margin:18px 0; text-align:left; }
   .hangar-preview { position:relative; min-height:230px; border-radius:18px; overflow:hidden;
@@ -98,6 +99,11 @@
     color:#fff; font:900 13px "Trebuchet MS",system-ui,sans-serif; background:rgba(255,255,255,.07); text-align:left; }
   .build-part:hover { border-color:#67e8f9; background:rgba(34,211,238,.14); }
   .build-part.installed { color:#052e16; background:linear-gradient(90deg,#a7f3d0,#67e8f9); border-color:#fff; }
+  .parts-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#a5f3fc; font-size:11px; letter-spacing:1px; }
+  .parts-heading b { color:var(--yellow); font-size:15px; }
+  .parts-catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:230px; overflow-y:auto; padding:3px 5px 3px 0; scrollbar-color:#22d3ee #0f172a; }
+  .catalog-part { display:flex; align-items:center; gap:6px; min-height:39px; padding:8px 7px; font-size:10px; line-height:1.15; }
+  .build-list .secondary { margin:8px 0 0; padding:10px; font-size:12px; }
   .primary:disabled { cursor:not-allowed; filter:grayscale(.7); opacity:.5; animation:none; }
   .countdown { position:fixed; inset:0; z-index:15; display:grid; place-items:center; pointer-events:none; }
   .countdown b { font-size:clamp(90px,20vw,180px); color:#fff; text-shadow:0 0 25px #22d3ee,0 0 70px #3b82f6; animation:countPop .8s ease-out infinite; }
@@ -121,12 +127,13 @@
     .hangar-layout { grid-template-columns:1fr; }
     .hangar-preview,#hangarCanvas { min-height:190px; height:190px; }
     .hangar-top { padding:8px 10px; font-size:10px; }
+    .fx-top { position:absolute; top:0; right:0; }
     .modal .rocket-emoji { font-size:49px; }
     .steps { gap:5px; } .step { padding:8px 3px; } .step b { font-size:19px; }
   }
 </style>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
 <body>
@@ -142,6 +149,7 @@
       <div class="stat"><span>ALTITUDE</span><b id="altitude">0 km</b></div>
     </div>
     <button class="hangar-top" id="hangarTopBtn">🛠️ HANGAR</button>
+    <button class="hangar-top fx-top" id="fxBtn">✨ FX ON</button>
   </div>
   <div class="objective" id="objective">Collect 5 satellite parts</div>
   <div class="toast" id="toast"></div>
@@ -169,13 +177,13 @@
     <span class="rocket-emoji">🛠️</span>
     <div class="eyebrow">NASA SATELLITE HANGAR</div>
     <h1>BUILD A SATELLITE</h1>
-    <p>Tap each part to add it to your 3D satellite. Build all 3 parts, then launch!</p>
+    <p>Install all <b>53 parts</b> on your 3D satellite, or tap INSTALL ALL 53 for a quick build!</p>
     <div class="hangar-layout">
-      <div class="hangar-preview"><canvas id="hangarCanvas"></canvas><div class="build-status" id="buildStatus">0 / 3 parts</div></div>
+      <div class="hangar-preview"><canvas id="hangarCanvas"></canvas><div class="build-status" id="buildStatus">0 / 53 parts</div></div>
       <div class="build-list">
-        <button class="build-part" id="buildBody" data-part="body">🔩 BODY</button>
-        <button class="build-part" id="buildPanels" data-part="panels">☀️ SOLAR PANELS</button>
-        <button class="build-part" id="buildAntenna" data-part="antenna">📡 ANTENNA</button>
+        <div class="parts-heading"><b>53 PARTS</b><span>TAP TO INSTALL</span></div>
+        <div id="partsCatalog" class="parts-catalog"></div>
+        <button class="secondary" id="buildAllBtn">⚡ INSTALL ALL 53</button>
       </div>
     </div>
     <button class="primary" id="buildLaunchBtn" disabled>🚀 BUILD &amp; LAUNCH</button>
@@ -194,6 +202,10 @@
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
 const scene = new THREE.Scene();
@@ -207,6 +219,12 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 $('scene').appendChild(renderer.domElement);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.45,.82);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+let fxOn = innerWidth >= 600;
 
 const ambient = new THREE.AmbientLight(0x9db8ff, 1.2);
 scene.add(ambient);
@@ -274,10 +292,10 @@ for (let i=0;i<starCount;i++) {
   starPositions[i*3+2] = -260 + Math.random()*320;
 }
 const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position',new THREE.BufferAttribute(starPositions,3));
-const stars = new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xd8f3ff,size:.65,sizeAttenuation:true,transparent:true,opacity:.9}));
+const stars = new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xd8f3ff,map:glowTex,alphaTest:.05,size:.65,sizeAttenuation:true,transparent:true,opacity:.9,depthWrite:false}));
 scene.add(stars);
 const colorStarGeo = starGeo.clone();
-const colorStars = new THREE.Points(colorStarGeo,new THREE.PointsMaterial({color:0xfde68a,size:1.1,transparent:true,opacity:.65}));
+const colorStars = new THREE.Points(colorStarGeo,new THREE.PointsMaterial({color:0xfde68a,map:glowTex,alphaTest:.05,size:1.1,transparent:true,opacity:.65,depthWrite:false}));
 colorStars.position.x = 30; scene.add(colorStars);
 
 // Soft nebula glows make the empty space colorful.
@@ -291,6 +309,25 @@ const padBase = new THREE.Mesh(new THREE.CylinderGeometry(5,6,1.2,32),material(0
 const tower = new THREE.Mesh(new THREE.BoxGeometry(.7,8,.7),material(0x94a3b8,{metalness:.8})); tower.position.set(-3,3.5,0); pad.add(tower);
 for (let i=0;i<4;i++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(2.8,.25,.35),material(0x64748b)); bar.position.set(-1.7,1+i*1.8,0); pad.add(bar); }
 const padLight = glowSprite(0x22d3ee,7); padLight.position.set(0,1,0); pad.add(padLight);
+
+const satelliteDetailMats={
+  edge:new THREE.LineBasicMaterial({color:0xfef3c7}),
+  grid:material(0x67e8f9,{metalness:.7,roughness:.2,emissive:0x0e7490,emissiveIntensity:.7}),
+  metal:material(0x94a3b8,{metalness:.9,roughness:.22}),
+  beacon:material(0xf43f5e,{emissive:0xf43f5e,emissiveIntensity:2,metalness:.2,roughness:.2})
+};
+const satelliteCoreEdges=new THREE.EdgesGeometry(new THREE.BoxGeometry(1.32,1.32,1.32));
+const satelliteGridGeo=new THREE.BoxGeometry(2.52,.17,.025);
+function addSatelliteDetails(g) {
+  const edges=new THREE.LineSegments(satelliteCoreEdges,satelliteDetailMats.edge); edges.name='body'; g.add(edges);
+  [-1,1].forEach(side=>{
+    [-.5,0,.5].forEach(z=>{ const line=new THREE.Mesh(satelliteGridGeo,satelliteDetailMats.grid); line.name='panels'; line.position.set(side*1.95,0,z); g.add(line); });
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,1.62),satelliteDetailMats.metal); cap.name='panels'; cap.position.x=side*3.2; g.add(cap);
+  });
+  const feed=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.8,8),satelliteDetailMats.metal); feed.name='antenna'; feed.position.y=1.65; g.add(feed);
+  const beacon=new THREE.Mesh(new THREE.SphereGeometry(.1,12,8),satelliteDetailMats.beacon); beacon.name='antenna'; beacon.position.y=2.05; g.add(beacon); g.userData.beacon=beacon;
+  const thruster=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,.35,12),satelliteDetailMats.metal); thruster.name='body'; thruster.rotation.x=Math.PI/2; thruster.position.z=.78; g.add(thruster);
+}
 
 const satelliteBuild={body:false,panels:false,antenna:false};
 function applySatelliteBuild(group,build) {
@@ -308,6 +345,7 @@ function createSatellite(scale=1, withGlow=true, build=null) {
   });
   const antenna = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.5,8),material(0xe2e8f0)); antenna.name='antenna'; antenna.position.y=1.25; g.add(antenna);
   const dish = new THREE.Mesh(new THREE.SphereGeometry(.42,16,8,0,Math.PI*2,0,Math.PI/2),material(0xf8fafc,{side:THREE.DoubleSide})); dish.position.y=2; dish.name='antenna'; g.add(dish);
+  addSatelliteDetails(g);
   if (build) applySatelliteBuild(g,build);
   if (withGlow) { const s=glowSprite(0x22d3ee,6); g.add(s); }
   g.scale.setScalar(scale); return g;
@@ -330,22 +368,90 @@ const hangarFloor=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.5,.25,48),mate
 hangarFloor.position.y=-2; hangarScene.add(hangarFloor);
 const hangarRing=new THREE.Mesh(new THREE.TorusGeometry(2.8,.045,8,64),new THREE.MeshBasicMaterial({color:0x22d3ee}));
 hangarRing.rotation.x=Math.PI/2; hangarRing.position.y=-1.82; hangarScene.add(hangarRing);
-const buildButtons={body:$('buildBody'),panels:$('buildPanels'),antenna:$('buildAntenna')};
-const buildLabels={body:'🔩 BODY',panels:'☀️ SOLAR PANELS',antenna:'📡 ANTENNA'};
+const hangarPartDefs=[
+  {id:'body',name:'Body',icon:'🔩',color:'#fbbf24'},
+  {id:'panels',name:'Solar Panels',icon:'☀️',color:'#3b82f6'},
+  {id:'antenna',name:'Antenna',icon:'📡',color:'#e2e8f0'},
+  {id:'battery',name:'Battery',icon:'🔋',color:'#f59e0b'},
+  {id:'reactor',name:'Nuclear Reactor',icon:'⚛️',color:'#a78bfa'},
+  {id:'fuelCell',name:'Fuel Cell',icon:'🧪',color:'#34d399'},
+  {id:'capacitor',name:'Capacitor',icon:'⚡',color:'#fde047'},
+  {id:'solarArray',name:'Solar Array',icon:'☀️',color:'#0ea5e9'},
+  {id:'powerRouter',name:'Power Router',icon:'🔀',color:'#94a3b8'},
+  {id:'transformer',name:'Transformer',icon:'🔌',color:'#fb923c'},
+  {id:'inverter',name:'Inverter',icon:'🔄',color:'#c084fc'},
+  {id:'generator',name:'Generator',icon:'🌀',color:'#22d3ee'},
+  {id:'batteryPack',name:'Battery Pack',icon:'🧱',color:'#fbbf24'},
+  {id:'wiring',name:'Wiring',icon:'🔗',color:'#94a3b8'},
+  {id:'circuitBoard',name:'Circuit Board',icon:'💾',color:'#4ade80'},
+  {id:'processor',name:'Processor',icon:'🧠',color:'#a78bfa'},
+  {id:'memory',name:'Memory Stick',icon:'💽',color:'#60a5fa'},
+  {id:'storageDrive',name:'Storage Drive',icon:'📀',color:'#cbd5e1'},
+  {id:'transmitter',name:'Transmitter',icon:'📶',color:'#22d3ee'},
+  {id:'receiver',name:'Receiver',icon:'📻',color:'#67e8f9'},
+  {id:'dish',name:'Dish Antenna',icon:'📡',color:'#f8fafc'},
+  {id:'antennaArray',name:'Antenna Array',icon:'🗼',color:'#94a3b8'},
+  {id:'radio',name:'Radio',icon:'📻',color:'#f472b6'},
+  {id:'beacon',name:'Beacon',icon:'🚨',color:'#ef4444'},
+  {id:'modem',name:'Modem',icon:'💻',color:'#818cf8'},
+  {id:'camera',name:'Camera',icon:'📷',color:'#334155'},
+  {id:'telescope',name:'Telescope',icon:'🔭',color:'#c084fc'},
+  {id:'sensor',name:'Sensor',icon:'🛰️',color:'#22d3ee'},
+  {id:'spectrometer',name:'Spectrometer',icon:'🔬',color:'#34d399'},
+  {id:'magnetometer',name:'Magnetometer',icon:'🧲',color:'#f87171'},
+  {id:'microscope',name:'Microscope',icon:'🔍',color:'#94a3b8'},
+  {id:'weatherStation',name:'Weather Station',icon:'🌦️',color:'#38bdf8'},
+  {id:'radiationMonitor',name:'Radiation Monitor',icon:'☢️',color:'#facc15'},
+  {id:'thermalSensor',name:'Thermal Sensor',icon:'🌡️',color:'#fb7185'},
+  {id:'gravitySensor',name:'Gravity Sensor',icon:'🪐',color:'#c4b5fd'},
+  {id:'imagingSensor',name:'Imaging Sensor',icon:'🎥',color:'#64748b'},
+  {id:'laserCom',name:'Laser Comms',icon:'🔦',color:'#fde047'},
+  {id:'opticalCom',name:'Optical Comms',icon:'💡',color:'#fef08a'},
+  {id:'signalAmp',name:'Signal Amp',icon:'📈',color:'#4ade80'},
+  {id:'signalFilter',name:'Signal Filter',icon:'🧹',color:'#67e8f9'},
+  {id:'antennaMast',name:'Antenna Mast',icon:'🗼',color:'#cbd5e1'},
+  {id:'solarWing',name:'Solar Wing',icon:'🪂',color:'#2563eb'},
+  {id:'panelHinge',name:'Panel Hinge',icon:'🔩',color:'#94a3b8'},
+  {id:'truss',name:'Truss',icon:'🧱',color:'#a8a29e'},
+  {id:'strut',name:'Strut',icon:'🪵',color:'#d6b28c'},
+  {id:'hinge',name:'Hinge',icon:'🔧',color:'#64748b'},
+  {id:'mountingBracket',name:'Mounting Bracket',icon:'📎',color:'#cbd5e1'},
+  {id:'thermalBlanket',name:'Thermal Blanket',icon:'🧣',color:'#f8fafc'},
+  {id:'radiator',name:'Radiator',icon:'♨️',color:'#fb923c'},
+  {id:'thruster',name:'Thruster',icon:'💨',color:'#f97316'},
+  {id:'reactionWheel',name:'Reaction Wheel',icon:'⚙️',color:'#94a3b8'},
+  {id:'gyroscope',name:'Gyroscope',icon:'🌀',color:'#a78bfa'},
+  {id:'toolKit',name:'Tool Kit',icon:'🧰',color:'#f59e0b'}
+];
+const installedParts=new Set();
+const partsCatalog=$('partsCatalog');
+hangarPartDefs.forEach((part,index)=>{
+  const b=document.createElement('button'); b.type='button'; b.className='build-part catalog-part'; b.id='hangarPart'+index; b.dataset.part=part.id;
+  b.innerHTML='<span>'+part.icon+'</span><span>'+part.name+'</span>'; partsCatalog.appendChild(b);
+});
+const buildButtons={}, buildLabels={};
+hangarPartDefs.forEach((part,index)=>{ buildButtons[part.id]=$('hangarPart'+index); buildLabels[part.id]=part.icon+' '+part.name; });
+const hangarPartMeshes=hangarPartDefs.map((part,index)=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.22),new THREE.MeshBasicMaterial({color:part.color}));
+  mesh.position.set(-2.5+(index%6)*.42,1.9-Math.floor(index/6)*.32,-1.4); mesh.visible=false; hangarScene.add(mesh); return mesh;
+});
 function resizeHangar() {
   const rect=$('hangarCanvas').getBoundingClientRect();
   const w=Math.max(220,rect.width||320), h=Math.max(180,rect.height||230);
   hangarRenderer.setSize(w,h,false); hangarCamera.aspect=w/h; hangarCamera.updateProjectionMatrix();
 }
 function updateHangarUI() {
-  let count=0;
-  Object.keys(satelliteBuild).forEach(part=>{
-    if(satelliteBuild[part]) count++;
-    const b=buildButtons[part]; b.classList.toggle('installed',satelliteBuild[part]); b.setAttribute('aria-pressed',String(satelliteBuild[part]));
-    b.textContent=(satelliteBuild[part]?'✓ ':'')+buildLabels[part];
+  const count=installedParts.size;
+  hangarPartDefs.forEach(part=>{
+    const installed=installedParts.has(part.id); const b=buildButtons[part.id];
+    b.classList.toggle('installed',installed); b.setAttribute('aria-pressed',String(installed));
+    b.textContent=(installed?'✓ ':'')+buildLabels[part.id];
   });
-  $('buildStatus').textContent=count+' / 3 parts'; $('buildLaunchBtn').disabled=count<3;
+  $('buildStatus').textContent=count+' / 53 parts';
+  $('buildLaunchBtn').disabled=count<53;
+  $('buildLaunchBtn').textContent=count===53?'🚀 LAUNCH 53-PART SATELLITE':'🚀 BUILD & LAUNCH';
   applySatelliteBuild(hangarSat,satelliteBuild); hangarGhost.visible=!satelliteBuild.body;
+  hangarPartMeshes.forEach((mesh,index)=>{ mesh.visible=installedParts.has(hangarPartDefs[index].id); });
 }
 function openHangar() {
   if(!['ready','complete','gameover'].includes(state)) { toast('Finish this flight first!'); return; }
@@ -353,9 +459,19 @@ function openHangar() {
   updateHangarUI(); requestAnimationFrame(resizeHangar);
 }
 function closeHangar() { $('hangarScreen').classList.add('hidden'); state='ready'; $('startScreen').classList.remove('hidden'); }
-function installPart(part) { if(!satelliteBuild[part]) { satelliteBuild[part]=true; updateHangarUI(); $('buildStatus').textContent=buildLabels[part]+' installed!'; } }
+function installPart(part) {
+  if(!installedParts.has(part)) {
+    installedParts.add(part);
+    if(Object.prototype.hasOwnProperty.call(satelliteBuild,part)) satelliteBuild[part]=true;
+    updateHangarUI(); $('buildStatus').textContent=buildLabels[part]+' installed!';
+  }
+}
 Object.keys(buildButtons).forEach(part=>buildButtons[part].addEventListener('click',()=>installPart(part)));
-$('buildLaunchBtn').addEventListener('click',()=>{ if(Object.values(satelliteBuild).every(Boolean)) { $('hangarScreen').classList.add('hidden'); startMission(); } });
+$('buildAllBtn').addEventListener('click',()=>{
+  hangarPartDefs.forEach(part=>{ installedParts.add(part.id); if(Object.prototype.hasOwnProperty.call(satelliteBuild,part.id)) satelliteBuild[part.id]=true; });
+  updateHangarUI(); $('buildStatus').textContent='All 53 parts installed!';
+});
+$('buildLaunchBtn').addEventListener('click',()=>{ if(installedParts.size===hangarPartDefs.length) { $('hangarScreen').classList.add('hidden'); startMission(); } });
 $('hangarBtn').addEventListener('click',openHangar); $('hangarTopBtn').addEventListener('click',openHangar); $('closeHangarBtn').addEventListener('click',closeHangar);
 
 // Real-looking planet colors: blue-green Earth, red Mars, banded Jupiter and golden Saturn.
@@ -406,6 +522,94 @@ rocket.scale.setScalar(.82);
 
 const backgroundSatellites = [];
 for (let i=0;i<3;i++) { const s=createSatellite(.65,false); scene.add(s); backgroundSatellites.push({mesh:s,angle:i*2.1,radius:25+i*4,speed:.08+i*.025}); }
+
+// Extra detail layers: clouds, city lights, rocket hardware, workshop tools and particles.
+function cloudTexture() {
+  const c=document.createElement('canvas'); c.width=1024; c.height=512; const x=c.getContext('2d'); x.clearRect(0,0,1024,512);
+  for(let i=0;i<85;i++) {
+    x.fillStyle='rgba(255,255,255,'+(.08+(i%5)*.035)+')'; x.beginPath();
+    x.ellipse((i*149)%1024,(i*97)%512,28+(i%7)*13,7+(i%4)*5,(i%6)*.5,0,Math.PI*2); x.fill();
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const earthClouds=new THREE.Mesh(new THREE.SphereGeometry(18.22,48,32),new THREE.MeshStandardMaterial({map:cloudTexture(),transparent:true,opacity:.58,depthWrite:false,roughness:1}));
+earth.add(earthClouds);
+const earthGlow=new THREE.Mesh(new THREE.SphereGeometry(18.85,48,32),new THREE.ShaderMaterial({
+  vertexShader:'varying vec3 vNormal; void main(){ vNormal=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader:'varying vec3 vNormal; void main(){ float glow=pow(0.72-dot(vNormal,vec3(0.0,0.0,1.0)),2.0); gl_FragColor=vec4(0.15,0.75,1.0,glow*0.65); }',
+  side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false
+})); earth.add(earthGlow);
+const cityPositions=new Float32Array(240*3);
+for(let i=0;i<240;i++) {
+  const a=Math.random()*Math.PI*2, y=Math.random()*2-1, r=Math.sqrt(1-y*y), radius=18.28;
+  cityPositions[i*3]=Math.cos(a)*r*radius; cityPositions[i*3+1]=y*radius; cityPositions[i*3+2]=Math.sin(a)*r*radius;
+}
+const cityGeo=new THREE.BufferGeometry(); cityGeo.setAttribute('position',new THREE.BufferAttribute(cityPositions,3));
+const cityLights=new THREE.Points(cityGeo,new THREE.PointsMaterial({color:0xffd166,map:glowTex,alphaTest:.05,size:.18,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false})); earth.add(cityLights);
+const jupiter=planetList.find(p=>p.name==='Jupiter');
+if(jupiter) { const spot=new THREE.Mesh(new THREE.SphereGeometry(1.15,20,12),material(0xb45309,{roughness:.9})); spot.scale.set(.22,1,1); spot.position.set(6.7,.2,2); jupiter.mesh.add(spot); }
+const saturn=planetList.find(p=>p.name==='Saturn');
+if(saturn) { const ring=new THREE.Mesh(new THREE.TorusGeometry(9.2,.18,8,96),new THREE.MeshStandardMaterial({color:0xf3d58a,roughness:.65,metalness:.2})); ring.rotation.x=Math.PI/2.4; ring.rotation.y=.25; saturn.mesh.add(ring); }
+
+const detailMetal=material(0x94a3b8,{metalness:.92,roughness:.2});
+const detailDark=material(0x1e293b,{metalness:.85,roughness:.25});
+const detailGold=material(0xfbbf24,{metalness:.8,roughness:.25,emissive:0x78350f,emissiveIntensity:.25});
+[-2.1,-.8,.8].forEach(z=>{ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.13,.045,8,32),detailMetal); ring.position.z=z; rocket.add(ring); });
+function rocketDecalTexture() {
+  const c=document.createElement('canvas'); c.width=256; c.height=128; const x=c.getContext('2d');
+  x.fillStyle='#1d4ed8'; x.beginPath(); x.arc(64,64,48,0,Math.PI*2); x.fill();
+  x.fillStyle='#ffffff'; x.font='900 30px Trebuchet MS'; x.textAlign='center'; x.fillText('NASA',64,75);
+  x.fillStyle='#e11d48'; x.fillRect(120,35,110,12); x.fillStyle='#f8fafc'; x.fillRect(120,55,110,8); x.fillStyle='#1d4ed8'; x.fillRect(120,70,110,8);
+  return new THREE.CanvasTexture(c);
+}
+const decalMaterial=new THREE.MeshBasicMaterial({map:rocketDecalTexture(),transparent:true,side:THREE.DoubleSide});
+[-1,1].forEach(side=>{ const decal=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.78),decalMaterial); decal.position.set(side*1.09,.15,-.55); decal.rotation.y=side*Math.PI/2; rocket.add(decal); });
+const windowRim=new THREE.Mesh(new THREE.TorusGeometry(.46,.055,8,24),detailMetal); windowRim.rotation.x=Math.PI/2; windowRim.position.copy(windowMesh.position); rocket.add(windowRim);
+[-.45,0,.45].forEach(x=>{
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,.68,16),detailDark); nozzle.rotation.x=Math.PI/2; nozzle.position.set(x,0,3.25); rocket.add(nozzle);
+  const glow=new THREE.Mesh(new THREE.CircleGeometry(.17,16),new THREE.MeshBasicMaterial({color:0xf97316})); glow.position.set(x,0,3.61); rocket.add(glow);
+});
+[-1,1].forEach(side=>{
+  const rcs=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,.42,12),detailMetal); rcs.rotation.z=Math.PI/2; rcs.position.set(side*1.2,0,-.8); rocket.add(rcs);
+  const finLight=new THREE.Mesh(new THREE.BoxGeometry(.08,1.7,.12),detailGold); finLight.position.set(side*1.28,0,1.65); rocket.add(finLight);
+});
+const noseSensor=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x0891b2,emissiveIntensity:2})); noseSensor.position.z=-4.72; rocket.add(noseSensor);
+const exhaustParticles=[];
+for(let i=0;i<36;i++) {
+  const s=glowSprite(i%4===0?0x67e8f9:0xf97316,.45+Math.random()*1.1);
+  s.position.set((Math.random()-.5)*1.2,(Math.random()-.5)*1.2,3.8+Math.random()*5); s.userData.speed=4+Math.random()*8; rocket.add(s); exhaustParticles.push(s);
+}
+
+const hangarGrid=new THREE.GridHelper(8,16,0x22d3ee,0x1e3a8a); hangarGrid.position.y=-1.82; hangarScene.add(hangarGrid);
+const hangarBack=new THREE.Mesh(new THREE.BoxGeometry(7,4,.25),material(0x111c31,{metalness:.75,roughness:.35})); hangarBack.position.set(0,.2,-3); hangarScene.add(hangarBack);
+for(let i=0;i<5;i++) { const strip=new THREE.Mesh(new THREE.BoxGeometry(.08,3.2,.08),new THREE.MeshBasicMaterial({color:i%2?0x22d3ee:0xf59e0b})); strip.position.set(-2.8+i*1.4,.2,-2.82); hangarScene.add(strip); }
+const hangarRobot=new THREE.Group(); hangarRobot.position.set(2.5,-1.5,-1.2); hangarScene.add(hangarRobot);
+const robotBase=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.35,20),detailDark); hangarRobot.add(robotBase);
+const robotArm=new THREE.Group(); robotArm.position.y=.3; hangarRobot.add(robotArm);
+const arm1=new THREE.Mesh(new THREE.BoxGeometry(.28,1.8,.28),detailMetal); arm1.position.y=.8; arm1.rotation.z=-.35; robotArm.add(arm1);
+const arm2=new THREE.Mesh(new THREE.BoxGeometry(.22,1.35,.22),detailGold); arm2.position.set(-.45,1.65,0); arm2.rotation.z=.7; robotArm.add(arm2);
+const robotClaw=new THREE.Mesh(new THREE.TorusGeometry(.22,.06,8,16),detailMetal); robotClaw.position.set(-.95,2.15,0); robotArm.add(robotClaw);
+const toolCart=new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,.8),material(0xb45309,{metalness:.65})); toolCart.position.set(-2.7,-1.25,-1); hangarScene.add(toolCart);
+for(let i=0;i<4;i++) { const tool=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.65,8),detailMetal); tool.position.set(-3.05+i*.22,-.65,-1); tool.rotation.z=(i-1.5)*.2; hangarScene.add(tool); }
+const hangarCyanLight=new THREE.PointLight(0x22d3ee,18,12); hangarCyanLight.position.set(-2,2,2); hangarScene.add(hangarCyanLight);
+const hangarPinkLight=new THREE.PointLight(0xfb7185,12,10); hangarPinkLight.position.set(3,1,1); hangarScene.add(hangarPinkLight);
+const nebulaSprites=[];
+[[-45,25,-120,0x7c3aed,45],[45,5,-140,0x0891b2,55],[0,35,-180,0xbe185d,40]].forEach(([x,y,z,color,size])=>{ const s=glowSprite(color,size); s.position.set(x,y,z); s.material.opacity=.18; scene.add(s); nebulaSprites.push(s); });
+
+function updateGraphics(dt,t) {
+  earthClouds.rotation.y+=dt*.035; cityLights.material.opacity=.48+Math.sin(t*2)*.1;
+  satelliteDetailMats.beacon.emissiveIntensity=1.5+Math.sin(t*5)*1.1;
+  backgroundSatellites.forEach(s=>{ if(s.mesh.userData.beacon) s.mesh.userData.beacon.scale.setScalar(1+Math.sin(t*5)*.35); });
+  parts.forEach(p=>{ if(p.userData.beacon) p.userData.beacon.scale.setScalar(1+Math.sin(t*6+p.position.x)*.35); });
+  const active=state==='flying'||state==='countdown';
+  exhaustParticles.forEach(p=>{
+    p.visible=active; if(!active) return; p.position.z+=p.userData.speed*dt;
+    if(p.position.z>12) { p.position.z=3.8; p.position.x=(Math.random()-.5)*1.2; p.position.y=(Math.random()-.5)*1.2; }
+    p.material.opacity=Math.max(0,1-(p.position.z-3.8)/8)*.75;
+  });
+  if(state==='hangar') { hangarRobot.rotation.y=Math.sin(t*.8)*.45; hangarRing.rotation.z+=dt*.35; hangarPartMeshes.forEach((m,i)=>{ if(m.visible) m.rotation.y+=dt*(.5+i%3*.2); }); }
+  nebulaSprites.forEach((s,i)=>{ s.material.opacity=.14+Math.sin(t*.5+i)*.05; });
+}
 
 let state='ready', score=0, collected=0, fuel=100, altitude=0, speed=18, countdown=3.2;
 let steer=0, boost=false, elapsed=0, spawnTimer=0, partTimer=0, shake=0, orbitTime=0, deployedSat=null;
@@ -475,6 +679,7 @@ function update(dt,now) {
   planetList.forEach((p,i)=>{ p.mesh.rotation.y+=dt*(.035+i*.008); p.label.position.set(p.mesh.position.x,p.mesh.position.y+p.radius+2,p.mesh.position.z); });
   backgroundSatellites.forEach((s,i)=>{ s.angle+=dt*s.speed; s.mesh.position.set(Math.cos(s.angle)*s.radius,earth.position.y+8+Math.sin(s.angle*1.3)*9,earth.position.z+Math.sin(s.angle)*s.radius); s.mesh.rotation.y+=dt*.5; });
   orbitRing.rotation.z+=dt*.025; orbitRing2.rotation.z-=dt*.018;
+  updateGraphics(dt,t);
   flame.scale.set(1+Math.sin(t*35)*.12,1+Math.sin(t*29)*.12,1+Math.sin(t*41)*.2);
   if (state==='ready') { rocket.position.y=-3.5+Math.sin(t*2)*.12; rocket.rotation.y=Math.sin(t*.5)*.08; }
   if (state==='countdown') {
@@ -518,10 +723,10 @@ function update(dt,now) {
 
 function animate(now) {
   requestAnimationFrame(animate);
-  try { const dt=Math.min((now-(animate.last||now))/1000,.05); animate.last=now; update(dt,now); renderer.render(scene,camera); if(state==='hangar') { hangarSat.rotation.y+=dt*.6; hangarRenderer.render(hangarScene,hangarCamera); } }
+  try { const dt=Math.min((now-(animate.last||now))/1000,.05); animate.last=now; update(dt,now); if(fxOn) composer.render(); else renderer.render(scene,camera); if(state==='hangar') { hangarSat.rotation.y+=dt*.6; hangarRenderer.render(hangarScene,hangarCamera); } }
   catch(err) { window.__appRuntimeError=String(err); console.error(err); }
 }
-function resize() { camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); if(state==='hangar') resizeHangar(); }
+function resize() { camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); if(state==='hangar') resizeHangar(); }
 addEventListener('resize',resize);
 
 addEventListener('keydown',e=>{
@@ -542,9 +747,11 @@ function holdButton(id,key) {
 }
 holdButton('leftBtn','left'); holdButton('rightBtn','right'); holdButton('boostBtn','boost');
 $('deployBtn').addEventListener('click',deploySatellite); $('launchBtn').addEventListener('click',startMission); $('replayBtn').addEventListener('click',startMission);
+function updateFxButton() { $('fxBtn').textContent=fxOn?'✨ FX ON':'✨ FX OFF'; $('fxBtn').classList.toggle('off',!fxOn); }
+$('fxBtn').addEventListener('click',()=>{ fxOn=!fxOn; updateFxButton(); }); updateFxButton();
 
 // Read-only state for checking the game in a browser.
-window.__appDebug=()=>({state,score,collected,fuel,altitude,rocketX:rocket.position.x,parts:parts.map(p=>({x:p.position.x,z:p.position.z})),asteroids:asteroids.map(a=>({x:a.position.x,z:a.position.z})),deployed:!!deployedSat,runtimeError:window.__appRuntimeError||null,build:{...satelliteBuild},planets:planetList.map(p=>p.name)});
+window.__appDebug=()=>({state,score,collected,fuel,altitude,rocketX:rocket.position.x,parts:parts.map(p=>({x:p.position.x,z:p.position.z})),asteroids:asteroids.map(a=>({x:a.position.x,z:a.position.z})),deployed:!!deployedSat,runtimeError:window.__appRuntimeError||null,fxOn,build:{...satelliteBuild},hangarParts:hangarPartDefs.length,installedParts:installedParts.size,planets:planetList.map(p=>p.name)});
 updateHUD(); requestAnimationFrame(animate);
 </script>
 </body>
