@@ -18,6 +18,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 
 | `nasa-space-launch/index.html` | **NASA Space Launch 3D** — build a satellite in a 3D Hangar with a body, solar panels and antenna, launch a rocket, collect 5 parts, dodge asteroids and deploy your satellite. Includes color-rich Earth, Mars, Jupiter and ringed Saturn, keyboard and phone controls. |
 
+| `chess-ai/index.html` | **Chess vs AI** — a calm, clean 2D chess game. Play against Easy, Medium, or Hard AI, with legal-move hints, undo, board flip, castling, en passant, pawn promotion, checkmate, and stalemate. |
+
 ## Run ALL pages with server.js 🖥️
 One Node.js server serves **every HTML page** in this repo, plus the shared login/rental API:
 
