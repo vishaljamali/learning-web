@@ -20,6 +20,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 
 | `chess-ai/index.html` | **Chess vs AI** — a calm, clean 2D chess game. Play White against Easy, Medium, or Hard AI, with legal-move hints, undo, board flip, castling, en passant, pawn promotion, checkmate, and stalemate. |
 
+| `dino-animation/index.html` | **Dino Dance!** — a colorful 20-second looping canvas movie with a dancing green dinosaur, moving clouds, flowers, music notes, captions, play/pause, restart, speed control, and a scrubable timeline. |
+
 ## Run ALL pages with server.js 🖥️
 One Node.js server serves **every HTML page** in this repo, plus the shared login/rental API:
 
@@ -41,6 +43,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | My Renters | `http://localhost:8787/owner-desk/index.html` |
 | Signal Cabin — Train Control | `http://localhost:8787/train-control/index.html` |
 | NASA Space Launch 3D | `http://localhost:8787/nasa-space-launch/index.html` |
+| Dino Dance! | `http://localhost:8787/dino-animation/index.html` |
 
 Folder links like `/student-rental` also work (they open `index.html`). Any new `.html` file you add is served automatically — no server edit needed! Check `GET /api/pages` to see the live list. Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 

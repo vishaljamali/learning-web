@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dino Dance! — Animated Movie</title>
+<style>
+  :root {
+    --ink: #24123f;
+    --purple: #7b2ff7;
+    --pink: #ff4fa3;
+    --yellow: #ffd93d;
+    --mint: #4ef0b6;
+    --cyan: #00e5ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 28px 0;
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 15% 15%, rgba(255, 217, 61, .35), transparent 28%),
+      radial-gradient(circle at 85% 20%, rgba(0, 229, 255, .35), transparent 30%),
+      linear-gradient(145deg, #fff3b0, #ffc6e5 45%, #b8f5ff);
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(3px 3px at 20px 30px, #fff, transparent),
+      radial-gradient(2px 2px at 90px 80px, #7b2ff7, transparent),
+      radial-gradient(3px 3px at 160px 40px, #ff4fa3, transparent);
+    background-size: 240px 180px;
+    opacity: .35;
+    animation: twinkle 3s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { to { opacity: .7; } }
+  .app {
+    position: relative;
+    width: min(1000px, calc(100% - 28px));
+    margin: 0 auto;
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  .badge {
+    display: inline-block;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.75);
+    border: 2px solid rgba(123,47,247,.18);
+    color: #6426c9;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+  }
+  h1 {
+    margin: 10px 0 4px;
+    font-size: clamp(38px, 8vw, 72px);
+    line-height: 1;
+    letter-spacing: -2px;
+    background: linear-gradient(90deg, var(--pink), var(--purple), var(--cyan), var(--pink));
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: rainbow 5s linear infinite;
+  }
+  @keyframes rainbow { to { background-position: 250% center; } }
+  header p { margin: 10px 0 0; font-size: 16px; font-weight: 700; color: #59426f; }
+  .movie-shell {
+    padding: 10px;
+    border-radius: 30px;
+    background: linear-gradient(135deg, #ff4fa3, #ffd93d, #00e5ff, #7b2ff7);
+    background-size: 300% 300%;
+    animation: borderFlow 7s ease infinite;
+    box-shadow: 0 24px 60px rgba(76, 35, 120, .28);
+  }
+  @keyframes borderFlow { 50% { background-position: 100% 50%; } }
+  .stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 21px;
+    background: #79d9ff;
+    isolation: isolate;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .movie-tag {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 3;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(36, 18, 63, .72);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    backdrop-filter: blur(6px);
+  }
+  .caption {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 28px);
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: rgba(36, 18, 63, .82);
+    color: #fff;
+    font-size: clamp(13px, 2.2vw, 19px);
+    font-weight: 900;
+    text-align: center;
+    box-shadow: 0 5px 18px rgba(0,0,0,.2);
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(36, 18, 63, .42);
+    backdrop-filter: blur(3px);
+    transition: opacity .35s, visibility .35s;
+  }
+  .start-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .start-overlay .dino-emoji { font-size: clamp(52px, 10vw, 92px); animation: bob 1.2s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(-10px) rotate(5deg); } }
+  .start-overlay h2 { margin: 0; color: #fff; font-size: clamp(24px, 5vw, 42px); text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  button, input { font: inherit; }
+  button {
+    border: 0;
+    cursor: pointer;
+    border-radius: 14px;
+    padding: 11px 17px;
+    font-weight: 900;
+    color: var(--ink);
+    background: linear-gradient(180deg, #fff27a, #ffc928);
+    box-shadow: 0 4px 0 #b87800, 0 8px 18px rgba(0,0,0,.18);
+    transition: transform .12s, box-shadow .12s;
+  }
+  button:hover { transform: translateY(-2px); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b87800; }
+  button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  #startButton { font-size: clamp(16px, 2.5vw, 21px); padding: 13px 24px; }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px 8px 5px;
+  }
+  #playPause { background: linear-gradient(180deg, #8dffcf, #35d99a); box-shadow: 0 4px 0 #168a60; }
+  #restart { background: linear-gradient(180deg, #bdf3ff, #63d9f5); box-shadow: 0 4px 0 #167d99; }
+  #speed { background: linear-gradient(180deg, #ffd0eb, #ff8fc5); box-shadow: 0 4px 0 #b84b83; }
+  .timeline { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; }
+  input[type="range"] {
+    --progress: 0%;
+    width: 100%;
+    height: 10px;
+    appearance: none;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #7b2ff7 var(--progress), rgba(36,18,63,.15) var(--progress));
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ff4fa3;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  #timeLabel { min-width: 82px; font-size: 13px; font-weight: 900; color: #59426f; }
+  .tip { text-align: center; margin: 16px 0 0; color: #59426f; font-size: 14px; font-weight: 700; }
+  footer { text-align: center; margin-top: 14px; font-size: 12px; color: #6c5580; }
+  footer a { color: #6426c9; font-weight: 900; }
+  @media (max-width: 600px) {
+    body { padding: 18px 0; }
+    .movie-shell { padding: 6px; border-radius: 22px; }
+    .stage { border-radius: 16px; }
+    .movie-tag { top: 8px; left: 8px; font-size: 9px; }
+    .caption { bottom: 8px; padding: 7px 11px; }
+    .controls { gap: 8px; padding: 12px 4px 3px; }
+    button { padding: 10px 12px; font-size: 13px; }
+    .timeline { order: 5; flex-basis: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="badge">HTML5 + CSS + JAVASCRIPT</div>
+    <h1>DINO DANCE!</h1>
+    <p>Press play and watch your dino go! 🦖</p>
+  </header>
+
+  <section class="movie-shell" aria-label="Dino Dance animated movie">
+    <div class="stage">
+      <canvas id="scene" width="960" height="540" aria-label="A green dinosaur dancing in a colorful prehistoric world"></canvas>
+      <div class="movie-tag">🦖 DINO DANCE · 20 SEC LOOP</div>
+      <div class="caption" id="caption" aria-live="polite">Press play to start the show!</div>
+      <div class="start-overlay" id="startOverlay">
+        <div class="dino-emoji">🦖</div>
+        <h2>Ready to dance?</h2>
+        <button id="startButton" type="button">▶ PLAY MOVIE</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="playPause" type="button" aria-pressed="false">▶ PLAY</button>
+      <button id="restart" type="button">↺ RESTART</button>
+      <button id="speed" type="button" aria-label="Change movie speed">SPEED: 1×</button>
+      <div class="timeline">
+        <input id="progress" type="range" min="0" max="20" step="0.01" value="0" aria-label="Movie progress">
+        <span id="timeLabel">0.0 / 20s</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="tip">Try pause, restart, speed, and the colorful slider! 🎛️</p>
+  <footer>Made with <b>HTML5 Canvas</b>, <b>JavaScript</b> and <b>CSS</b> · <a href="../index.html">← Back to all projects</a></footer>
+</main>
+
+<script>
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const caption = document.getElementById('caption');
+  const startOverlay = document.getElementById('startOverlay');
+  const playPause = document.getElementById('playPause');
+  const restart = document.getElementById('restart');
+  const speedButton = document.getElementById('speed');
+  const progress = document.getElementById('progress');
+  const timeLabel = document.getElementById('timeLabel');
+
+  const W = 960, H = 540, GROUND = 430, DURATION = 20;
+  const captions = [
+    { start: 0, end: 4, text: 'Hello! I am Dino! 👋' },
+    { start: 4, end: 8, text: 'Dino does a little dance! 💃' },
+    { start: 8, end: 12, text: 'Look at those moving clouds! ☁️' },
+    { start: 12, end: 16, text: 'Jump, jump, hooray! 🦘' },
+    { start: 16, end: 20, text: 'The end... for now! 🌈' }
+  ];
+  const speeds = [1, 1.5, 2];
+  let speedIndex = 0;
+  let playing = false;
+  let time = 0;
+  let last = performance.now();
+
+  function fitCanvas() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * ratio;
+    canvas.height = H * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  function ellipse(x, y, rx, ry, fill, stroke, line = 0) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke && line) { ctx.strokeStyle = stroke; ctx.lineWidth = line; ctx.stroke(); }
+  }
+
+  function rounded(x, y, w, h, r, fill, stroke, line = 0) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke && line) { ctx.strokeStyle = stroke; ctx.lineWidth = line; ctx.stroke(); }
+  }
+
+  function star(x, y, radius, color, rotation = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + i * Math.PI / 5;
+      const r = i % 2 === 0 ? radius : radius * .45;
+      const px = Math.cos(angle) * r, py = Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function cloud(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ellipse(-42, 8, 42, 24, 'rgba(255,255,255,.92)');
+    ellipse(0, 0, 48, 34, 'rgba(255,255,255,.92)');
+    ellipse(48, 10, 38, 22, 'rgba(255,255,255,.92)');
+    rounded(-48, 8, 100, 28, 14, 'rgba(255,255,255,.92)');
+    ctx.restore();
+  }
+
+  function palm(x, y, scale, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#8a5a35';
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-12, -80, 8, -155);
+    ctx.stroke();
+    ctx.translate(8, -155);
+    ctx.rotate(Math.sin(t * 2) * .05);
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate(i * Math.PI / 3);
+      ellipse(48, 0, 58, 17, i % 2 ? '#2f9e57' : '#43bd63', '#23753f', 3);
+      ctx.restore();
+    }
+    ellipse(0, 0, 15, 15, '#8a5a35');
+    ctx.restore();
+  }
+
+  function flower(x, y, color, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(t * 3 + x) * .08);
+    ctx.strokeStyle = '#287a45';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -28); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      ellipse(Math.cos(a) * 9, -28 + Math.sin(a) * 9, 7, 7, color);
+    }
+    ellipse(0, -28, 6, 6, '#ffd93d');
+    ctx.restore();
+  }
+
+  function limb(x1, y1, x2, y2) {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#245c3a';
+    ctx.lineWidth = 28;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#65c466';
+    ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ellipse(x2 + 8, y2 + 3, 25, 11, '#65c466', '#245c3a', 5);
+  }
+
+  function drawDino(t) {
+    const dance = Math.sin(t * 4);
+    const bounce = Math.abs(Math.sin(t * 4)) * 14;
+    const x = 480 + dance * 70;
+    const y = GROUND - bounce;
+    const wag = Math.sin(t * 5) * 24;
+
+    ellipse(x, GROUND + 8, 105 - bounce * 2, 18 - bounce * .3, 'rgba(36,18,63,.20)');
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(dance * .055);
+
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#245c3a';
+    ctx.lineWidth = 48;
+    ctx.beginPath(); ctx.moveTo(-55, -115); ctx.quadraticCurveTo(-145, -120 + wag, -190, -155 + wag); ctx.stroke();
+    ctx.strokeStyle = '#65c466';
+    ctx.lineWidth = 34;
+    ctx.beginPath(); ctx.moveTo(-55, -115); ctx.quadraticCurveTo(-145, -120 + wag, -190, -155 + wag); ctx.stroke();
+
+    const step = Math.sin(t * 8) * 22;
+    limb(-35, -65, -48 + step, -5);
+    limb(28, -65, 42 - step, -5);
+
+    ellipse(0, -120, 78, 92, '#65c466', '#245c3a', 6);
+    ellipse(20, -110, 45, 65, '#b7ed72');
+
+    ctx.fillStyle = '#ffd93d';
+    ctx.strokeStyle = '#245c3a';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) {
+      const sy = -175 + i * 38;
+      ctx.beginPath();
+      ctx.moveTo(-62, sy);
+      ctx.lineTo(-98, sy + 15);
+      ctx.lineTo(-60, sy + 28);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    ellipse(45, -220, 70, 62, '#65c466', '#245c3a', 6);
+    rounded(48, -218, 108, 58, 26, '#65c466', '#245c3a', 6);
+    ellipse(132, -202, 5, 4, '#245c3a');
+
+    const blink = (t % 3.2) < .14;
+    if (blink) {
+      ctx.strokeStyle = '#245c3a';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(62, -240); ctx.lineTo(86, -240); ctx.stroke();
+    } else {
+      ellipse(74, -240, 17, 19, '#fff', '#245c3a', 4);
+      ellipse(80, -238, 7, 9, '#24123f');
+      ellipse(83, -242, 2.5, 3, '#fff');
+    }
+
+    ctx.strokeStyle = '#245c3a';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(91, -195, 25, .12 * Math.PI, .88 * Math.PI); ctx.stroke();
+
+    const arm = Math.sin(t * 6) * 12;
+    ctx.strokeStyle = '#245c3a';
+    ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.moveTo(48, -137); ctx.lineTo(103, -112 + arm); ctx.stroke();
+    ctx.strokeStyle = '#65c466';
+    ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.moveTo(48, -137); ctx.lineTo(103, -112 + arm); ctx.stroke();
+    ctx.strokeStyle = '#245c3a';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(103, -112 + arm); ctx.lineTo(116, -119 + arm); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(103, -112 + arm); ctx.lineTo(116, -105 + arm); ctx.stroke();
+
+    ctx.restore();
+
+    const notes = ['♪', '♫', '♪', '✦'];
+    for (let i = 0; i < notes.length; i++) {
+      const a = t * 1.4 + i * Math.PI / 2;
+      const nx = x + Math.cos(a) * (135 + i * 8);
+      const ny = y - 185 + Math.sin(a) * 75;
+      ctx.globalAlpha = .45 + .45 * Math.sin(a + 1);
+      ctx.fillStyle = ['#7b2ff7', '#ff4fa3', '#00a8c6', '#ffd93d'][i];
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(notes[i], nx, ny);
+    }
+    ctx.globalAlpha = 1;
+
+    if (bounce > 10) {
+      star(x - 125, y - 90, 13, '#ff4fa3', t);
+      star(x + 135, y - 170, 12, '#ffd93d', -t);
+    }
+  }
+
+  function drawScene(t) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#63d8ff');
+    sky.addColorStop(.62, '#c9f7ff');
+    sky.addColorStop(1, '#fff2a8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(795, 105);
+    ctx.rotate(t * .12);
+    ctx.fillStyle = '#ffd93d';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      rounded(58, -6, 38, 12, 6, '#ffd93d');
+    }
+    ctx.restore();
+    ellipse(795, 105, 58, 58, '#ffd93d', '#ffb800', 6);
+    ellipse(778, 88, 15, 10, 'rgba(255,255,255,.45)');
+
+    cloud(((120 - t * 24) % 1200 + 1200) % 1200 - 100, 115, 1.05);
+    cloud(((510 - t * 15) % 1300 + 1300) % 1300 - 100, 175, .72);
+    cloud(((850 - t * 20) % 1250 + 1250) % 1250 - 100, 70, .85);
+
+    ctx.fillStyle = '#9b7ede';
+    ctx.beginPath();
+    ctx.moveTo(0, 350); ctx.lineTo(130, 205); ctx.lineTo(235, 330); ctx.lineTo(365, 180); ctx.lineTo(520, 350);
+    ctx.lineTo(680, 215); ctx.lineTo(820, 340); ctx.lineTo(960, 230); ctx.lineTo(960, 430); ctx.lineTo(0, 430);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#6fbf73';
+    ctx.beginPath();
+    ctx.moveTo(0, 390);
+    ctx.quadraticCurveTo(170, 285, 340, 390);
+    ctx.quadraticCurveTo(540, 270, 730, 390);
+    ctx.quadraticCurveTo(850, 320, 960, 380);
+    ctx.lineTo(960, 440); ctx.lineTo(0, 440); ctx.closePath(); ctx.fill();
+
+    palm(105, 430, .9, t);
+    palm(865, 430, 1.05, t + 1);
+
+    ctx.fillStyle = '#7bd66a';
+    ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = '#4ea85a';
+    ctx.fillRect(0, GROUND, W, 12);
+    ctx.fillStyle = '#a8ec78';
+    ctx.fillRect(0, GROUND + 12, W, 18);
+
+    for (let i = 0; i < 18; i++) {
+      const gx = ((i * 67 - t * 35) % 1100 + 1100) % 1100 - 60;
+      ctx.strokeStyle = i % 2 ? '#3d9550' : '#65bd5c';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(gx, GROUND + 8); ctx.lineTo(gx - 7, GROUND - 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gx, GROUND + 8); ctx.lineTo(gx + 8, GROUND - 10); ctx.stroke();
+    }
+
+    flower(210, 478, '#ff4fa3', t);
+    flower(715, 495, '#7b2ff7', t + 1);
+    flower(285, 510, '#ffd93d', t + 2);
+    flower(790, 465, '#ff8fc5', t + 3);
+
+    drawDino(t);
+
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('♪', 175 + Math.sin(t) * 20, 250 + Math.cos(t) * 12);
+    ctx.fillText('♫', 760 + Math.cos(t) * 18, 285 + Math.sin(t) * 14);
+  }
+
+  function updateCaption() {
+    const item = captions.find(c => time >= c.start && time < c.end);
+    caption.textContent = item ? item.text : 'Press play to start the show!';
+  }
+
+  function updateUI() {
+    progress.value = time;
+    progress.style.setProperty('--progress', (time / DURATION * 100) + '%');
+    timeLabel.textContent = time.toFixed(1) + ' / 20s';
+    updateCaption();
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    if (playing) startOverlay.classList.add('hidden');
+    playPause.textContent = playing ? '⏸ PAUSE' : '▶ PLAY';
+    playPause.setAttribute('aria-pressed', String(playing));
+  }
+
+  document.getElementById('startButton').addEventListener('click', () => {
+    time = 0;
+    setPlaying(true);
+  });
+  playPause.addEventListener('click', () => setPlaying(!playing));
+  restart.addEventListener('click', () => { time = 0; setPlaying(true); });
+  speedButton.addEventListener('click', () => {
+    speedIndex = (speedIndex + 1) % speeds.length;
+    speedButton.textContent = 'SPEED: ' + speeds[speedIndex] + '×';
+  });
+  progress.addEventListener('input', () => {
+    time = Number(progress.value);
+    drawScene(time);
+    updateUI();
+  });
+  window.addEventListener('keydown', event => {
+    if (event.code === 'Space' && !['INPUT', 'BUTTON'].includes(document.activeElement.tagName)) {
+      event.preventDefault();
+      setPlaying(!playing);
+    }
+  });
+  window.addEventListener('resize', () => { fitCanvas(); drawScene(time); });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, .05);
+    last = now;
+    if (playing) time = (time + dt * speeds[speedIndex]) % DURATION;
+    drawScene(time);
+    updateUI();
+    requestAnimationFrame(loop);
+  }
+
+  fitCanvas();
+  drawScene(0);
+  updateUI();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
