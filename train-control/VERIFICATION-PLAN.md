@@ -84,3 +84,19 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 ## 6. Defect handling
 
 A failed case must record the SRS ID, test ID, steps, actual result, expected result and console evidence. The defect must be fixed and its test rerun before release.
+
+## 7. Editor implementation status
+
+- Editor page: `train-control/index.html` with `editor-model.js`, `editor-render.js`, `editor-ui.js` and `editor.css`.
+- Implemented: palette drag-and-drop and click-to-add, canvas movement, selection, inspector editing, deletion, validation, browser save, JSON file load and JSON export.
+- Real checks performed:
+  - Model tests: 5 of 5 passed with `node --test`.
+  - Browser startup: no console errors; 10 palette items present.
+  - Palette creation: track, point, signal and level crossing created; layout valid.
+  - Mouse drag: track position changed without console errors.
+  - HTML5 palette drop: buffer component added.
+  - Keyboard: arrow movement changed position by 10 units; Delete removed the component after focus preservation was fixed.
+  - Save, New and file-input Load: saved scenario reloaded with 2 components and no errors.
+  - Export: `layout.json` downloaded successfully.
+  - Responsive checks: desktop and 390-pixel phone width; no horizontal overflow and no console errors.
+- Simulation playback, trains, timetable and interlocking controls are not implemented.

@@ -14,7 +14,7 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `dinosaur-3d-movie/index.html` | **Dinosaur World 3D** — a full **30-minute (30:00) 3D movie** in Three.js with 8 chapters, 25 animated dinosaurs & flying reptiles (Brachiosaurus, Triceratops, Stegosaurus, Ankylosaurus, T-Rex, Velociraptors, Pteranodons, river reptile), realistic procedural scale/bump/roughness skin textures, eyelids, tongue and breathing animation, detailed ferns/grass/reeds/mossy rocks/logs, colorful flowers, mushrooms, river pebbles, lily pads, nests, dragonflies, butterflies, layered palm &amp; canopy trees, flowing river with Fresnel reflections and sun glints, volumetric sunbeams, soft clouds, lens flare &amp; film grading, fireflies, volcano eruption with lava & ash, meteor shower & impact, procedural roars/chimes/booms, captions, 1×–16× speed, chapter jumps, 4 camera modes, 1×–16× speed, 4 camera modes, and a Director panel for hero colors, weather, Realism FX and Life Details toggles. Includes 87 extra dinosaur anatomy details plus species-specific calls, footsteps and river splashes. |
 | `student-rental/index.html` | **CampusRent** — a calm, clean student rental app with **student accounts** (log in or sign up; demo password `1234`). Search and filter **24 borrowable items**, save favorites, choose rental days, track active rentals, return one item or **Return all**, claim daily coins, and list your own items. Saves state with `localStorage`. |
 | `owner-desk/index.html` | **My Renters** — owner desk showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
-| `train-control/index.html` | **Signal Cabin — Exact StellwerkSim Track** — uses the exact track layout from the supplied StellwerkSim reference image, with moving trains, signal route buttons, a live timetable, track occupancy, and **Big Screen** mode. Includes pushbutton controls, points, emergency buttons with counters, buzzer, SM's key, hint system, and score. |
+| `train-control/index.html` | **Track Layout Editor** — GUI drag-and-drop editor for creating custom railway layouts from track, switch, signal, platform, buffer and level-crossing components. Includes selection, movement, deletion, validation, save/load and JSON import/export. Editor only; no simulation playback yet. |
 
 | `nasa-space-launch/index.html` | **NASA Space Launch 3D** — build a satellite in a 3D Hangar with **53 installable parts** and an Install All 53 button, launch a rocket, collect 5 parts, dodge asteroids and deploy your satellite. Includes color-rich Earth, Mars, Jupiter and ringed Saturn, keyboard and phone controls. |
 
@@ -41,7 +41,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | Dinosaur World 3D | `http://localhost:8787/dinosaur-3d-movie/index.html` |
 | CampusRent | `http://localhost:8787/student-rental/index.html` |
 | My Renters | `http://localhost:8787/owner-desk/index.html` |
-| Signal Cabin — Train Control | `http://localhost:8787/train-control/index.html` |
+| Track Layout Editor | `http://localhost:8787/train-control/index.html` |
 | NASA Space Launch 3D | `http://localhost:8787/nasa-space-launch/index.html` |
 | Dino Dance! | `http://localhost:8787/dino-animation/index.html` |
 
