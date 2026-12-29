@@ -1,0 +1,69 @@
+# Verification Plan for SRS-STW-001
+
+**Project:** Browser StellwerkSim  
+**Document ID:** VP-STW-001  
+**Version:** 1.0  
+**SRS:** `train-control/SRS.md`  
+**Source plan:** `train-control/REBUILD-PLAN.md`
+
+## 1. Purpose
+
+This plan verifies every SRS requirement. Each test case has a unique ID, references one SRS requirement and links to the source-plan section.
+
+## 2. Test environment and data
+
+- Browser: current desktop Chrome or Chromium.
+- Unit tests: Node.js test runner for graph, interlocking and movement logic.
+- Test widths: 1280 px and 390 px.
+- TS-01: valid scenario with unique IDs and numeric geometry.
+- TS-02: scenario with an occupied section and a conflicting route lock.
+- TS-03: timetable with four trains and a fixed random seed.
+- TS-04: invalid scenario and invalid operator action.
+
+## 3. Entry and exit criteria
+
+**Entry:** SRS and source plan are available, test data is prepared, and the browser error hook is installed.
+
+**Exit:** all 25 verification cases pass, all SRS IDs are covered, and no critical or high-severity defect remains open.
+
+## 4. Verification cases
+
+| Test ID | SRS ID | Method | Procedure | Expected result | Plan trace |
+| --- | --- | --- | --- | --- | --- |
+| V-001 | SRS-F-001 | Unit and browser | Load TS-01, then load a scenario with a duplicate ID and missing geometry. | TS-01 loads. Invalid records are rejected with an error. | Scenario data; Phase 1 |
+| V-002 | SRS-F-002 | Unit | Validate valid edges and an invalid direct normal-to-reverse edge. | Valid edges pass. Invalid edges are rejected. | Track graph; Phase 1 |
+| V-003 | SRS-F-003 | Unit and browser | Inspect point fields, then attempt to move an occupied or locked point. | Required fields are present. The point movement is rejected. | Points and switches; Phases 2 and 5 |
+| V-004 | SRS-F-004 | Unit and browser | Check initial signal state, then set a safe route and release it. | Signals start at `RED`. Only the engine changes aspects. | Signals; Phase 2 |
+| V-005 | SRS-F-005 | Browser | Press a start-signal button and then an exit-signal button. | A route request is created with the correct two signal IDs. | Route controller; Working sequence step 2 |
+| V-006 | SRS-F-006 | Unit | Request a valid route and routes with invalid direction or point constraints. | Valid route is found. Invalid routes are rejected. | Interlocking engine; Phase 2 |
+| V-007 | SRS-F-007 | Unit | Request a route using TS-02. | Route is rejected. Locks, points and signals remain unchanged. | Interlocking engine; Phase 2 |
+| V-008 | SRS-F-008 | Unit | Set a safe route and inspect all required sections and points. | Sections have the route ID in `lockedBy`. Points have required positions. | Interlocking engine; Working sequence step 5 |
+| V-009 | SRS-F-009 | Browser | Set and release a safe route while watching the signal and route display. | Signal becomes `GREEN` and route display becomes active. Release restores the correct aspect. | Signals and renderer; Working sequence steps 5 and 9 |
+| V-010 | SRS-F-010 | Unit | Load TS-03 and compare train IDs, types and entry times with the timetable. | All trains match the timetable. No unscheduled train appears. | Timetable; Phase 3 |
+| V-011 | SRS-F-011 | Unit and long run | Move trains through multiple edges and inspect every transition. | Positions stay on graph edges and direction remains correct. | Train movement; Phase 3 |
+| V-012 | SRS-F-012 | Unit | Move a train across section boundaries and inspect occupancy after each boundary. | Occupancy changes at entry and exit and matches train position. | Track circuits and train movement; Phase 3 |
+| V-013 | SRS-F-013 | Unit | Inspect a route section before and after the train clears it. | Section remains locked while occupied and is released after clearing. | Route controller; Working sequence step 8 |
+| V-014 | SRS-F-014 | Unit and browser | Run platform, siding and through-train scenarios to arrival. | Arrivals are recorded and related signals and route states are correct. | Timetable and train movement; Phase 3 |
+| V-015 | SRS-F-015 | Unit and browser | Perform route cancellation, emergency point operation and inspect counters. | Route is released, signal becomes `RED`, and each counter increments once. | Advanced operating rules; Phase 5 |
+| V-016 | SRS-F-016 | Browser | Set key out, attempt route setting, then press `ACK`. | Key-out blocks route setting. `ACK` clears the buzzer. | Advanced operating rules; Phase 5 |
+| V-017 | SRS-F-017 | Browser | Pause, resume and change speed while a train is moving. | Pause freezes time and progress. Resume continues. Speed changes the rate. | Simulation clock; Components |
+| V-018 | SRS-F-018 | Unit | Save and reload TS-01, then load TS-04. | IDs and geometry are preserved. Invalid data is rejected. | Scenario persistence; Phases 1 and 6 |
+| V-019 | SRS-F-019 | Browser | Compare rendered component IDs with model IDs and click each control type. | Components map to model IDs. Controls call the interlocking engine. | Browser renderer and controls; Phase 4 |
+| V-020 | SRS-N-001 | Unit | Run TS-03 twice with the same seed and operator actions. | Both runs produce the same state sequence. | Guiding rules; Deterministic design |
+| V-021 | SRS-N-002 | Automated play loop | Run the simulation and assert safety invariants after every update. | No occupied or conflicting route, off-graph movement or locked-point movement occurs. | Guiding rules; Definition of done |
+| V-022 | SRS-N-003 | Browser | Test 1280 px and 390 px widths and toggle Big Screen. | No horizontal document overflow occurs. Big Screen fits the diagram. | Browser renderer; Phases 4 and 6 |
+| V-023 | SRS-N-004 | Browser and unit | Apply TS-04 invalid scenario and invalid action. | A clear error appears and valid state remains unchanged. | Tests; Definition of done |
+| V-024 | SRS-N-005 | Long run | Run for 10 minutes or 1000 updates with console monitoring. | No JavaScript errors or non-finite state values occur. | Tests; Phase 6 |
+| V-025 | SRS-N-006 | Browser accessibility check | Inspect button names and use keyboard navigation for Help and Options. | Buttons have accessible names and keyboard focus. Help and Options open by keyboard. | Browser controls; Phase 4 |
+
+## 5. Traceability and coverage
+
+- SRS requirement IDs: `SRS-F-001` through `SRS-F-019` and `SRS-N-001` through `SRS-N-006`.
+- Verification IDs: `V-001` through `V-025`.
+- Each SRS requirement maps to exactly one verification case in this plan.
+- Each verification case maps back to one SRS requirement and one source-plan section.
+- Coverage is complete when all 25 requirement IDs have a passing test case.
+
+## 6. Defect handling
+
+A failed case must record the SRS ID, test ID, steps, actual result, expected result and console evidence. The defect must be fixed and its test rerun before release.

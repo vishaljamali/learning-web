@@ -1,0 +1,70 @@
+# Software Requirements Specification (SRS)
+
+**Project:** Browser StellwerkSim  
+**Document ID:** SRS-STW-001  
+**Version:** 1.0  
+**Status:** Draft for verification  
+**Source plan:** `train-control/REBUILD-PLAN.md`
+
+## 1. Purpose and scope
+
+This SRS defines the requirements for a browser-based railway signal-box simulation. The system must follow the StellwerkSim working principle using a track graph, interlocking, timetable and train movement. The PDF is a visual reference only.
+
+## 2. Requirement conventions
+
+- Each requirement has a unique ID.
+- Each requirement has measurable acceptance criteria.
+- Each requirement links to a verification case and a source-plan section.
+- `F` means functional or data requirement. `N` means non-functional requirement.
+
+## 3. Required data fields
+
+| Component | Required fields |
+| --- | --- |
+| Track section | `id`, `geometry`, `length`, `circuitId`, `occupied`, `lockedBy`, `edges` |
+| Point | `id`, `geometry`, `position` (`N` or `R`), `common`, `normal`, `reverse`, `lockedBy`, `detected` |
+| Signal | `id`, `geometry`, `aspect` (`RED`, `YELLOW`, `GREEN`), `routeId`, `approachLock` |
+| Route | `id`, `startSignal`, `exitSignal`, `sections`, `points`, `state` |
+| Train | `id`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
+| Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |
+
+Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 465 logical pixels. Curves use polylines; points and signals use x/y coordinates.
+
+## 4. Functional and data requirements
+
+| ID | Requirement | Acceptance criteria | Verification | Plan trace |
+| --- | --- | --- | --- | --- |
+| SRS-F-001 | The system shall load scenario data containing track sections, points, signals, platforms and numeric geometry. | A valid scenario loads successfully. Missing geometry, duplicate IDs or invalid records are rejected with an error. | V-001 | Scenario data; Phase 1 |
+| SRS-F-002 | The system shall represent track connections and allowed travel directions in a graph. | Every edge has valid endpoints. Invalid edges and disallowed direct normal-to-reverse movement are rejected. | V-002 | Track graph; Phase 1 |
+| SRS-F-003 | The system shall store and control point state. | Each point has the required fields. A point cannot move while occupied or route-locked. | V-003 | Points and switches; Phases 2 and 5 |
+| SRS-F-004 | The system shall store signal state. | Each signal has the required fields and starts at `RED`. Aspect changes occur only through the interlocking engine. | V-004 | Signals; Phase 2 |
+| SRS-F-005 | The operator shall be able to request a route using start-signal and exit-signal buttons. | The two-button sequence creates a route request with the correct signal IDs. | V-005 | Route controller; Working sequence step 2 |
+| SRS-F-006 | The interlocking engine shall find routes through the graph. | A valid route is returned only when direction and point constraints are satisfied. Invalid routes are rejected. | V-006 | Interlocking engine; Phase 2 |
+| SRS-F-007 | The engine shall reject routes with occupied sections or conflicting locks. | Rejection leaves route locks, point positions and signal aspects unchanged. | V-007 | Interlocking engine; Phase 2 |
+| SRS-F-008 | A safe route shall lock its sections and set required points. | Every required section has the route ID in `lockedBy`, and every required point has the required position. | V-008 | Interlocking engine; Working sequence step 5 |
+| SRS-F-009 | A cleared route shall update its signal and route display. | The signal becomes `GREEN` and the route display becomes active. Release returns the signal to the correct aspect. | V-009 | Signals and browser renderer; Working sequence steps 5 and 9 |
+| SRS-F-010 | Trains shall come from a timetable. | Train IDs, types and entry times match the timetable. No unscheduled random train is created. | V-010 | Timetable; Phase 3 |
+| SRS-F-011 | Trains shall move along graph edges with correct direction. | Every train position belongs to a graph edge. Direction is correct after each edge transition. | V-011 | Train movement; Phase 3 |
+| SRS-F-012 | Track circuits shall update as trains enter and leave sections. | Occupancy changes at section entry and exit and matches train positions. | V-012 | Track circuits and train movement; Phase 3 |
+| SRS-F-013 | Route sections shall be released only after the train clears them. | A section remains locked while occupied and is released after the train clears it. | V-013 | Route controller; Working sequence step 8 |
+| SRS-F-014 | Arrival and departure shall update the simulation and timetable. | Platform and siding arrivals are recorded, and related signals and route states are correct. | V-014 | Timetable and train movement; Phase 3 |
+| SRS-F-015 | Emergency cancellation and emergency point operation shall update state and counters. | Cancellation releases the route and sets its signal to `RED`. Each emergency action increments its counter once. | V-015 | Advanced operating rules; Phase 5 |
+| SRS-F-016 | The SM key and buzzer shall control panel access and acknowledgement. | Key-out blocks route setting. `ACK` clears the buzzer indication. | V-016 | Advanced operating rules; Phase 5 |
+| SRS-F-017 | The simulation clock shall support pause, resume and speed changes. | Pause stops simulation time and train progress. Resume continues them. Speed changes the update rate. | V-017 | Simulation clock; Components |
+| SRS-F-018 | The system shall save and load valid scenario data. | Save/load preserves IDs and geometry. Invalid scenario data is rejected. | V-018 | Scenario persistence; Phases 1 and 6 |
+| SRS-F-019 | The browser renderer and controls shall use the same component model as the engine. | Every rendered component maps to a model ID. Every control calls the interlocking engine. | V-019 | Browser renderer and controls; Phase 4 |
+
+## 5. Non-functional requirements
+
+| ID | Requirement | Acceptance criteria | Verification | Plan trace |
+| --- | --- | --- | --- | --- |
+| SRS-N-001 | Simulation behavior shall be deterministic for the same scenario seed and operator actions. | Two runs with the same seed and actions produce the same state sequence. | V-020 | Guiding rules; Deterministic design |
+| SRS-N-002 | Safety invariants shall hold during simulation. | No occupied or conflicting route is allowed; no off-graph movement or locked-point movement occurs. | V-021 | Guiding rules; Definition of done |
+| SRS-N-003 | The browser layout shall work on wide screens and phones. | At 1280 px and 390 px widths, the page has no horizontal document overflow. Big Screen fits the diagram. | V-022 | Browser renderer; Phases 4 and 6 |
+| SRS-N-004 | Invalid input shall produce a clear error without corrupting state. | Invalid scenario or action shows a message and leaves valid state unchanged. | V-023 | Tests; Definition of done |
+| SRS-N-005 | The simulation shall remain stable during a long run. | A 10-minute run or 1000 updates completes without JavaScript errors or non-finite state values. | V-024 | Tests; Phase 6 |
+| SRS-N-006 | Controls shall be accessible. | Buttons have accessible names and keyboard focus. Help and Options can be opened by keyboard. | V-025 | Browser controls; Phase 4 |
+
+## 6. Traceability rule
+
+Every requirement ID must appear in the verification plan. Every verification case must reference exactly one SRS requirement and one source-plan section. Coverage is complete only when all requirement IDs have a passing verification case.
