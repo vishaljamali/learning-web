@@ -24,6 +24,18 @@ The PDF is only a visual reference. It is not the final simulation engine.
 6. The same scenario and operator actions must produce repeatable behavior.
 7. The StellwerkSim manual is the reference for operating rules.
 
+## Development and design approach
+
+This is a **modular, data-driven, event-driven and graph-based** design. It is **not hard-coded**.
+
+- **Modular:** scenario, graph, interlocking, train movement, clock, renderer, controls, persistence and tests are separate modules.
+- Data-driven design: railway elements and timetable entries come from scenario JSON.
+- **Event-driven:** button presses and timetable events call the interlocking engine; the engine updates state and notifies the renderer.
+- **Layered:** model → interlocking/movement → renderer/UI. The renderer does not decide safety.
+- **Deterministic:** a scenario seed and timestamp-based clock make repeatable runs possible.
+
+The current simplified app is not the target design. Its hard-coded routes must be replaced by this model.
+
 ## Components
 
 | Component | Responsibility |
@@ -42,6 +54,42 @@ The PDF is only a visual reference. It is not the final simulation engine.
 | Browser controls | Connects buttons to the interlocking engine |
 | Scenario persistence | Saves and loads layout and timetable data |
 | Tests | Checks safety rules, movement and browser behavior |
+
+## Data schema and geometry
+
+Every component must have these common fields:
+
+- `id`: unique string identifier
+- `type`: component type
+- `name`: display name
+- `geometry`: numeric position or polyline
+- `state`: current runtime values
+
+### Required fields
+
+| Component | Required fields and states |
+| --- | --- |
+| Track section | `id`, `geometry`, `length`, `circuitId`, `occupied`, `lockedBy`, `edges` |
+| Point | `id`, `geometry`, `position` (`N` or `R`), `common`, `normal`, `reverse`, `lockedBy`, `detected` |
+| Signal | `id`, `geometry`, `aspect`, `routeId`, `approachLock` |
+| Route | `id`, `startSignal`, `exitSignal`, `sections`, `points`, `state` |
+| Train | `id`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
+| Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |
+
+### Numeric geometry
+
+The reference track image is **1288 × 465 logical pixels**. Use x to the right and y downward. Curves are polylines; points and signals use x/y coordinates. Length is calculated from the polyline. Full scenario data must contain numeric geometry for every component. The example below shows the required format, not a replacement for the complete layout dataset.
+
+```json
+{
+  "canvas": {"width": 1288, "height": 465, "units": "logical pixels"},
+  "components": [
+    {"id": "T001", "type": "trackSection", "geometry": {"points": [[20, 70], [180, 70]]}, "occupied": false, "lockedBy": null},
+    {"id": "P001", "type": "point", "geometry": {"x": 150, "y": 70}, "position": "N", "lockedBy": null},
+    {"id": "S001", "type": "signal", "geometry": {"x": 20, "y": 57}, "aspect": "RED", "routeId": null}
+  ]
+}
+```
 
 ## Working sequence
 
