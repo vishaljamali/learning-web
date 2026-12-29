@@ -17,20 +17,36 @@ This SRS defines the requirements for a browser-based railway signal-box simulat
 - Each requirement links to a verification case and a source-plan section.
 - `F` means functional or data requirement. `N` means non-functional requirement.
 
-## 3. Required data fields
+## 3. Component definitions and types
+
+| Component | Definition | Types | States and parameters |
+| --- | --- | --- | --- |
+| Track section | A rail segment between two graph nodes. | MainLine, PlatformLoop, Siding, Crossover, BlockSection | id, type, geometry, length, circuitId, occupied, lockedBy, edges |
+| Point or switch | A junction connecting track branches. | SinglePoint, CrossoverPoint, GroupPoint | id, type, geometry, position N or R, common, normal, reverse, lockedBy, detected |
+| Signal | A wayside device that controls train permission. | MainSignal, ShuntSignal, HomeSignal, StarterSignal, ProtectionSignal | id, type, geometry, aspect RED, YELLOW, GREEN or dark, routeId, approachLock |
+| Train | A vehicle created from a timetable entry. | Express, Passenger, Goods, Shunter | id, type, currentEdge, direction, progress, routeId, state WAIT, RUN or ARRIVED |
+| Route | An ordered path between a start signal and an exit signal. | TrainRoute, ShuntRoute | id, type, startSignal, exitSignal, sections, points, state REQUESTED, LOCKED, ACTIVE or RELEASED |
+| Track circuit | A section whose occupancy is known. | TrackCircuit | id, occupied, lockedBy |
+| Platform | A stopping area for a train. | Platform | id, trackSectionId, stopPosition |
+| Endpoint | A track termination or boundary. | BufferStop, BlockBoundary | id, type, geometry |
+| Timetable entry | A scheduled train event. | TimetableEntry | trainId, type, entryTime, destination, platform |
+
+Types are scenario-defined. A scenario may use a subset of types, but it may not use an undefined type.
+
+## 4. Required data fields
 
 | Component | Required fields |
 | --- | --- |
-| Track section | `id`, `geometry`, `length`, `circuitId`, `occupied`, `lockedBy`, `edges` |
-| Point | `id`, `geometry`, `position` (`N` or `R`), `common`, `normal`, `reverse`, `lockedBy`, `detected` |
-| Signal | `id`, `geometry`, `aspect` (`RED`, `YELLOW`, `GREEN`), `routeId`, `approachLock` |
-| Route | `id`, `startSignal`, `exitSignal`, `sections`, `points`, `state` |
-| Train | `id`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
+| Track section | `id`, `type`, `geometry`, `length`, `circuitId`, `occupied`, `lockedBy`, `edges` |
+| Point | `id`, `type`, `geometry`, `position` (`N` or `R`), `common`, `normal`, `reverse`, `lockedBy`, `detected` |
+| Signal | `id`, `type`, `geometry`, `aspect` (`RED`, `YELLOW`, `GREEN`), `routeId`, `approachLock` |
+| Route | `id`, `type`, `startSignal`, `exitSignal`, `sections`, `points`, `state` |
+| Train | `id`, `type`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
 | Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |
 
 Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 465 logical pixels. Curves use polylines; points and signals use x/y coordinates.
 
-## 4. Functional and data requirements
+## 5. Functional and data requirements
 
 | ID | Requirement | Acceptance criteria | Verification | Plan trace |
 | --- | --- | --- | --- | --- |
@@ -54,7 +70,14 @@ Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 46
 | SRS-F-018 | The system shall save and load valid scenario data. | Save/load preserves IDs and geometry. Invalid scenario data is rejected. | V-018 | Scenario persistence; Phases 1 and 6 |
 | SRS-F-019 | The browser renderer and controls shall use the same component model as the engine. | Every rendered component maps to a model ID. Every control calls the interlocking engine. | V-019 | Browser renderer and controls; Phase 4 |
 
-## 5. Non-functional requirements
+| SRS-F-020 | The system shall provide a component definition catalog. | Every component has a unique ID, type, geometry and state fields defined in the catalog. | V-026 | Component definitions; Phase 1 |
+| SRS-F-021 | The system shall support scenario-defined track types. | Each track section has a valid type from MainLine, PlatformLoop, Siding, Crossover or BlockSection and numeric geometry. | V-027 | Track section definitions; Phase 1 |
+| SRS-F-022 | The system shall support scenario-defined signal types. | Each signal has a valid type from MainSignal, ShuntSignal, HomeSignal, StarterSignal or ProtectionSignal and a valid aspect. | V-028 | Signal definitions; Phase 2 |
+| SRS-F-023 | The system shall define train types and states. | Each train has a valid type from Express, Passenger, Goods or Shunter and state WAIT, RUN or ARRIVED. | V-029 | Train movement and timetable; Phase 3 |
+| SRS-F-024 | The system shall define route states and allowed transitions. | Routes use REQUESTED, LOCKED, ACTIVE or RELEASED and follow the working sequence. | V-030 | Route controller; Working sequence |
+| SRS-F-025 | The system shall provide a component registry. | Every rendered component and control resolves to a registry ID with type and state. | V-031 | Browser renderer and controls; Phase 4 |
+
+## 6. Non-functional requirements
 
 | ID | Requirement | Acceptance criteria | Verification | Plan trace |
 | --- | --- | --- | --- | --- |
@@ -65,6 +88,8 @@ Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 46
 | SRS-N-005 | The simulation shall remain stable during a long run. | A 10-minute run or 1000 updates completes without JavaScript errors or non-finite state values. | V-024 | Tests; Phase 6 |
 | SRS-N-006 | Controls shall be accessible. | Buttons have accessible names and keyboard focus. Help and Options can be opened by keyboard. | V-025 | Browser controls; Phase 4 |
 
-## 6. Traceability rule
+| SRS-N-007 | Component definitions shall be complete and traceable. | Every component type used in a scenario has a definition and a verification case. | V-032 | Component definitions; Phases 1 and 6 |
+
+## 7. Traceability rule
 
 Every requirement ID must appear in the verification plan. Every verification case must reference exactly one SRS requirement and one source-plan section. Coverage is complete only when all requirement IDs have a passing verification case.

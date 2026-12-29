@@ -19,12 +19,13 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 - TS-02: scenario with an occupied section and a conflicting route lock.
 - TS-03: timetable with four trains and a fixed random seed.
 - TS-04: invalid scenario and invalid operator action.
+- TS-05: component catalog containing every defined component type and state.
 
 ## 3. Entry and exit criteria
 
 **Entry:** SRS and source plan are available, test data is prepared, and the browser error hook is installed.
 
-**Exit:** all 25 verification cases pass, all SRS IDs are covered, and no critical or high-severity defect remains open.
+**Exit:** all 32 verification cases pass, all SRS IDs are covered, and no critical or high-severity defect remains open.
 
 ## 4. Verification cases
 
@@ -56,13 +57,21 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 | V-024 | SRS-N-005 | Long run | Run for 10 minutes or 1000 updates with console monitoring. | No JavaScript errors or non-finite state values occur. | Tests; Phase 6 |
 | V-025 | SRS-N-006 | Browser accessibility check | Inspect button names and use keyboard navigation for Help and Options. | Buttons have accessible names and keyboard focus. Help and Options open by keyboard. | Browser controls; Phase 4 |
 
+| V-026 | SRS-F-020 | Unit and browser | Load TS-05 and inspect the component catalog. | Every component has an ID, type, geometry and state fields. | Component definitions; Phase 1 |
+| V-027 | SRS-F-021 | Unit | Load track sections of each defined track type and one invalid type. | Valid track types and geometry are accepted. Invalid type is rejected. | Track section definitions; Phase 1 |
+| V-028 | SRS-F-022 | Unit and browser | Inspect each defined signal type and aspect. | Valid signal types and aspects are accepted. Invalid type is rejected. | Signal definitions; Phase 2 |
+| V-029 | SRS-F-023 | Unit | Inspect trains from TS-03 and one invalid train type. | Train types and states are valid. Invalid type is rejected. | Train movement and timetable; Phase 3 |
+| V-030 | SRS-F-024 | Unit and browser | Request, lock, activate and release a route. | Route state follows REQUESTED, LOCKED, ACTIVE and RELEASED in order. | Route controller; Working sequence |
+| V-031 | SRS-F-025 | Browser | Compare registry IDs with rendered components and controls. | Every rendered component and control resolves to a registry entry. | Browser renderer and controls; Phase 4 |
+| V-032 | SRS-N-007 | Unit and browser | Scan scenario types and compare them with the catalog and tests. | Every scenario type has a definition and a verification case. | Component definitions; Phases 1 and 6 |
+
 ## 5. Traceability and coverage
 
-- SRS requirement IDs: `SRS-F-001` through `SRS-F-019` and `SRS-N-001` through `SRS-N-006`.
-- Verification IDs: `V-001` through `V-025`.
+- SRS requirement IDs: `SRS-F-001` through `SRS-F-025` and `SRS-N-001` through `SRS-N-007`.
+- Verification IDs: `V-001` through `V-032`.
 - Each SRS requirement maps to exactly one verification case in this plan.
 - Each verification case maps back to one SRS requirement and one source-plan section.
-- Coverage is complete when all 25 requirement IDs have a passing test case.
+- Coverage is complete when all 32 requirement IDs have a passing test case.
 
 ## 6. Defect handling
 
