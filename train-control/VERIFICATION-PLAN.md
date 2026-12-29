@@ -35,18 +35,18 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 | V-001 | SRS-F-001 | Unit and browser | Load TS-01, then load a scenario with a duplicate ID and missing geometry. | TS-01 loads. Invalid records are rejected with an error. | Scenario data; Phase 1 |
 | V-002 | SRS-F-002 | Unit | Validate valid edges and an invalid direct normal-to-reverse edge. | Valid edges pass. Invalid edges are rejected. | Track graph; Phase 1 |
 | V-003 | SRS-F-003 | Unit and browser | Inspect point fields, then attempt to move an occupied or locked point. | Required fields are present. The point movement is rejected. | Points and switches; Phases 2 and 5 |
-| V-004 | SRS-F-004 | Unit and browser | Check initial signal state, then set a safe route and release it. | Signals start at `RED`. Only the engine changes aspects. | Signals; Phase 2 |
+| V-004 | SRS-F-004 | Unit and browser | Check initial signal type and scenario-defined aspect, then set and release a safe route. | Signals start in the defined initial aspect. Only the engine changes aspect or operating mode. | Signals; Phase 2 |
 | V-005 | SRS-F-005 | Browser | Press a start-signal button and then an exit-signal button. | A route request is created with the correct two signal IDs. | Route controller; Working sequence step 2 |
 | V-006 | SRS-F-006 | Unit | Request a valid route and routes with invalid direction or point constraints. | Valid route is found. Invalid routes are rejected. | Interlocking engine; Phase 2 |
 | V-007 | SRS-F-007 | Unit | Request a route using TS-02. | Route is rejected. Locks, points and signals remain unchanged. | Interlocking engine; Phase 2 |
 | V-008 | SRS-F-008 | Unit | Set a safe route and inspect all required sections and points. | Sections have the route ID in `lockedBy`. Points have required positions. | Interlocking engine; Working sequence step 5 |
-| V-009 | SRS-F-009 | Browser | Set and release a safe route while watching the signal and route display. | Signal becomes `GREEN` and route display becomes active. Release restores the correct aspect. | Signals and renderer; Working sequence steps 5 and 9 |
+| V-009 | SRS-F-009 | Browser | Set and release a safe route while watching the signal and route display. | Signal shows the defined clear aspect and route display becomes active. Release restores the defined stop aspect. | Signals and renderer; Working sequence steps 5 and 9 |
 | V-010 | SRS-F-010 | Unit | Load TS-03 and compare train IDs, types and entry times with the timetable. | All trains match the timetable. No unscheduled train appears. | Timetable; Phase 3 |
 | V-011 | SRS-F-011 | Unit and long run | Move trains through multiple edges and inspect every transition. | Positions stay on graph edges and direction remains correct. | Train movement; Phase 3 |
 | V-012 | SRS-F-012 | Unit | Move a train across section boundaries and inspect occupancy after each boundary. | Occupancy changes at entry and exit and matches train position. | Track circuits and train movement; Phase 3 |
 | V-013 | SRS-F-013 | Unit | Inspect a route section before and after the train clears it. | Section remains locked while occupied and is released after clearing. | Route controller; Working sequence step 8 |
 | V-014 | SRS-F-014 | Unit and browser | Run platform, siding and through-train scenarios to arrival. | Arrivals are recorded and related signals and route states are correct. | Timetable and train movement; Phase 3 |
-| V-015 | SRS-F-015 | Unit and browser | Perform route cancellation, emergency point operation and inspect counters. | Route is released, signal becomes `RED`, and each counter increments once. | Advanced operating rules; Phase 5 |
+| V-015 | SRS-F-015 | Unit and browser | Perform route cancellation, emergency point operation and inspect counters. | Route is released, signal shows the defined stop aspect, and each counter increments once. | Advanced operating rules; Phase 5 |
 | V-016 | SRS-F-016 | Browser | Set key out, attempt route setting, then press `ACK`. | Key-out blocks route setting. `ACK` clears the buzzer. | Advanced operating rules; Phase 5 |
 | V-017 | SRS-F-017 | Browser | Pause, resume and change speed while a train is moving. | Pause freezes time and progress. Resume continues. Speed changes the rate. | Simulation clock; Components |
 | V-018 | SRS-F-018 | Unit | Save and reload TS-01, then load TS-04. | IDs and geometry are preserved. Invalid data is rejected. | Scenario persistence; Phases 1 and 6 |
@@ -60,7 +60,7 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 
 | V-026 | SRS-F-020 | Unit and browser | Load TS-05 and inspect the component catalog. | Every component has an ID, type, geometry and state fields. | Component definitions; Phase 1 |
 | V-027 | SRS-F-021 | Unit | Load track sections of each defined track type and one invalid type. | Valid track types and geometry are accepted. Invalid type is rejected. | Track section definitions; Phase 1 |
-| V-028 | SRS-F-022 | Unit and browser | Inspect each defined signal type and aspect. | Valid signal types and aspects are accepted. Invalid type is rejected. | Signal definitions; Phase 2 |
+| V-028 | SRS-F-022 | Unit and browser | Inspect Hauptsignal, Vorsignal, Schutzsignal and Zugdeckungssignal definitions, plus combined main/protection operation and Ersatzsignal mode. | Valid StellwerkSim signal types and modes are accepted. Invalid type is rejected. | Signal definitions; Phase 2 |
 | V-029 | SRS-F-023 | Unit | Inspect trains from TS-03 and one invalid train type. | Train types and states are valid. Invalid type is rejected. | Train movement and timetable; Phase 3 |
 | V-030 | SRS-F-024 | Unit and browser | Request, lock, activate and release a route. | Route state follows REQUESTED, LOCKED, ACTIVE and RELEASED in order. | Route controller; Working sequence |
 | V-031 | SRS-F-025 | Browser | Compare registry IDs with rendered components and controls. | Every rendered component and control resolves to a registry entry. | Browser renderer and controls; Phase 4 |

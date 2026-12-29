@@ -44,7 +44,7 @@ The current simplified app is not the target design. Its hard-coded routes must 
 | Track graph | Connects sections and defines allowed travel direction |
 | Track circuits | Show whether each section is free or occupied |
 | Points and switches | Select the route through a junction |
-| Signals | Show red, yellow or green and control train permission |
+| Signals | Show scenario-defined aspects and control train permission; types are defined in the SRS |
 | Interlocking engine | Finds routes and enforces safety rules |
 | Route controller | Handles route requests, locking, cancellation and release |
 | Timetable | Defines train numbers, types, times and destinations |
@@ -71,7 +71,7 @@ Every component must have these common fields:
 | --- | --- |
 | Track section | `id`, `geometry`, `length`, `circuitId`, `occupied`, `lockedBy`, `edges` |
 | Point | `id`, `geometry`, `position` (`N` or `R`), `common`, `normal`, `reverse`, `lockedBy`, `detected` |
-| Signal | `id`, `geometry`, `aspect`, `routeId`, `approachLock` |
+| Signal | `id`, `type`, `geometry`, `aspect`, `routeId`, `approachLock`, `operatingMode` |
 | Route | `id`, `startSignal`, `exitSignal`, `sections`, `points`, `state` |
 | Train | `id`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
 | Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |

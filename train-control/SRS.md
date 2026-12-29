@@ -24,7 +24,7 @@ This SRS defines the requirements for a browser-based railway signal-box simulat
 | --- | --- | --- | --- |
 | Track section | A rail segment between two graph nodes. | MainLine, PlatformLoop, Siding, Crossover, BlockSection | id, type, geometry, length, circuitId, occupied, lockedBy, edges |
 | Point or switch | A junction connecting track branches. | SinglePoint, CrossoverPoint, GroupPoint | id, type, geometry, position N or R, common, normal, reverse, lockedBy, detected |
-| Signal | A wayside device that controls train permission. | MainSignal, ShuntSignal, HomeSignal, StarterSignal, ProtectionSignal | id, type, geometry, aspect RED, YELLOW, GREEN or dark, routeId, approachLock |
+| Signal | A wayside device that controls train permission. | Hauptsignal, Vorsignal, Schutzsignal (Rangiersignal/Zwerg), Zugdeckungssignal | id, type, geometry, aspect, routeId, approachLock, operatingMode |
 | Train | A vehicle created from a timetable entry. | Express, Passenger, Goods, Shunter | id, type, currentEdge, direction, progress, routeId, state WAIT, RUN or ARRIVED |
 | Route | An ordered path between a start signal and an exit signal. | TrainRoute, ShuntRoute | id, type, startSignal, exitSignal, sections, points, state REQUESTED, LOCKED, ACTIVE or RELEASED |
 | Track circuit | A section whose occupancy is known. | TrackCircuit | id, occupied, lockedBy |
@@ -40,10 +40,12 @@ Types are scenario-defined. A scenario may use a subset of types, but it may not
 | --- | --- |
 | Track section | `id`, `type`, `geometry`, `length`, `circuitId`, `occupied`, `lockedBy`, `edges` |
 | Point | `id`, `type`, `geometry`, `position` (`N` or `R`), `common`, `normal`, `reverse`, `lockedBy`, `detected` |
-| Signal | `id`, `type`, `geometry`, `aspect` (`RED`, `YELLOW`, `GREEN`), `routeId`, `approachLock` |
+| Signal | `id`, `type`, `geometry`, `aspect`, `routeId`, `approachLock`, `operatingMode` |
 | Route | `id`, `type`, `startSignal`, `exitSignal`, `sections`, `points`, `state` |
 | Train | `id`, `type`, `currentEdge`, `direction`, `progress`, `routeId`, `state` |
 | Timetable entry | `trainId`, `type`, `entryTime`, `destination`, `platform` |
+
+Combined main/protection operation is a function, not a separate base signal type. Ersatzsignal is an operating mode for a faulty signal, not a separate signal type.
 
 Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 465 logical pixels. Curves use polylines; points and signals use x/y coordinates.
 
@@ -54,18 +56,18 @@ Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 46
 | SRS-F-001 | The system shall load scenario data containing track sections, points, signals, platforms and numeric geometry. | A valid scenario loads successfully. Missing geometry, duplicate IDs or invalid records are rejected with an error. | V-001 | Scenario data; Phase 1 |
 | SRS-F-002 | The system shall represent track connections and allowed travel directions in a graph. | Every edge has valid endpoints. Invalid edges and disallowed direct normal-to-reverse movement are rejected. | V-002 | Track graph; Phase 1 |
 | SRS-F-003 | The system shall store and control point state. | Each point has the required fields. A point cannot move while occupied or route-locked. | V-003 | Points and switches; Phases 2 and 5 |
-| SRS-F-004 | The system shall store signal state. | Each signal has the required fields and starts at `RED`. Aspect changes occur only through the interlocking engine. | V-004 | Signals; Phase 2 |
+| SRS-F-004 | The system shall store signal state and StellwerkSim signal type. | Each signal has the required fields and starts in its scenario-defined initial aspect. Aspect and operating-mode changes occur only through the interlocking engine. | V-004 | Signals; Phase 2 |
 | SRS-F-005 | The operator shall be able to request a route using start-signal and exit-signal buttons. | The two-button sequence creates a route request with the correct signal IDs. | V-005 | Route controller; Working sequence step 2 |
 | SRS-F-006 | The interlocking engine shall find routes through the graph. | A valid route is returned only when direction and point constraints are satisfied. Invalid routes are rejected. | V-006 | Interlocking engine; Phase 2 |
 | SRS-F-007 | The engine shall reject routes with occupied sections or conflicting locks. | Rejection leaves route locks, point positions and signal aspects unchanged. | V-007 | Interlocking engine; Phase 2 |
 | SRS-F-008 | A safe route shall lock its sections and set required points. | Every required section has the route ID in `lockedBy`, and every required point has the required position. | V-008 | Interlocking engine; Working sequence step 5 |
-| SRS-F-009 | A cleared route shall update its signal and route display. | The signal becomes `GREEN` and the route display becomes active. Release returns the signal to the correct aspect. | V-009 | Signals and browser renderer; Working sequence steps 5 and 9 |
+| SRS-F-009 | A cleared route shall update its signal and route display. | The signal shows the scenario-defined clear aspect and the route display becomes active. Release restores the correct stop aspect. | V-009 | Signals and browser renderer; Working sequence steps 5 and 9 |
 | SRS-F-010 | Trains shall come from a timetable. | Train IDs, types and entry times match the timetable. No unscheduled random train is created. | V-010 | Timetable; Phase 3 |
 | SRS-F-011 | Trains shall move along graph edges with correct direction. | Every train position belongs to a graph edge. Direction is correct after each edge transition. | V-011 | Train movement; Phase 3 |
 | SRS-F-012 | Track circuits shall update as trains enter and leave sections. | Occupancy changes at section entry and exit and matches train positions. | V-012 | Track circuits and train movement; Phase 3 |
 | SRS-F-013 | Route sections shall be released only after the train clears them. | A section remains locked while occupied and is released after the train clears it. | V-013 | Route controller; Working sequence step 8 |
 | SRS-F-014 | Arrival and departure shall update the simulation and timetable. | Platform and siding arrivals are recorded, and related signals and route states are correct. | V-014 | Timetable and train movement; Phase 3 |
-| SRS-F-015 | Emergency cancellation and emergency point operation shall update state and counters. | Cancellation releases the route and sets its signal to `RED`. Each emergency action increments its counter once. | V-015 | Advanced operating rules; Phase 5 |
+| SRS-F-015 | Emergency cancellation and emergency point operation shall update state and counters. | Cancellation releases the route and sets the signal to its scenario-defined stop aspect. Each emergency action increments its counter once. | V-015 | Advanced operating rules; Phase 5 |
 | SRS-F-016 | The SM key and buzzer shall control panel access and acknowledgement. | Key-out blocks route setting. `ACK` clears the buzzer indication. | V-016 | Advanced operating rules; Phase 5 |
 | SRS-F-017 | The simulation clock shall support pause, resume and speed changes. | Pause stops simulation time and train progress. Resume continues them. Speed changes the update rate. | V-017 | Simulation clock; Components |
 | SRS-F-018 | The system shall save and load valid scenario data. | Save/load preserves IDs and geometry. Invalid scenario data is rejected. | V-018 | Scenario persistence; Phases 1 and 6 |
@@ -73,7 +75,7 @@ Geometry must use numeric canvas coordinates. The reference canvas is 1288 × 46
 
 | SRS-F-020 | The system shall provide a component definition catalog. | Every component has a unique ID, type, geometry and state fields defined in the catalog. | V-026 | Component definitions; Phase 1 |
 | SRS-F-021 | The system shall support scenario-defined track types. | Each track section has a valid type from MainLine, PlatformLoop, Siding, Crossover or BlockSection and numeric geometry. | V-027 | Track section definitions; Phase 1 |
-| SRS-F-022 | The system shall support scenario-defined signal types. | Each signal has a valid type from MainSignal, ShuntSignal, HomeSignal, StarterSignal or ProtectionSignal and a valid aspect. | V-028 | Signal definitions; Phase 2 |
+| SRS-F-022 | The system shall support StellwerkSim signal types. | Each signal has a valid type from Hauptsignal, Vorsignal, Schutzsignal (Rangiersignal/Zwerg) or Zugdeckungssignal, plus the scenario-defined aspect and operating mode. Combined main/protection operation is supported as a function. | V-028 | Signal definitions; Phase 2 |
 | SRS-F-023 | The system shall define train types and states. | Each train has a valid type from Express, Passenger, Goods or Shunter and state WAIT, RUN or ARRIVED. | V-029 | Train movement and timetable; Phase 3 |
 | SRS-F-024 | The system shall define route states and allowed transitions. | Routes use REQUESTED, LOCKED, ACTIVE or RELEASED and follow the working sequence. | V-030 | Route controller; Working sequence |
 | SRS-F-025 | The system shall provide a component registry. | Every rendered component and control resolves to a registry ID with type and state. | V-031 | Browser renderer and controls; Phase 4 |

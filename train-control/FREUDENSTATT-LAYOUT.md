@@ -61,7 +61,7 @@ Positions are approximate visual reads. Band assignments marked with `/` or `ver
 ## Component definitions and required fields
 
 - Every component must have `id`, `type`, `name`, `geometry` and `state`.
-- Signals require an ID, type, x/y position and aspect.
+- Signals require an ID, StellwerkSim signal type, x/y position, scenario-defined aspect and operating mode. The authoritative type catalog is in the SRS.
 - Points/switches require an ID, type, x/y position, normal/reverse branches and lock state.
 - Track sections require an ID, type, polyline, length and occupancy/lock state.
 - Trains require an ID, type, current edge, direction, progress and state.
