@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NASA Space Launch 3D</title>
+<style>
+  :root { --cyan:#22d3ee; --blue:#3b82f6; --yellow:#fde047; --pink:#fb7185; --ink:#07111f; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#020617; color:#fff;
+    font-family:"Trebuchet MS",system-ui,sans-serif; user-select:none; }
+  button,a { -webkit-tap-highlight-color:transparent; }
+  #scene { position:fixed; inset:0; }
+  #scene canvas { display:block; width:100%; height:100%; }
+  .space-glow { position:fixed; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(circle at 50% 105%,rgba(34,211,238,.18),transparent 42%),
+               radial-gradient(circle at 10% 10%,rgba(59,130,246,.12),transparent 35%); }
+  .vignette { position:fixed; inset:0; pointer-events:none; z-index:2;
+    background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,.5) 100%); }
+  .hud { position:fixed; inset:0; z-index:5; pointer-events:none; }
+  .topbar { position:absolute; top:14px; left:14px; right:14px; display:flex; align-items:flex-start;
+    justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:9px; color:#fff; text-decoration:none; pointer-events:auto;
+    padding:8px 12px; border-radius:14px; background:rgba(7,17,31,.72); border:1px solid rgba(103,232,249,.35);
+    backdrop-filter:blur(12px); box-shadow:0 8px 25px rgba(0,0,0,.25); }
+  .brand .nasa-dot { width:29px; height:29px; display:grid; place-items:center; border-radius:50%;
+    background:linear-gradient(135deg,#1d4ed8,#0ea5e9); color:#fff; font-size:10px; font-weight:900;
+    box-shadow:0 0 18px rgba(34,211,238,.65); }
+  .brand b { display:block; font-size:13px; letter-spacing:1px; }
+  .brand small { display:block; color:#a5f3fc; font-size:9px; letter-spacing:1.4px; margin-top:2px; }
+  .stats { display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end; }
+  .stat { min-width:76px; padding:8px 11px; border-radius:13px; background:rgba(7,17,31,.72);
+    border:1px solid rgba(255,255,255,.17); backdrop-filter:blur(12px); text-align:center; }
+  .stat span { display:block; color:#94a3b8; font-size:9px; font-weight:900; letter-spacing:1.2px; }
+  .stat b { display:block; margin-top:2px; color:var(--yellow); font-size:17px; }
+  .stat.parts b { color:#67e8f9; }
+  .objective { position:absolute; top:91px; left:50%; transform:translateX(-50%); max-width:calc(100% - 28px);
+    padding:9px 16px; border-radius:999px; background:rgba(7,17,31,.7); border:1px solid rgba(34,211,238,.35);
+    color:#cffafe; font-size:12px; font-weight:800; text-align:center; white-space:nowrap; backdrop-filter:blur(10px); }
+  .objective.ready { color:#052e16; background:linear-gradient(90deg,#a7f3d0,#fde047); border-color:#fff;
+    animation:pulse 1s infinite alternate; }
+  @keyframes pulse { to { box-shadow:0 0 28px rgba(253,224,71,.8); transform:translateX(-50%) scale(1.04); } }
+  .toast { position:absolute; top:137px; left:50%; transform:translate(-50%,-8px); opacity:0;
+    padding:10px 17px; border-radius:12px; background:rgba(7,17,31,.9); border:1px solid rgba(255,255,255,.25);
+    color:#fff; font-size:13px; font-weight:800; text-align:center; transition:.2s; max-width:90%; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  .controls { position:absolute; left:14px; right:14px; bottom:14px; display:flex; align-items:flex-end;
+    justify-content:space-between; gap:10px; pointer-events:none; }
+  .steer, .action-group { display:flex; gap:8px; pointer-events:auto; }
+  .controls button { touch-action:none; cursor:pointer; color:#fff; font:900 14px "Trebuchet MS",system-ui,sans-serif;
+    border:1px solid rgba(255,255,255,.35); border-radius:16px; padding:13px 16px; min-width:54px; min-height:50px;
+    background:rgba(7,17,31,.78); backdrop-filter:blur(10px); box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3); }
+  .controls button:active { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .controls .boost { background:linear-gradient(135deg,#f59e0b,#fde047); color:#422006; border-color:#fef08a; }
+  .controls .deploy { background:linear-gradient(135deg,#0891b2,#22d3ee); color:#082f49; border-color:#a5f3fc; }
+  .controls .deploy.ready { animation:deployGlow .7s infinite alternate; }
+  @keyframes deployGlow { to { box-shadow:0 0 30px #22d3ee,0 5px 0 #0e7490; transform:translateY(-2px); } }
+  .hint { position:absolute; bottom:76px; left:50%; transform:translateX(-50%); color:#cbd5e1; font-size:11px;
+    text-align:center; text-shadow:0 2px 5px #000; white-space:nowrap; }
+  .overlay { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:18px;
+    background:rgba(2,6,23,.48); backdrop-filter:blur(8px); }
+  .modal { width:min(540px,100%); max-height:calc(100vh - 36px); overflow:auto; padding:28px; border-radius:26px;
+    background:linear-gradient(145deg,rgba(15,23,42,.96),rgba(7,17,31,.96)); border:1px solid rgba(103,232,249,.5);
+    box-shadow:0 0 0 3px rgba(34,211,238,.12),0 25px 80px rgba(0,0,0,.65),0 0 55px rgba(59,130,246,.2); text-align:center; }
+  .modal .rocket-emoji { font-size:64px; display:block; filter:drop-shadow(0 0 18px rgba(34,211,238,.8)); animation:bob 1.8s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform:translateY(-8px) rotate(5deg); } }
+  .eyebrow { color:#67e8f9; font-size:11px; font-weight:900; letter-spacing:2px; margin:8px 0; }
+  h1 { margin:4px 0 10px; font-size:clamp(30px,6vw,46px); line-height:1.05;
+    background:linear-gradient(90deg,#67e8f9,#fff,#fde047); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .modal p { color:#cbd5e1; line-height:1.5; font-size:14px; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:20px 0; }
+  .step { padding:11px 6px; border-radius:13px; background:rgba(34,211,238,.08); border:1px solid rgba(103,232,249,.2); }
+  .step b { display:block; font-size:22px; }
+  .step span { display:block; color:#a5f3fc; font-size:10px; margin-top:4px; }
+  .primary { cursor:pointer; width:100%; border:0; border-radius:15px; padding:15px 18px; color:#082f49;
+    font:900 17px "Trebuchet MS",system-ui,sans-serif; background:linear-gradient(90deg,#67e8f9,#a7f3d0,#fde047);
+    background-size:200% auto; box-shadow:0 5px 0 #0e7490,0 10px 28px rgba(34,211,238,.35); animation:shine 2.5s linear infinite; }
+  .primary:hover { transform:translateY(-2px); }
+  .primary:active { transform:translateY(3px); box-shadow:0 1px 0 #0e7490; }
+  @keyframes shine { to { background-position:200% center; } }
+  details { margin-top:17px; color:#94a3b8; font-size:12px; text-align:left; }
+  summary { cursor:pointer; color:#67e8f9; font-weight:800; }
+  details p { margin:9px 0 0; }
+  .secondary { cursor:pointer; width:100%; border:1px solid rgba(103,232,249,.45); border-radius:15px; padding:13px 18px;
+    color:#cffafe; font:900 15px "Trebuchet MS",system-ui,sans-serif; background:rgba(34,211,238,.1); margin:0 0 12px; }
+  .secondary:hover { background:rgba(34,211,238,.2); transform:translateY(-2px); }
+  .hangar-top { pointer-events:auto; cursor:pointer; color:#cffafe; font:900 12px "Trebuchet MS",system-ui,sans-serif;
+    padding:10px 13px; border-radius:13px; background:rgba(7,17,31,.82); border:1px solid rgba(103,232,249,.45); }
+  .hangar-modal { width:min(680px,100%); }
+  .hangar-layout { display:grid; grid-template-columns:1.15fr 1fr; gap:14px; margin:18px 0; text-align:left; }
+  .hangar-preview { position:relative; min-height:230px; border-radius:18px; overflow:hidden;
+    background:radial-gradient(circle at 50% 40%,rgba(34,211,238,.22),rgba(15,23,42,.9) 70%); border:1px solid rgba(103,232,249,.35); }
+  #hangarCanvas { display:block; width:100%; height:230px; }
+  .build-status { position:absolute; left:10px; bottom:10px; padding:6px 10px; border-radius:999px;
+    background:rgba(2,6,23,.8); color:#a5f3fc; font-size:11px; font-weight:900; }
+  .build-list { display:flex; flex-direction:column; gap:9px; justify-content:center; }
+  .build-part { cursor:pointer; border:1px solid rgba(255,255,255,.22); border-radius:13px; padding:13px 12px;
+    color:#fff; font:900 13px "Trebuchet MS",system-ui,sans-serif; background:rgba(255,255,255,.07); text-align:left; }
+  .build-part:hover { border-color:#67e8f9; background:rgba(34,211,238,.14); }
+  .build-part.installed { color:#052e16; background:linear-gradient(90deg,#a7f3d0,#67e8f9); border-color:#fff; }
+  .primary:disabled { cursor:not-allowed; filter:grayscale(.7); opacity:.5; animation:none; }
+  .countdown { position:fixed; inset:0; z-index:15; display:grid; place-items:center; pointer-events:none; }
+  .countdown b { font-size:clamp(90px,20vw,180px); color:#fff; text-shadow:0 0 25px #22d3ee,0 0 70px #3b82f6; animation:countPop .8s ease-out infinite; }
+  @keyframes countPop { from { transform:scale(1.25); opacity:.4; } to { transform:scale(1); opacity:1; } }
+  .hidden { display:none !important; }
+  #endScore { color:var(--yellow); font-size:26px; font-weight:900; margin:12px 0 20px; }
+  @media (max-width:600px) {
+    .topbar { top:9px; left:9px; right:9px; gap:6px; }
+    .brand { padding:6px 8px; border-radius:11px; }
+    .brand .nasa-dot { width:24px; height:24px; }
+    .brand b { font-size:10px; } .brand small { font-size:7px; }
+    .stat { min-width:58px; padding:6px 7px; border-radius:10px; }
+    .stat span { font-size:7px; } .stat b { font-size:14px; }
+    .objective { top:112px; font-size:10px; padding:8px 11px; }
+    .toast { top:154px; font-size:11px; }
+    .controls { left:9px; right:9px; bottom:9px; gap:6px; }
+    .controls button { min-width:45px; min-height:47px; padding:10px 11px; border-radius:13px; font-size:12px; }
+    .controls .boost,.controls .deploy { padding:10px 12px; }
+    .hint { bottom:66px; font-size:9px; }
+    .modal { padding:21px 18px; border-radius:21px; }
+    .hangar-layout { grid-template-columns:1fr; }
+    .hangar-preview,#hangarCanvas { min-height:190px; height:190px; }
+    .hangar-top { padding:8px 10px; font-size:10px; }
+    .modal .rocket-emoji { font-size:49px; }
+    .steps { gap:5px; } .step { padding:8px 3px; } .step b { font-size:19px; }
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div class="space-glow"></div><div class="vignette"></div>
+<div class="hud">
+  <div class="topbar">
+    <a class="brand" href="../index.html" aria-label="Back to games hub"><span class="nasa-dot">NASA</span><span><b>SPACE LAUNCH</b><small>MINI MISSION 3D</small></span></a>
+    <div class="stats">
+      <div class="stat"><span>SCORE</span><b id="score">0</b></div>
+      <div class="stat parts"><span>PARTS</span><b id="parts">0 / 5</b></div>
+      <div class="stat"><span>FUEL</span><b id="fuel">100%</b></div>
+      <div class="stat"><span>ALTITUDE</span><b id="altitude">0 km</b></div>
+    </div>
+    <button class="hangar-top" id="hangarTopBtn">🛠️ HANGAR</button>
+  </div>
+  <div class="objective" id="objective">Collect 5 satellite parts</div>
+  <div class="toast" id="toast"></div>
+  <div class="hint">A / D or ← → to steer · W or ↑ to boost · SPACE to deploy</div>
+  <div class="controls">
+    <div class="steer"><button id="leftBtn" aria-label="Steer left">◀</button><button id="rightBtn" aria-label="Steer right">▶</button></div>
+    <div class="action-group"><button class="boost" id="boostBtn" aria-label="Boost">⚡ BOOST</button><button class="deploy" id="deployBtn" aria-label="Deploy satellite">🛰 DEPLOY</button></div>
+  </div>
+</div>
+<div class="countdown hidden" id="countdown"><b>3</b></div>
+<div class="overlay" id="startScreen">
+  <div class="modal">
+    <span class="rocket-emoji">🚀</span>
+    <div class="eyebrow">NASA MINI MISSION</div>
+    <h1>SPACE LAUNCH 3D</h1>
+    <p>Fly your rocket through space. Collect satellite parts, dodge asteroids, then send your satellite into orbit!</p>
+    <div class="steps"><div class="step"><b>◀ ▶</b><span>STEER</span></div><div class="step"><b>⚡</b><span>BOOST</span></div><div class="step"><b>🛰</b><span>DEPLOY</span></div></div>
+    <button class="secondary" id="hangarBtn">🛠️ BUILD A SATELLITE</button>
+    <button class="primary" id="launchBtn">🚀 LAUNCH ROCKET</button>
+    <details><summary>How to play</summary><p>Use the arrow keys or A and D to steer. Hold W or the BOOST button for speed. Collect <b>5 blue satellite parts</b>. When all 5 are collected, tap <b>DEPLOY</b> or press SPACE. Avoid asteroids so your fuel lasts!</p></details>
+  </div>
+</div>
+<div class="overlay hidden" id="hangarScreen">
+  <div class="modal hangar-modal">
+    <span class="rocket-emoji">🛠️</span>
+    <div class="eyebrow">NASA SATELLITE HANGAR</div>
+    <h1>BUILD A SATELLITE</h1>
+    <p>Tap each part to add it to your 3D satellite. Build all 3 parts, then launch!</p>
+    <div class="hangar-layout">
+      <div class="hangar-preview"><canvas id="hangarCanvas"></canvas><div class="build-status" id="buildStatus">0 / 3 parts</div></div>
+      <div class="build-list">
+        <button class="build-part" id="buildBody" data-part="body">🔩 BODY</button>
+        <button class="build-part" id="buildPanels" data-part="panels">☀️ SOLAR PANELS</button>
+        <button class="build-part" id="buildAntenna" data-part="antenna">📡 ANTENNA</button>
+      </div>
+    </div>
+    <button class="primary" id="buildLaunchBtn" disabled>🚀 BUILD &amp; LAUNCH</button>
+    <button class="secondary" id="closeHangarBtn">← BACK TO START</button>
+  </div>
+</div>
+<div class="overlay hidden" id="endScreen">
+  <div class="modal">
+    <span class="rocket-emoji" id="endEmoji">🛰</span>
+    <div class="eyebrow">MISSION REPORT</div>
+    <h1 id="endTitle">MISSION COMPLETE!</h1>
+    <p id="endText">Your satellite is flying in orbit. Great job, space explorer!</p>
+    <div id="endScore">0 points</div>
+    <button class="primary" id="replayBtn">↻ PLAY AGAIN</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = id => document.getElementById(id);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020617);
+scene.fog = new THREE.FogExp2(0x020617, 0.009);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 600);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+$('scene').appendChild(renderer.domElement);
+
+const ambient = new THREE.AmbientLight(0x9db8ff, 1.2);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xfff1c4, 3.2);
+sun.position.set(-20, 30, 20);
+scene.add(sun);
+const blueLight = new THREE.PointLight(0x22d3ee, 35, 100);
+blueLight.position.set(12, 8, -20);
+scene.add(blueLight);
+
+function material(color, extra={}) {
+  return new THREE.MeshStandardMaterial({ color, roughness:.38, metalness:.35, ...extra });
+}
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.18,'rgba(255,255,255,.9)');
+  g.addColorStop(.45,'rgba(255,255,255,.25)'); g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const glowTex = glowTexture();
+function glowSprite(color, size=5) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color, transparent:true, opacity:.75,
+    blending:THREE.AdditiveBlending, depthWrite:false }));
+  s.scale.set(size,size,1); return s;
+}
+function earthTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d');
+  const ocean = x.createLinearGradient(0,0,0,512);
+  ocean.addColorStop(0,'#0c4a6e'); ocean.addColorStop(.5,'#0369a1'); ocean.addColorStop(1,'#082f49');
+  x.fillStyle = ocean; x.fillRect(0,0,1024,512);
+  x.fillStyle = '#65a30d';
+  const lands = [
+    [[80,120],[160,65],[250,90],[290,160],[230,205],[170,190],[120,240],[65,190]],
+    [[310,230],[370,190],[430,235],[410,330],[350,420],[300,350],[270,280]],
+    [[520,110],[610,70],[710,100],[790,170],[730,220],[640,190],[580,250],[510,200]],
+    [[650,280],[730,250],[790,310],[750,390],[670,370],[620,320]],
+    [[850,110],[930,90],[980,150],[950,220],[870,200]]
+  ];
+  lands.forEach(points => { x.beginPath(); x.moveTo(...points[0]); points.slice(1).forEach(p => x.lineTo(...p)); x.closePath(); x.fill(); });
+  x.fillStyle = 'rgba(255,255,255,.65)';
+  for (let i=0;i<35;i++) { x.beginPath(); x.ellipse((i*137)%1024,(i*83)%512,35+(i%4)*12,8+(i%3)*4,(i%5)*.4,0,Math.PI*2); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+const earth = new THREE.Mesh(new THREE.SphereGeometry(18,64,64), new THREE.MeshStandardMaterial({ map:earthTexture(), roughness:.75, metalness:.05 }));
+earth.position.set(0,-22,-48); scene.add(earth);
+const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(18.7,48,48), new THREE.MeshBasicMaterial({ color:0x38bdf8, transparent:true, opacity:.13, side:THREE.BackSide }));
+atmosphere.position.copy(earth.position); scene.add(atmosphere);
+const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2,24,24), material(0x94a3b8,{roughness:1}));
+moon.position.set(25,14,-72); scene.add(moon);
+const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(22,.07,8,128), new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:.35}));
+orbitRing.position.copy(earth.position); orbitRing.rotation.x = Math.PI/2; scene.add(orbitRing);
+const orbitRing2 = orbitRing.clone(); orbitRing2.scale.setScalar(.78); orbitRing2.rotation.set(Math.PI/2.8,.4,.2); scene.add(orbitRing2);
+
+// A field of real 3D star points.
+const starCount = 1500;
+const starPositions = new Float32Array(starCount * 3);
+for (let i=0;i<starCount;i++) {
+  starPositions[i*3] = (Math.random()-.5)*220;
+  starPositions[i*3+1] = (Math.random()-.5)*130;
+  starPositions[i*3+2] = -260 + Math.random()*320;
+}
+const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position',new THREE.BufferAttribute(starPositions,3));
+const stars = new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xd8f3ff,size:.65,sizeAttenuation:true,transparent:true,opacity:.9}));
+scene.add(stars);
+const colorStarGeo = starGeo.clone();
+const colorStars = new THREE.Points(colorStarGeo,new THREE.PointsMaterial({color:0xfde68a,size:1.1,transparent:true,opacity:.65}));
+colorStars.position.x = 30; scene.add(colorStars);
+
+// Soft nebula glows make the empty space colorful.
+[[-35,18,-90,0x7c3aed,28],[38,-4,-110,0x0891b2,35],[0,28,-160,0xbe185d,24]].forEach(([x,y,z,color,size]) => {
+  const s = glowSprite(color,size); s.position.set(x,y,z); s.material.opacity=.22; scene.add(s);
+});
+
+// Launch pad and tower.
+const pad = new THREE.Group(); pad.position.set(0,-6,3); scene.add(pad);
+const padBase = new THREE.Mesh(new THREE.CylinderGeometry(5,6,1.2,32),material(0x475569,{metalness:.8})); pad.add(padBase);
+const tower = new THREE.Mesh(new THREE.BoxGeometry(.7,8,.7),material(0x94a3b8,{metalness:.8})); tower.position.set(-3,3.5,0); pad.add(tower);
+for (let i=0;i<4;i++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(2.8,.25,.35),material(0x64748b)); bar.position.set(-1.7,1+i*1.8,0); pad.add(bar); }
+const padLight = glowSprite(0x22d3ee,7); padLight.position.set(0,1,0); pad.add(padLight);
+
+const satelliteBuild={body:false,panels:false,antenna:false};
+function applySatelliteBuild(group,build) {
+  group.traverse(o=>{ if(o.name && Object.prototype.hasOwnProperty.call(build,o.name)) o.visible=build[o.name]; });
+}
+function createSatellite(scale=1, withGlow=true, build=null) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.BoxGeometry(1.25,1.25,1.25),material(0xfbbf24,{metalness:.75,roughness:.25})); core.name='body'; g.add(core);
+  const panelGeo = new THREE.BoxGeometry(2.5,.14,1.55);
+  const panelMat = material(0x1d4ed8,{metalness:.65,roughness:.2,emissive:0x0c4a6e,emissiveIntensity:.5});
+  [-1,1].forEach(side => {
+    const panel = new THREE.Mesh(panelGeo,panelMat); panel.name='panels'; panel.position.x = side*1.95; g.add(panel);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(panelGeo),new THREE.LineBasicMaterial({color:0x67e8f9})); edges.name='panels';
+    edges.position.copy(panel.position); g.add(edges);
+  });
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.5,8),material(0xe2e8f0)); antenna.name='antenna'; antenna.position.y=1.25; g.add(antenna);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(.42,16,8,0,Math.PI*2,0,Math.PI/2),material(0xf8fafc,{side:THREE.DoubleSide})); dish.position.y=2; dish.name='antenna'; g.add(dish);
+  if (build) applySatelliteBuild(g,build);
+  if (withGlow) { const s=glowSprite(0x22d3ee,6); g.add(s); }
+  g.scale.setScalar(scale); return g;
+}
+
+// A second little 3D workshop for building satellites.
+const hangarRenderer = new THREE.WebGLRenderer({canvas:$('hangarCanvas'),antialias:true,alpha:true});
+hangarRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
+hangarRenderer.setSize(320,230,false);
+hangarRenderer.outputColorSpace=THREE.SRGBColorSpace;
+const hangarScene=new THREE.Scene();
+const hangarCamera=new THREE.PerspectiveCamera(45,320/230,.1,100);
+hangarCamera.position.set(0,1.2,8); hangarCamera.lookAt(0,0,0);
+hangarScene.add(new THREE.AmbientLight(0xbfe8ff,1.5));
+const hangarSun=new THREE.DirectionalLight(0xffffff,3); hangarSun.position.set(-4,6,7); hangarScene.add(hangarSun);
+const hangarSat=createSatellite(1.15,false,satelliteBuild); hangarSat.rotation.z=-.15; hangarScene.add(hangarSat);
+const hangarGhost=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.35,1.35),new THREE.MeshBasicMaterial({color:0x67e8f9,wireframe:true,transparent:true,opacity:.45}));
+hangarScene.add(hangarGhost);
+const hangarFloor=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.5,.25,48),material(0x334155,{metalness:.8,roughness:.3}));
+hangarFloor.position.y=-2; hangarScene.add(hangarFloor);
+const hangarRing=new THREE.Mesh(new THREE.TorusGeometry(2.8,.045,8,64),new THREE.MeshBasicMaterial({color:0x22d3ee}));
+hangarRing.rotation.x=Math.PI/2; hangarRing.position.y=-1.82; hangarScene.add(hangarRing);
+const buildButtons={body:$('buildBody'),panels:$('buildPanels'),antenna:$('buildAntenna')};
+const buildLabels={body:'🔩 BODY',panels:'☀️ SOLAR PANELS',antenna:'📡 ANTENNA'};
+function resizeHangar() {
+  const rect=$('hangarCanvas').getBoundingClientRect();
+  const w=Math.max(220,rect.width||320), h=Math.max(180,rect.height||230);
+  hangarRenderer.setSize(w,h,false); hangarCamera.aspect=w/h; hangarCamera.updateProjectionMatrix();
+}
+function updateHangarUI() {
+  let count=0;
+  Object.keys(satelliteBuild).forEach(part=>{
+    if(satelliteBuild[part]) count++;
+    const b=buildButtons[part]; b.classList.toggle('installed',satelliteBuild[part]); b.setAttribute('aria-pressed',String(satelliteBuild[part]));
+    b.textContent=(satelliteBuild[part]?'✓ ':'')+buildLabels[part];
+  });
+  $('buildStatus').textContent=count+' / 3 parts'; $('buildLaunchBtn').disabled=count<3;
+  applySatelliteBuild(hangarSat,satelliteBuild); hangarGhost.visible=!satelliteBuild.body;
+}
+function openHangar() {
+  if(!['ready','complete','gameover'].includes(state)) { toast('Finish this flight first!'); return; }
+  state='hangar'; $('startScreen').classList.add('hidden'); $('endScreen').classList.add('hidden'); $('hangarScreen').classList.remove('hidden');
+  updateHangarUI(); requestAnimationFrame(resizeHangar);
+}
+function closeHangar() { $('hangarScreen').classList.add('hidden'); state='ready'; $('startScreen').classList.remove('hidden'); }
+function installPart(part) { if(!satelliteBuild[part]) { satelliteBuild[part]=true; updateHangarUI(); $('buildStatus').textContent=buildLabels[part]+' installed!'; } }
+Object.keys(buildButtons).forEach(part=>buildButtons[part].addEventListener('click',()=>installPart(part)));
+$('buildLaunchBtn').addEventListener('click',()=>{ if(Object.values(satelliteBuild).every(Boolean)) { $('hangarScreen').classList.add('hidden'); startMission(); } });
+$('hangarBtn').addEventListener('click',openHangar); $('hangarTopBtn').addEventListener('click',openHangar); $('closeHangarBtn').addEventListener('click',closeHangar);
+
+// Real-looking planet colors: blue-green Earth, red Mars, banded Jupiter and golden Saturn.
+function planetTexture(base,accent,banded=false) {
+  const c=document.createElement('canvas'); c.width=512; c.height=256; const x=c.getContext('2d'); x.fillStyle=base; x.fillRect(0,0,512,256);
+  if(banded) {
+    for(let y=0;y<256;y+=18) { x.fillStyle=y%36===0?accent:base; x.globalAlpha=.45+.25*Math.sin(y); x.fillRect(0,y,512,18); }
+    x.globalAlpha=1;
+  } else {
+    for(let i=0;i<42;i++) { x.fillStyle=accent; x.globalAlpha=.25+(i%4)*.1; x.beginPath(); x.ellipse((i*83)%512,(i*47)%256,18+(i%5)*9,7+(i%3)*5,(i%7)*.4,0,Math.PI*2); x.fill(); }
+    x.globalAlpha=1;
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function planetLabel(text,color) {
+  const c=document.createElement('canvas'); c.width=256; c.height=64; const x=c.getContext('2d');
+  x.font='900 28px Trebuchet MS'; x.textAlign='center'; x.shadowColor=color; x.shadowBlur=14; x.fillStyle='#ffffff'; x.fillText(text,128,40);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})); s.scale.set(8,2,1); scene.add(s); return s;
+}
+const planetList=[];
+function addPlanet(name,radius,pos,base,accent,banded=false,ring=false) {
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,48,32),new THREE.MeshStandardMaterial({map:planetTexture(base,accent,banded),roughness:.82,metalness:.05}));
+  mesh.position.set(...pos); scene.add(mesh);
+  if(ring) { const r=new THREE.Mesh(new THREE.TorusGeometry(radius*1.55,radius*.12,10,80),new THREE.MeshStandardMaterial({color:0xe7c87a,roughness:.7,metalness:.15,side:THREE.DoubleSide})); r.rotation.x=Math.PI/2.4; r.rotation.y=.25; mesh.add(r); }
+  const label=planetLabel(name.toUpperCase(),accent); planetList.push({name,mesh,label,radius}); return mesh;
+}
+planetList.push({name:'Earth',mesh:earth,label:planetLabel('EARTH','#22d3ee'),radius:18});
+addPlanet('Mars',4.5,[-27,9,-58],'#b45309','#7c2d12');
+addPlanet('Jupiter',7,[29,15,-82],'#d6b28c','#8b5e34',true);
+addPlanet('Saturn',5.5,[-34,-4,-92],'#d6c38a','#a8874f',true,true);
+
+const rocket = new THREE.Group(); scene.add(rocket);
+const white = material(0xf8fafc,{metalness:.45,roughness:.25});
+const blue = material(0x1d4ed8,{metalness:.55,roughness:.25});
+const red = material(0xe11d48,{metalness:.35,roughness:.3});
+const body = new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.25,5,32),white); body.rotation.x=Math.PI/2; rocket.add(body);
+const nose = new THREE.Mesh(new THREE.ConeGeometry(1.05,2.2,32),white); nose.rotation.x=-Math.PI/2; nose.position.z=-3.6; rocket.add(nose);
+const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.08,1.08,.48,32),blue); stripe.rotation.x=Math.PI/2; stripe.position.z=-1.4; rocket.add(stripe);
+const engine = new THREE.Mesh(new THREE.CylinderGeometry(.72,.98,.9,24),material(0x334155,{metalness:.85})); engine.rotation.x=Math.PI/2; engine.position.z=2.85; rocket.add(engine);
+[-1,1].forEach(side => { const fin=new THREE.Mesh(new THREE.BoxGeometry(.2,2.5,1.8),red); fin.position.set(side*1.15,0,1.65); fin.rotation.z=side*.22; rocket.add(fin); });
+const windowMesh = new THREE.Mesh(new THREE.SphereGeometry(.43,20,12),material(0x7dd3fc,{emissive:0x0369a1,emissiveIntensity:1.2,metalness:.7})); windowMesh.position.set(0,.72,-1.8); rocket.add(windowMesh);
+const flame = new THREE.Group(); flame.position.z=3.35; rocket.add(flame);
+const outerFlame = new THREE.Mesh(new THREE.ConeGeometry(.68,3.2,20),new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:.85,blending:THREE.AdditiveBlending})); outerFlame.rotation.x=Math.PI/2; outerFlame.position.z=1.4; flame.add(outerFlame);
+const innerFlame = new THREE.Mesh(new THREE.ConeGeometry(.35,2.1,16),new THREE.MeshBasicMaterial({color:0xfef08a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending})); innerFlame.rotation.x=Math.PI/2; innerFlame.position.z=.95; flame.add(innerFlame);
+const flameLight = new THREE.PointLight(0xfb923c,25,18); flameLight.position.z=3; rocket.add(flameLight);
+const payload = createSatellite(.42,true); payload.position.set(0,-1.8,1); rocket.add(payload);
+rocket.scale.setScalar(.82);
+
+const backgroundSatellites = [];
+for (let i=0;i<3;i++) { const s=createSatellite(.65,false); scene.add(s); backgroundSatellites.push({mesh:s,angle:i*2.1,radius:25+i*4,speed:.08+i*.025}); }
+
+let state='ready', score=0, collected=0, fuel=100, altitude=0, speed=18, countdown=3.2;
+let steer=0, boost=false, elapsed=0, spawnTimer=0, partTimer=0, shake=0, orbitTime=0, deployedSat=null;
+let toastTimer=0;
+const keys={left:false,right:false};
+const parts=[], asteroids=[];
+const MISSION_PARTS=5;
+
+function updateHUD() {
+  $('score').textContent=score; $('parts').textContent=collected+' / '+MISSION_PARTS;
+  $('fuel').textContent=Math.max(0,Math.round(fuel))+'%'; $('altitude').textContent=Math.round(altitude)+' km';
+  const ready=collected>=MISSION_PARTS && state==='flying';
+  $('objective').textContent=ready?'Orbit ready! Press DEPLOY or SPACE':state==='flying'?'Collect satellite parts and dodge asteroids':'Collect 5 satellite parts';
+  $('objective').classList.toggle('ready',ready); $('deployBtn').classList.toggle('ready',ready);
+}
+function toast(text) {
+  $('toast').textContent=text; $('toast').classList.add('show'); clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2200);
+}
+function removeObject(obj) { scene.remove(obj); }
+function clearWorld() {
+  parts.forEach(removeObject); asteroids.forEach(removeObject); parts.length=0; asteroids.length=0;
+  if (deployedSat) { removeObject(deployedSat); deployedSat=null; }
+}
+function spawnPart(x=0) {
+  const p=createSatellite(.48,true); p.position.set(x,2,-105); p.userData.spin=Math.random()*6; scene.add(p); parts.push(p);
+}
+function spawnAsteroid() {
+  const a=new THREE.Group(); const size=.8+Math.random()*1.5;
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),material(0x78716c,{roughness:.95,metalness:.1})); a.add(rock);
+  const chip=new THREE.Mesh(new THREE.DodecahedronGeometry(size*.45,0),material(0xa8a29e,{roughness:1})); chip.position.set(size*.8,size*.3,0); a.add(chip);
+  a.position.set((Math.random()-.5)*25,.5+Math.random()*7,-115-Math.random()*30); a.userData.size=size; scene.add(a); asteroids.push(a);
+}
+function startMission() {
+  clearWorld(); score=0; collected=0; fuel=100; altitude=0; speed=18; elapsed=0; spawnTimer=0; partTimer=0; shake=0; orbitTime=0;
+  keys.left=keys.right=false; boost=false; rocket.visible=true; rocket.position.set(0,-5,0); rocket.rotation.set(0,0,0); payload.visible=true; flame.visible=true;
+  $('hangarScreen').classList.add('hidden'); $('startScreen').classList.add('hidden'); $('endScreen').classList.add('hidden'); $('countdown').classList.remove('hidden');
+  $('countdown').querySelector('b').textContent='3'; state='countdown'; countdown=3.2; updateHUD();
+  $('launchBtn').blur(); $('replayBtn').blur();
+}
+function deploySatellite() {
+  if (state!=='flying') return;
+  if (collected<MISSION_PARTS) { toast('Collect '+ (MISSION_PARTS-collected) +' more satellite part'+(MISSION_PARTS-collected===1?'':'s')+'!'); return; }
+  state='orbit'; orbitTime=0; payload.visible=false; flame.visible=false;
+  deployedSat=createSatellite(.85,true); deployedSat.position.copy(rocket.position); scene.add(deployedSat);
+  score+=1000; toast('🛰 SATELLITE DEPLOYED! +1000'); updateHUD();
+}
+function finishMission(success) {
+  state=success?'complete':'gameover'; flame.visible=false;
+  $('endEmoji').textContent=success?'🛰':'💥'; $('endTitle').textContent=success?'MISSION COMPLETE!':'MISSION ENDED';
+  $('endText').textContent=success?'Your satellite is flying in orbit. Great job, space explorer!':'The rocket ran out of fuel. Try again and collect parts to refuel!';
+  $('endScore').textContent=score+' points'; $('endScreen').classList.remove('hidden'); updateHUD();
+}
+function hitAsteroid(a) {
+  fuel-=22; score=Math.max(0,score-50); shake=.65; removeObject(a); asteroids.splice(asteroids.indexOf(a),1);
+  toast('Asteroid hit! -22 fuel'); updateHUD(); if (fuel<=0) finishMission(false);
+}
+function collectPart(p) {
+  collected++; score+=100; fuel=Math.min(100,fuel+10); removeObject(p); parts.splice(parts.indexOf(p),1);
+  toast('Satellite part collected! +100'); updateHUD();
+  if (collected===MISSION_PARTS) toast('Orbit ready! Press DEPLOY or SPACE!');
+}
+
+function update(dt,now) {
+  const t=now/1000;
+  earth.rotation.y+=dt*.025; moon.rotation.y+=dt*.04;
+  planetList.forEach((p,i)=>{ p.mesh.rotation.y+=dt*(.035+i*.008); p.label.position.set(p.mesh.position.x,p.mesh.position.y+p.radius+2,p.mesh.position.z); });
+  backgroundSatellites.forEach((s,i)=>{ s.angle+=dt*s.speed; s.mesh.position.set(Math.cos(s.angle)*s.radius,earth.position.y+8+Math.sin(s.angle*1.3)*9,earth.position.z+Math.sin(s.angle)*s.radius); s.mesh.rotation.y+=dt*.5; });
+  orbitRing.rotation.z+=dt*.025; orbitRing2.rotation.z-=dt*.018;
+  flame.scale.set(1+Math.sin(t*35)*.12,1+Math.sin(t*29)*.12,1+Math.sin(t*41)*.2);
+  if (state==='ready') { rocket.position.y=-3.5+Math.sin(t*2)*.12; rocket.rotation.y=Math.sin(t*.5)*.08; }
+  if (state==='countdown') {
+    countdown-=dt; const n=Math.max(1,Math.ceil(countdown)); $('countdown').querySelector('b').textContent=countdown<=0?'GO!':n;
+    rocket.position.y=-5+(3.2-countdown)/3.2*7; rocket.rotation.z=Math.sin(t*20)*.015;
+    if (countdown<=0) { state='flying'; rocket.position.y=2; $('countdown').classList.add('hidden'); spawnPart(0); toast('LIFTOFF! Collect 5 satellite parts.'); }
+  }
+  if (state==='flying') {
+    elapsed+=dt; boost=keys.boost; speed=boost?32:19; fuel-=dt*(boost?2.1:.32); altitude+=speed*dt*.12;
+    steer=(keys.left?-1:0)+(keys.right?1:0); rocket.position.x=THREE.MathUtils.clamp(rocket.position.x+steer*dt*13,-11,11);
+    rocket.rotation.z=THREE.MathUtils.lerp(rocket.rotation.z,-steer*.32,.12); rocket.rotation.y=THREE.MathUtils.lerp(rocket.rotation.y,steer*.08,.1);
+    if (fuel<=0) { fuel=0; finishMission(false); }
+    spawnTimer+=dt; partTimer+=dt;
+    if (spawnTimer>1.25) { spawnTimer=0; spawnAsteroid(); }
+    if (partTimer>2.5 && parts.length<3) { partTimer=0; spawnPart((Math.random()-.5)*18); }
+    for (let i=parts.length-1;i>=0;i--) {
+      const p=parts[i]; p.position.z+=speed*dt; p.rotation.y+=dt*1.8; p.rotation.z+=dt*.7;
+      if (Math.abs(p.position.z)<2.8 && Math.abs(p.position.x-rocket.position.x)<2.5) collectPart(p);
+      else if (p.position.z>18) { removeObject(p); parts.splice(i,1); }
+    }
+    for (let i=asteroids.length-1;i>=0;i--) {
+      const a=asteroids[i]; a.position.z+=speed*dt; a.rotation.x+=dt*.8; a.rotation.y+=dt*1.1;
+      const hit=Math.abs(a.position.z)<2.5 && Math.abs(a.position.x-rocket.position.x)<1.7+a.userData.size && Math.abs(a.position.y-rocket.position.y)<2.3+a.userData.size;
+      if (hit) hitAsteroid(a); else if (a.position.z>18) { removeObject(a); asteroids.splice(i,1); }
+    }
+    if (fuel<=0 && state==='flying') finishMission(false);
+  }
+  if (state==='orbit') {
+    orbitTime+=dt; const a=orbitTime*1.6;
+    if (deployedSat) { deployedSat.position.set(Math.cos(a)*12,5+Math.sin(a)*3,-12+Math.sin(a)*8); deployedSat.rotation.y+=dt*1.5; }
+    if (orbitTime>2.8) finishMission(true);
+  }
+  // Move the star field to give a strong sense of speed.
+  const travel=(state==='flying'?speed:state==='countdown'?8:2)*dt;
+  for (let i=0;i<starCount;i++) { let z=starPositions[i*3+2]+travel*.32; if(z>60)z=-260; starPositions[i*3+2]=z; }
+  starGeo.attributes.position.needsUpdate=true; colorStarGeo.attributes.position.needsUpdate=true;
+  if (shake>0) { shake-=dt; camera.position.x=(Math.random()-.5)*shake*2; } else camera.position.x=0;
+  camera.position.y=7; camera.position.z=16; camera.lookAt(0,2,-12);
+  updateHUD();
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  try { const dt=Math.min((now-(animate.last||now))/1000,.05); animate.last=now; update(dt,now); renderer.render(scene,camera); if(state==='hangar') { hangarSat.rotation.y+=dt*.6; hangarRenderer.render(hangarScene,hangarCamera); } }
+  catch(err) { window.__appRuntimeError=String(err); console.error(err); }
+}
+function resize() { camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); if(state==='hangar') resizeHangar(); }
+addEventListener('resize',resize);
+
+addEventListener('keydown',e=>{
+  if (['ArrowLeft','KeyA'].includes(e.code)) keys.left=true;
+  if (['ArrowRight','KeyD'].includes(e.code)) keys.right=true;
+  if (['ArrowUp','KeyW'].includes(e.code)) keys.boost=true;
+  if (e.code==='Space') { e.preventDefault(); if(!e.repeat) { if(state==='ready')startMission(); else deploySatellite(); } }
+  if (e.code==='KeyR' && !e.repeat && (state==='complete'||state==='gameover')) startMission();
+});
+addEventListener('keyup',e=>{
+  if (['ArrowLeft','KeyA'].includes(e.code)) keys.left=false;
+  if (['ArrowRight','KeyD'].includes(e.code)) keys.right=false;
+  if (['ArrowUp','KeyW'].includes(e.code)) keys.boost=false;
+});
+function holdButton(id,key) {
+  const b=$(id); b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;b.setPointerCapture?.(e.pointerId);});
+  ['pointerup','pointercancel','pointerleave'].forEach(type=>b.addEventListener(type,()=>keys[key]=false));
+}
+holdButton('leftBtn','left'); holdButton('rightBtn','right'); holdButton('boostBtn','boost');
+$('deployBtn').addEventListener('click',deploySatellite); $('launchBtn').addEventListener('click',startMission); $('replayBtn').addEventListener('click',startMission);
+
+// Read-only state for checking the game in a browser.
+window.__appDebug=()=>({state,score,collected,fuel,altitude,rocketX:rocket.position.x,parts:parts.map(p=>({x:p.position.x,z:p.position.z})),asteroids:asteroids.map(a=>({x:a.position.x,z:a.position.z})),deployed:!!deployedSat,runtimeError:window.__appRuntimeError||null,build:{...satelliteBuild},planets:planetList.map(p=>p.name)});
+updateHUD(); requestAnimationFrame(animate);
+</script>
+</body>
+</html>

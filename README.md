@@ -16,6 +16,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `owner-desk/index.html` | **My Renters** — owner desk showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
 | `train-control/index.html` | **Signal Cabin — Exact StellwerkSim Track** — uses the exact track layout from the supplied StellwerkSim reference image, with moving trains, signal route buttons, a live timetable, track occupancy, and **Big Screen** mode. Includes pushbutton controls, points, emergency buttons with counters, buzzer, SM's key, hint system, and score. |
 
+| `nasa-space-launch/index.html` | **NASA Space Launch 3D** — build a satellite in a 3D Hangar with a body, solar panels and antenna, launch a rocket, collect 5 parts, dodge asteroids and deploy your satellite. Includes color-rich Earth, Mars, Jupiter and ringed Saturn, keyboard and phone controls. |
+
 ## Run ALL pages with server.js 🖥️
 One Node.js server serves **every HTML page** in this repo, plus the shared login/rental API:
 
@@ -36,6 +38,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | CampusRent | `http://localhost:8787/student-rental/index.html` |
 | My Renters | `http://localhost:8787/owner-desk/index.html` |
 | Signal Cabin — Train Control | `http://localhost:8787/train-control/index.html` |
+| NASA Space Launch 3D | `http://localhost:8787/nasa-space-launch/index.html` |
 
 Folder links like `/student-rental` also work (they open `index.html`). Any new `.html` file you add is served automatically — no server edit needed! Check `GET /api/pages` to see the live list. Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 
