@@ -17,7 +17,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `student-rental/index.html` | **CampusRent** — a calm, clean student rental app with **student accounts** (log in or sign up; demo password `1234`). Search and filter **24 borrowable items**, save favorites, choose rental days, track active rentals, return one item or **Return all**, claim daily coins, and list your own items. Saves state with `localStorage`. |
 | `owner-desk/index.html` | **My Renters** — owner desk showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
 | `train-control/index.html` | **Track Layout Editor** — official StellwerkSim catalog and 29 symbols, with modular horizontal/vertical/curved track pieces, endpoint auto-connect, attached signals that move with track, double-rail/sleeper drawing, area tools, undo/redo, ENR/scale fields, templates, Fahrstraßen routes, route preview marker, projects and zoom/pan. Preview only; no full interlocking simulation. |
-| `spdr60-editor/index.html` | **SpDrS60 Grid Interlocking Editor** — strict 2D grid schematic railway panel (60×30 default, 24px cells). Paint straight tracks, diagonals, four switch orientations, left/right signals, platforms and entry/exit portals; edit labels and scaleFactor via right-click popover; export/import JSON; Simulate Mode locks routes green, marks occupied track red, sets switches and green signals, and runs a train through the grid. |
+| `spdr60-editor/index.html` | **SpDrS60 Grid Interlocking Editor** — strict 2D grid schematic railway panel (60×30 default, 24px cells). Paint straight tracks, diagonals, four switch orientations, left/right signals, platforms and entry/exit portals; edit tile labels and timing scale, export/import JSON; Simulate Mode locks routes green, marks occupied track red, sets switches and green signals, and runs a train through the grid. |
+| `hex-railway-editor/dist/index.html` | **Hex Railway Editor** — Vite + React + Tailwind pointy-top hexagonal railway editor. Four starter SVG tiles, place/rotate/erase/pan tools, cursor-centered zoom, undo/redo, grid and coordinate toggles, JSON import/export, and self-contained SVG plus 2× PNG export. Source is in `hex-railway-editor/`; custom tiles go in `hex-railway-editor/public/tracks/` with `viewBox="0 0 173.205 200"`. |
 
 | `train-control/reference/index.html` | **StellwerkSim Layout Element Reference** — searchable list of all 29 official elements with parameters, rules, and symbol images. |
 
@@ -50,6 +51,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | StellwerkSim Element Reference | `http://localhost:8787/train-control/reference/` |
 | NASA Space Launch 3D | `http://localhost:8787/nasa-space-launch/index.html` |
 | Dino Dance! | `http://localhost:8787/dino-animation/index.html` |
+| Hex Railway Editor | `http://localhost:8787/hex-railway-editor/dist/index.html` |
 
 Folder links like `/student-rental` also work (they open `index.html`). Any new `.html` file you add is served automatically — no server edit needed! Check `GET /api/pages` to see the live list. Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 
