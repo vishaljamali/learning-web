@@ -5,7 +5,7 @@ import Toolbar from './Toolbar.jsx';
 import { trackPalette } from '../config/trackPalette.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import { createHistoryState, historyReducer } from '../utils/history.js';
-import { placeTile, removeTile, rotateTile } from '../utils/layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile } from '../utils/layout.js';
 import { buildLayoutSvg, downloadBlob, layoutToJson, parseLayoutJson, svgToPngBlob } from '../utils/exporters.js';
 
 const initialLayout = { columns: 20, rows: 15, tiles: [] };
@@ -70,6 +70,9 @@ export default function App() {
       } else if (!event.ctrlKey && !event.metaKey && key === 'r') {
         event.preventDefault();
         rotateBrush(event.shiftKey ? -60 : 60);
+      } else if (!event.ctrlKey && !event.metaKey && key === 't') {
+        event.preventDefault();
+        setMode('toggle');
       }
     };
     window.addEventListener('keydown', handler);
@@ -96,7 +99,10 @@ export default function App() {
       tiles = placeTile(tiles, { q, r, tileId: selectedPiece.id, rotation: brushRotation });
     } else if (activeMode === 'rotate') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
-      tiles = rotateTile(tiles, q, r, 60);
+      tiles = rotateTile(tiles, q, r, 60, trackPalette);
+    } else if (activeMode === 'toggle') {
+      if (!current.tiles.some((tile) => tile.q === q && tile.r === r && isSwitchTile(tile, trackPalette))) return;
+      tiles = toggleSwitchState(tiles, q, r, trackPalette);
     } else if (activeMode === 'eraser') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = removeTile(tiles, q, r);
@@ -183,6 +189,12 @@ export default function App() {
     setStatus(`Grid changed to ${columns} × ${rows}.`);
   }, [commitLayout]);
 
+  const hoveredTile = hover ? layout.tiles.find((tile) => tile.q === hover.q && tile.r === hover.r) : null;
+  const hoveredSwitch = hoveredTile && isSwitchTile(hoveredTile, trackPalette) ? hoveredTile : null;
+  const displayStatus = hoveredSwitch
+    ? `Switch (${hoveredSwitch.q}, ${hoveredSwitch.r}) · rotation ${hoveredSwitch.rotation}° · state ${String(hoveredSwitch.state || 'closed').toUpperCase()}`
+    : status;
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
       <header className="border-b border-slate-200 bg-white">
@@ -205,7 +217,7 @@ export default function App() {
           onExportJson={exportJson} onImportJson={importJson} onExportSvg={exportSvg} onExportPng={exportPng}
           columns={layout.columns} rows={layout.rows} onApplyGrid={applyGrid}
         />
-        <div role="status" data-testid="status" className="rounded-xl border border-teal-100 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800">{status}</div>
+        <div role="status" data-testid="status" className="rounded-xl border border-teal-100 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800">{displayStatus}</div>
         {loadError && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">Preview loading warning: {loadError}. You can still edit; export will retry.</div>}
         <main className="flex flex-col gap-4 lg:flex-row">
           <TrackPalette selectedId={selectedId} onSelect={setSelectedId} />
@@ -228,6 +240,7 @@ export default function App() {
               <span><strong className="text-slate-700">Left click / drag:</strong> place or use tool</span>
               <span><strong className="text-slate-700">Right click:</strong> erase</span>
               <span><strong className="text-slate-700">Middle mouse / Space + drag:</strong> pan</span>
+              <span><strong className="text-slate-700">T / Alt+click:</strong> toggle switch</span>
               <span><strong className="text-slate-700">Ctrl+Z / Ctrl+Y:</strong> undo / redo</span>
             </div>
           </section>

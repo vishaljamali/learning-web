@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { hexToPixel, offsetToAxial, pixelToHex, pointyVertices } from '../utils/hexMath.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import TrackImage from './TrackImage.jsx';
+import SwitchIndicator from './SwitchIndicator.jsx';
+import { isSwitchTile } from '../utils/layout.js';
 
 export const HEX_SIZE = 46;
 
@@ -80,6 +82,10 @@ export default function HexCanvas({
     }
     if (event.button !== 0) return;
     event.preventDefault();
+    if (event.altKey && mode === 'place') {
+      onApply(q, r, 'toggle');
+      return;
+    }
     applyAt(q, r);
   };
 
@@ -172,6 +178,7 @@ export default function HexCanvas({
         return (
           <g key={`${tile.q},${tile.r}`} data-tile={`${tile.q},${tile.r}`} pointerEvents="none" transform={`translate(${center.x} ${center.y}) rotate(${tile.rotation})`}>
             <TrackImage piece={piece} size={HEX_SIZE} />
+            {isSwitchTile(tile, pieces) && <SwitchIndicator state={tile.state || 'closed'} size={HEX_SIZE} />}
           </g>
         );
       })}

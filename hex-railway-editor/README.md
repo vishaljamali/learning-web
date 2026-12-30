@@ -11,6 +11,14 @@ npm run dev
 
 Open the local URL printed by Vite. The production build is in `dist/`.
 
+## Switch states
+
+- New switch tiles default to `state: "closed"`; non-switch tiles omit `state`.
+- Choose **Toggle Switch** or press **T**, then click a placed switch. **Alt+click** in Place mode also flips it.
+- **CLOSED** shows a green mainline indicator. **OPEN** shows an amber diverging-branch indicator.
+- Hover a switch to see its `(q, r)` coordinates, rotation, and current state.
+- State changes are included in undo/redo and JSON export. Older JSON files without a switch state import as `closed`.
+
 ## Add your own track
 
 1. Add a `.svg` file to `public/tracks/`.

@@ -1,4 +1,6 @@
 import { hexToPixel, offsetToAxial, pointyVertices } from './hexMath.js';
+import { normalizeTile, isSwitchTile } from './layout.js';
+import { switchIndicatorSvg } from './switchVisuals.js';
 
 const DEFAULT_SIZE = 100;
 const DEFAULT_WIDTH = Math.sqrt(3) * DEFAULT_SIZE;
@@ -22,7 +24,7 @@ export function layoutToJson(layout) {
     version: 1,
     columns: layout.columns,
     rows: layout.rows,
-    tiles: layout.tiles,
+    tiles: layout.tiles.map((tile) => normalizeTile(tile)),
   }, null, 2);
 }
 
@@ -52,7 +54,7 @@ export function parseLayoutJson(text) {
     if (!Number.isFinite(tile.rotation)) {
       throw new Error('Every tile needs a numeric rotation.');
     }
-    return { q: tile.q, r: tile.r, tileId: tile.tileId, rotation: tile.rotation };
+    return normalizeTile(tile);
   });
   return { columns: value.columns, rows: value.rows, tiles };
 }
@@ -116,7 +118,8 @@ export function buildLayoutSvg(layout, pieces, options = {}) {
     const center = hexToPixel(tile.q, tile.r, size);
     const width = DEFAULT_WIDTH * size / DEFAULT_SIZE;
     const height = DEFAULT_HEIGHT * size / DEFAULT_SIZE;
-    return `<g transform="translate(${center.x} ${center.y}) rotate(${tile.rotation})"><use href="#track-${safeId(piece.id)}" x="${-width / 2}" y="${-height / 2}" width="${width}" height="${height}"/></g>`;
+    const indicator = isSwitchTile(tile, pieces) ? switchIndicatorSvg(tile.state || 'closed', size) : '';
+    return `<g transform="translate(${center.x} ${center.y}) rotate(${tile.rotation})"><use href="#track-${safeId(piece.id)}" x="${-width / 2}" y="${-height / 2}" width="${width}" height="${height}"/>${indicator}</g>`;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}"><title>Hex railway layout</title><defs>${symbols}</defs><rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="${background}"/>${grid.join('')}${uses}</svg>`;
 }

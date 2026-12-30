@@ -15,4 +15,9 @@ describe('track palette configuration', () => {
       expect(piece.category).toBeTruthy();
     }
   });
+
+  it('marks only the switch piece as stateful', () => {
+    expect(trackPalette.find((piece) => piece.id === 'switch').isSwitch).toBe(true);
+    expect(trackPalette.filter((piece) => piece.id !== 'switch').every((piece) => !piece.isSwitch)).toBe(true);
+  });
 });

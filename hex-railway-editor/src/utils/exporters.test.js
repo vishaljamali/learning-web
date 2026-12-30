@@ -5,6 +5,11 @@ const piece = {
   id: 'straight',
   svg: '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205"/></svg>',
 };
+const switchPiece = {
+  id: 'switch',
+  isSwitch: true,
+  svg: '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205M0 100C68 100 129.904 82 129.904 25"/></svg>',
+};
 const layout = {
   columns: 2,
   rows: 2,
@@ -14,6 +19,46 @@ const layout = {
 describe('layout files', () => {
   it('round-trips JSON layout data', () => {
     expect(parseLayoutJson(layoutToJson(layout))).toEqual(layout);
+  });
+
+  it('preserves switch state and omits state from non-switch JSON tiles', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [
+        { q: 5, r: 4, tileId: 'switch', rotation: 0, state: 'open' },
+        { q: 0, r: 0, tileId: 'straight', rotation: 0, state: 'open' },
+      ],
+    };
+    const exported = JSON.parse(layoutToJson(value));
+    expect(exported.tiles[0].state).toBe('open');
+    expect(exported.tiles[1]).not.toHaveProperty('state');
+    expect(parseLayoutJson(layoutToJson(value)).tiles[0].state).toBe('open');
+  });
+
+  it('defaults an imported switch without state to closed', () => {
+    const imported = parseLayoutJson(JSON.stringify({
+      columns: 2,
+      rows: 2,
+      tiles: [{ q: 5, r: 4, tileId: 'switch', rotation: 0 }],
+    }));
+    expect(imported.tiles[0].state).toBe('closed');
+  });
+
+  it('renders closed and open switch route indicators in exported SVG', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [
+        { q: 0, r: 0, tileId: 'switch', rotation: 0, state: 'closed' },
+        { q: 1, r: 0, tileId: 'switch', rotation: 60, state: 'open' },
+      ],
+    };
+    const svg = buildLayoutSvg(value, [switchPiece]);
+    expect(svg).toContain('data-switch-indicator="closed"');
+    expect(svg).toContain('data-switch-indicator="open"');
+    expect(svg).toContain('#22c55e');
+    expect(svg).toContain('#f59e0b');
   });
 
   it('rejects invalid imported layouts', () => {
