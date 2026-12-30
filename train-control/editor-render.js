@@ -54,7 +54,55 @@
     return group;
   }
 
+  function componentPoints(component) {
+    if (component.catalogId === 'gleis') return component.geometry.points;
+    return [[component.position.x, component.position.y]];
+  }
+
+  function nearestPoint(component, target) {
+    const points = componentPoints(component);
+    if (points.length === 1) return points[0];
+    let best = points[0];
+    let bestDistance = Infinity;
+    points.forEach(point => {
+      const distance = Math.hypot(point[0] - target.x, point[1] - target.y);
+      if (distance < bestDistance) { bestDistance = distance; best = point; }
+    });
+    return best;
+  }
+
+  function connectionEndpoints(connection, components) {
+    const from = components.find(component => component.id === connection.from);
+    const to = components.find(component => component.id === connection.to);
+    if (!from || !to) return null;
+    if (from.catalogId === 'gleis' && to.catalogId === 'gleis') {
+      let best = null;
+      let bestDistance = Infinity;
+      componentPoints(from).forEach(point => componentPoints(to).forEach(other => {
+        const distance = Math.hypot(point[0] - other[0], point[1] - other[1]);
+        if (distance < bestDistance) { bestDistance = distance; best = [point, other]; }
+      }));
+      return best;
+    }
+    return [nearestPoint(from, to.position), nearestPoint(to, from.position)];
+  }
+
+  function drawConnection(connection, components) {
+    const endpoints = connectionEndpoints(connection, components);
+    if (!endpoints) return;
+    const layer = document.getElementById('connectionsLayer');
+    if (!layer) return;
+    layer.appendChild(element('line', { x1: endpoints[0][0], y1: endpoints[0][1], x2: endpoints[1][0], y2: endpoints[1][1], 'class': 'connection-line', 'data-connection-id': connection.id }));
+    endpoints.forEach(point => layer.appendChild(element('circle', { cx: point[0], cy: point[1], r: 4, 'class': 'connection-point' })));
+  }
+
   function render(components, selectedId) {
+    const connectionsLayer = document.getElementById('connectionsLayer');
+    if (connectionsLayer) {
+      connectionsLayer.replaceChildren();
+      const connections = window.EditorModel.state.connections || [];
+      connections.forEach(connection => drawConnection(connection, components));
+    }
     const layer = document.getElementById('componentsLayer');
     layer.replaceChildren();
     components.forEach(component => layer.appendChild(drawComponent(component, component.id === selectedId)));

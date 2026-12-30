@@ -78,3 +78,20 @@ test('rejects non-finite track geometry', () => {
   const errors = model.validate(model.state.components);
   assert.ok(errors.length > 0);
 });
+
+test('creates, validates and saves connections', () => {
+  model.clear();
+  const track = model.makeTrack([[100, 100], [220, 100]]);
+  const signal = model.makeComponent('signal', 400, 100);
+  const connection = model.addConnection(track.id, signal.id);
+  assert.equal(connection.id, 'C-001');
+  assert.deepEqual(model.validate(model.state.components, model.state.connections), []);
+  assert.throws(() => model.addConnection(track.id, signal.id));
+  assert.equal(model.save().ok, true);
+  model.clear();
+  model.load(global.localStorage.getItem('stellwerk-editor-scenario'));
+  assert.equal(model.state.connections.length, 1);
+  assert.deepEqual(model.validate(model.state.components, model.state.connections), []);
+  model.removeConnection(connection.id);
+  assert.equal(model.state.connections.length, 0);
+});

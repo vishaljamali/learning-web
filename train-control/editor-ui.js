@@ -7,6 +7,8 @@
   let dragState = null;
   let drawStart = null;
   let trackDrawActive = false;
+  let connectMode = false;
+  let connectStart = null;
 
   function message(text, isError) {
     const element = document.getElementById('message');
@@ -143,6 +145,45 @@
     }
   });
 
+  document.getElementById('connectTool').addEventListener('click', () => {
+    connectMode = !connectMode;
+    connectStart = null;
+    message(connectMode ? 'Click the first component to connect.' : 'Connection cancelled.', false);
+  });
+
+  layer.addEventListener('click', event => {
+    if (!connectMode) return;
+    const group = event.target.closest('.component');
+    if (!group) return;
+    const id = group.dataset.id;
+    if (!connectStart) {
+      connectStart = id;
+      message('Click the second component.', false);
+      return;
+    }
+    if (connectStart === id) {
+      message('Choose a different component.', true);
+      return;
+    }
+    try {
+      model.addConnection(connectStart, id);
+      connectStart = null;
+      connectMode = false;
+      refresh();
+      message('Connection created.', false);
+    } catch (error) {
+      message(error.message, true);
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && connectMode) {
+      connectMode = false;
+      connectStart = null;
+      message('Connection cancelled.', false);
+    }
+  });
+
   canvas.addEventListener('dragover', event => event.preventDefault());
   canvas.addEventListener('drop', event => {
     event.preventDefault();
@@ -158,6 +199,7 @@
   layer.addEventListener('pointerdown', event => {
     const group = event.target.closest('.component');
     if (!group) return;
+    if (connectMode) return;
     const component = model.getComponent(group.dataset.id);
     if (!component) return;
     model.select(component.id);
@@ -255,7 +297,8 @@
   window.__editorDebug = () => ({
     components: model.state.components,
     selectedId: model.state.selectedId,
-    errors: model.validate(model.state.components)
+    connections: model.state.connections,
+    errors: model.validate(model.state.components, model.state.connections)
   });
 
   buildPalette();

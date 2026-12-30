@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const catalog = window.STELLWERK_CATALOG || [];
-  const state = { components: [], selectedId: null };
+  const state = { components: [], selectedId: null, connections: [] };
 
   function getCatalogEntry(id) {
     return catalog.find(entry => entry.id === id) || null;
@@ -10,10 +10,21 @@
   function nextId(prefix) {
     let maximum = 0;
     state.components.forEach(component => {
-      const match = String(component.id).match(/(\d+)$/);
-      if (component.id.startsWith(prefix + '-') && match) maximum = Math.max(maximum, Number(match[1]));
+      if (!component.id.startsWith(prefix + '-')) return;
+      const number = Number(component.id.slice(prefix.length + 1));
+      if (Number.isFinite(number)) maximum = Math.max(maximum, number);
     });
     return prefix + '-' + String(maximum + 1).padStart(3, '0');
+  }
+
+  function nextConnectionId() {
+    let maximum = 0;
+    state.connections.forEach(connection => {
+      if (!connection.id.startsWith('C-')) return;
+      const number = Number(connection.id.slice(2));
+      if (Number.isFinite(number)) maximum = Math.max(maximum, number);
+    });
+    return 'C-' + String(maximum + 1).padStart(3, '0');
   }
 
   function makeComponent(catalogId, x, y) {
@@ -64,6 +75,7 @@
 
   function removeComponent(id) {
     state.components = state.components.filter(component => component.id !== id);
+    state.connections = state.connections.filter(connection => connection.from !== id && connection.to !== id);
     if (state.selectedId === id) state.selectedId = null;
   }
 
@@ -84,9 +96,24 @@
     return component;
   }
 
-  function validate(components) {
+  function addConnection(fromId, toId) {
+    if (fromId === toId) throw new Error('A component cannot connect to itself.');
+    if (!getComponent(fromId) || !getComponent(toId)) throw new Error('Both components must exist.');
+    const duplicate = state.connections.some(connection => (connection.from === fromId && connection.to === toId) || (connection.from === toId && connection.to === fromId));
+    if (duplicate) throw new Error('These components are already connected.');
+    const connection = { id: nextConnectionId(), from: fromId, to: toId };
+    state.connections.push(connection);
+    return connection;
+  }
+
+  function removeConnection(id) {
+    state.connections = state.connections.filter(connection => connection.id !== id);
+  }
+
+  function validate(components, connections) {
     const errors = [];
     const ids = new Set();
+    const links = connections || state.connections;
     components.forEach((component, index) => {
       if (!component.id || ids.has(component.id)) errors.push('Duplicate or missing ID at component ' + (index + 1));
       else ids.add(component.id);
@@ -108,6 +135,14 @@
       if (!component.geometry || component.geometry.type !== 'point' || !Number.isFinite(component.geometry.x) || !Number.isFinite(component.geometry.y)) errors.push('Invalid geometry for ' + component.id);
       if (JSON.stringify(component.attributes || {}) !== JSON.stringify(entry.attributes || {})) errors.push('Attributes do not match official catalog for ' + component.id);
     });
+    const componentIds = new Set(components.map(component => component.id));
+    const connectionIds = new Set();
+    links.forEach(connection => {
+      if (!connection.id || connectionIds.has(connection.id)) errors.push('Duplicate or missing connection ID');
+      else connectionIds.add(connection.id);
+      if (!componentIds.has(connection.from) || !componentIds.has(connection.to)) errors.push('Unknown component in connection ' + connection.id);
+      if (connection.from === connection.to) errors.push('Self connection in ' + connection.id);
+    });
     return errors;
   }
 
@@ -116,12 +151,13 @@
       format: 'stellwerk-editor-scenario',
       version: 2,
       canvas: { width: 1200, height: 700, units: 'logical pixels' },
-      components: JSON.parse(JSON.stringify(state.components))
+      components: JSON.parse(JSON.stringify(state.components)),
+      connections: JSON.parse(JSON.stringify(state.connections))
     };
   }
 
   function save() {
-    const errors = validate(state.components);
+    const errors = validate(state.components, state.connections);
     if (errors.length) return { ok: false, errors: errors };
     localStorage.setItem('stellwerk-editor-scenario', JSON.stringify(serialize()));
     return { ok: true, errors: [] };
@@ -130,9 +166,11 @@
   function load(text) {
     const data = JSON.parse(text);
     if (data.format !== 'stellwerk-editor-scenario' || data.version !== 2 || !Array.isArray(data.components)) throw new Error('Invalid scenario format.');
-    const errors = validate(data.components);
+    const links = Array.isArray(data.connections) ? data.connections : [];
+    const errors = validate(data.components, links);
     if (errors.length) throw new Error(errors.join(' '));
     state.components = data.components;
+    state.connections = links;
     state.selectedId = null;
     return data;
   }
@@ -140,6 +178,7 @@
   function clear() {
     state.components = [];
     state.selectedId = null;
+    state.connections = [];
   }
 
   window.EditorModel = {
@@ -152,6 +191,8 @@
     select: select,
     removeComponent: removeComponent,
     moveComponent: moveComponent,
+    addConnection: addConnection,
+    removeConnection: removeConnection,
     validate: validate,
     serialize: serialize,
     save: save,

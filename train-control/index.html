@@ -19,6 +19,7 @@
       <button id="exportScenario" class="button" type="button">Export JSON</button>
       <label class="button secondary file-button">Load JSON<input id="loadScenario" type="file"></label>
       <button id="validateScenario" class="button secondary" type="button">Validate</button>
+      <button id="connectTool" class="button secondary" type="button">Connect</button>
     </div>
   </header>
   <main class="editor-layout">
@@ -37,6 +38,7 @@
             <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#smallGrid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#b8c7d1"/></pattern>
           </defs>
           <rect width="1200" height="700" fill="url(#grid)"/>
+          <g id="connectionsLayer"></g>
           <g id="componentsLayer"></g>
           <text id="emptyHint" x="600" y="350" text-anchor="middle" fill="#64748b" font-size="20">Drag components here</text>
         </svg>
