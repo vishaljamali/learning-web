@@ -90,6 +90,10 @@
   .part .pn{display:block;font-size:10px;font-weight:800;line-height:1.25;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .part .pr{font-size:9px;font-weight:800;letter-spacing:.4px;color:var(--muted)}
+  .empty-state{grid-column:1/-1;padding:26px 12px;text-align:center;color:var(--muted);
+    font-size:13px;font-weight:800;line-height:1.9}
+  .empty-state b{display:block;color:var(--ink);font-size:14px}
+  .empty-state span{font-size:11px}
   .pager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:12px;font-weight:800}
   .pager button{padding:8px 14px;border-radius:9px;background:#fff;border:1px solid var(--line);font-weight:800;color:var(--ink)}
   .pager button:disabled{opacity:.4;cursor:default}
@@ -1166,7 +1170,11 @@ function renderParts(){
       '<span class="pn">'+q.name+'</span>'+
       '<span class="pr">'+q.rarity+' · +'+q.speed+' spd</span></button>';
   }
-  $('#partGrid').innerHTML = html;
+  if(view.length === 0){
+    $('#partGrid').innerHTML = '<div class="empty-state">🔍 <b>No parts found</b><span>Try another word, or choose ALL SLOTS.</span></div>';
+  } else {
+    $('#partGrid').innerHTML = html;
+  }
   $('#countLine').innerHTML = 'Showing <b>'+view.length+'</b> of <b>'+list.length+'</b> · <b>'+
     PARTS[state.vehicle].length+'</b> total parts for '+(state.vehicle === 'car' ? 'the CAR' : 'the PLANE');
   $('#pageLabel').textContent = 'Page '+(state.page+1)+' / '+pages;
@@ -2134,6 +2142,8 @@ $('#btnWeather').addEventListener('click',function(){ state.rain = !state.rain; 
 var KEYMAP = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
   ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'nitro',ShiftRight:'nitro'};
 window.addEventListener('keydown',function(e){
+  var tag = e.target ? e.target.tagName : '';
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if(e.code === 'Space'){
     e.preventDefault();
     if(!e.repeat){ if(state.screen === 'garage') launch(!state.world.flying); else toggleFlying(); }

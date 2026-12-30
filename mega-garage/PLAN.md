@@ -53,6 +53,12 @@ The **☢️ Nuclear Battery** is available for **both** car and plane, gives en
 - Spend earned money to unlock rare parts.
 - More worlds (desert, snow, islands) and a true Three.js 3D camera.
 
+## Debug notes (fixed)
+
+- **Typing in the search box broke the game.** A space launched the world, `W` pressed the gas and arrow keys steered. Root cause: the global `keydown` handler never checked the event target, so it stole keys from form fields. Fixed by ignoring `INPUT`, `TEXTAREA` and `SELECT` targets in `keydown` (while `keyup` still clears keys so nothing gets stuck).
+- **No search matches showed a blank box.** Fixed with a friendly "No parts found — Try another word, or choose ALL SLOTS." empty state.
+- **Verified** with a 101-check automated browser play loop (every slot, every energy type, both vehicles, keyboard, touch buttons, drive/fly, night/rain, plan tab, invariants): 0 failed, 0 runtime errors, 0 console errors. Also checked a 390 px phone width (no horizontal overflow) and confirmed money persists in `localStorage`.
+
 ## Teacher note
 
 A real GTA 6 is made by hundreds of people with a huge 3D engine; one HTML page cannot copy that. This project instead shows what a browser can really do: a clean, realistic, animated world drawn 60 times a second from math, plus 2000 generated parts and 13 energy types — all in one self-contained file.
