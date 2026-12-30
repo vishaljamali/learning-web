@@ -102,6 +102,20 @@
   .field input::placeholder, .field textarea::placeholder, .ingredient-row input::placeholder { color: #93a3a4; }
   .formula-preview { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-dark); font-size: 12px; }
   .formula-preview b { font-size: 20px; letter-spacing: .5px; }
+  .formula-maker { margin: 0 0 16px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: #f8fbfb; }
+  .formula-maker summary { margin: 0; color: var(--brand-dark); font-size: 14px; }
+  .formula-maker[open] summary { margin-bottom: 8px; }
+  .formula-maker .hint { margin-bottom: 10px; }
+  .maker-add { display: flex; gap: 8px; flex-wrap: wrap; }
+  .maker-add input { flex: 1 1 130px; min-width: 0; min-height: 44px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  .maker-add input[type="number"] { flex: 0 1 82px; }
+  .maker-elements { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
+  .maker-element { display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px 5px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); font-size: 13px; font-weight: 800; }
+  .maker-element button { width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--brand-dark); font-size: 17px; line-height: 1; }
+  .maker-element button:hover { background: #d7ebe6; }
+  .maker-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .maker-preview { color: var(--brand-dark); font-size: 20px; font-weight: 900; }
+  .maker-error { min-height: 18px; margin: 7px 0 0; color: var(--danger); font-size: 12px; font-weight: 700; }
   .ingredients-field { margin: 0 0 14px; padding: 0; border: 0; }
   .ingredients-field legend { padding: 0; margin-bottom: 3px; }
   .ingredients-field > .hint { margin-bottom: 10px; }
@@ -213,6 +227,38 @@
           <input id="formula" name="formula" maxlength="100" placeholder="e.g. H2O" spellcheck="false" required>
           <div class="formula-preview"><span>Formula preview</span><b id="formulaPreview">Your formula</b></div>
         </div>
+        <details class="formula-maker" open>
+          <summary>🛠️ Formula Maker — build a formula</summary>
+          <p class="hint">Enter an element symbol and how many atoms. Add each element, then press Make formula.</p>
+          <div class="maker-add">
+            <input id="makerSymbol" list="elementSymbols" placeholder="Symbol (H, O...)" maxlength="2" autocomplete="off" aria-label="Element symbol">
+            <input id="makerCount" type="number" min="1" max="99" value="1" aria-label="Number of atoms">
+            <button class="btn ghost small" id="addMakerElement" type="button">Add element</button>
+          </div>
+          <datalist id="elementSymbols">
+            <option value="H">Hydrogen</option>
+            <option value="O">Oxygen</option>
+            <option value="C">Carbon</option>
+            <option value="N">Nitrogen</option>
+            <option value="Na">Sodium</option>
+            <option value="Cl">Chlorine</option>
+            <option value="K">Potassium</option>
+            <option value="Ca">Calcium</option>
+            <option value="Mg">Magnesium</option>
+            <option value="Fe">Iron</option>
+            <option value="Cu">Copper</option>
+            <option value="Zn">Zinc</option>
+            <option value="S">Sulfur</option>
+            <option value="P">Phosphorus</option>
+            <option value="Al">Aluminum</option>
+          </datalist>
+          <div id="makerElements" class="maker-elements"></div>
+          <div class="maker-actions">
+            <button class="btn" id="makeFormulaBtn" type="button">⚗️ Make formula</button>
+            <span id="makerPreview" class="maker-preview">Your formula</span>
+          </div>
+          <p class="maker-error" id="makerError" role="alert"></p>
+        </details>
         <fieldset class="ingredients-field">
           <legend>Ingredients / materials</legend>
           <p class="hint">Add a name, amount and unit for each item.</p>
@@ -262,6 +308,7 @@
   const ingredientRows = $('ingredientRows');
   let experiments = loadExperiments();
   let editingId = null;
+  let makerItems = [];
   let toastTimer = null;
 
   function loadExperiments() {
@@ -349,6 +396,80 @@
     $('formulaPreview').textContent = value ? formatFormula(value) : 'Your formula';
   }
 
+  function makerFormula() {
+    return makerItems.map(item => item.symbol + (item.count > 1 ? item.count : '')).join('');
+  }
+
+  function renderMaker() {
+    const list = $('makerElements');
+    list.replaceChildren();
+    makerItems.forEach((item, index) => {
+      const chip = node('span', 'maker-element');
+      chip.appendChild(node('span', '', item.symbol + ' × ' + item.count));
+      const remove = node('button', '', '×');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Remove ' + item.symbol);
+      remove.addEventListener('click', () => {
+        makerItems.splice(index, 1);
+        renderMaker();
+      });
+      chip.appendChild(remove);
+      list.appendChild(chip);
+    });
+    $('makerPreview').textContent = makerItems.length ? formatFormula(makerFormula()) : 'Your formula';
+  }
+
+  function resetMaker() {
+    makerItems = [];
+    $('makerSymbol').value = '';
+    $('makerCount').value = '1';
+    $('makerError').textContent = '';
+    renderMaker();
+  }
+
+  function addMakerElement() {
+    const symbolInput = $('makerSymbol');
+    const symbol = symbolInput.value.trim();
+    const count = Number($('makerCount').value);
+    if (!/^[A-Za-z]{1,2}$/.test(symbol)) {
+      $('makerError').textContent = 'Use an element symbol like H, O or Na.';
+      symbolInput.focus();
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > 99) {
+      $('makerError').textContent = 'Choose a number from 1 to 99.';
+      $('makerCount').focus();
+      return;
+    }
+    const normalized = symbol.charAt(0).toUpperCase() + symbol.slice(1).toLowerCase();
+    const existing = makerItems.find(item => item.symbol === normalized);
+    if (existing && existing.count + count > 99) {
+      $('makerError').textContent = 'The total for ' + normalized + ' must be 99 or less.';
+      return;
+    }
+    if (existing) existing.count += count;
+    else makerItems.push({ symbol: normalized, count: count });
+    symbolInput.value = '';
+    $('makerCount').value = '1';
+    $('makerError').textContent = '';
+    renderMaker();
+    symbolInput.focus();
+  }
+
+  function makeFormula() {
+    if (!makerItems.length) {
+      $('makerError').textContent = 'Add at least one element first.';
+      $('makerSymbol').focus();
+      return;
+    }
+    const formula = makerFormula();
+    $('formula').value = formula;
+    updateFormulaPreview();
+    $('makerError').textContent = '';
+    showToast('Formula made: ' + formatFormula(formula));
+    $('formula').focus();
+  }
+
   function showError(message) {
     $('formError').textContent = message;
   }
@@ -369,6 +490,7 @@
     $('cancelEditBtn').hidden = true;
     showError('');
     setIngredients([]);
+    resetMaker();
     updateFormulaPreview();
   }
 
@@ -449,6 +571,7 @@
     const item = experiments.find(experiment => experiment.id === id);
     if (!item) return;
     editingId = id;
+    resetMaker();
     $('experimentName').value = item.name || '';
     $('formula').value = item.formula || '';
     setIngredients(item.ingredients || []);
@@ -549,6 +672,16 @@
   $('cancelEditBtn').addEventListener('click', resetForm);
   $('search').addEventListener('input', render);
   $('formula').addEventListener('input', updateFormulaPreview);
+  $('addMakerElement').addEventListener('click', addMakerElement);
+  $('makeFormulaBtn').addEventListener('click', makeFormula);
+  ['makerSymbol', 'makerCount'].forEach(id => {
+    $(id).addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addMakerElement();
+      }
+    });
+  });
   $('exampleBtn').addEventListener('click', () => {
     resetForm();
     $('experimentName').value = 'Water observation';
@@ -565,6 +698,7 @@
   window.addEventListener('afterprint', () => $('printArea').replaceChildren());
 
   setIngredients([]);
+  resetMaker();
   render();
   updateFormulaPreview();
 })();
