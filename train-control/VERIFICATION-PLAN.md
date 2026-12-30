@@ -87,17 +87,17 @@ A failed case must record the SRS ID, test ID, steps, actual result, expected re
 
 ## 7. Editor implementation status
 
-- Editor page: `train-control/index.html` with `editor-model.js`, `editor-render.js`, `editor-ui.js` and `editor.css`.
-- Implemented: palette drag-and-drop and click-to-add, canvas movement, selection, inspector editing, deletion, validation, browser save, JSON file load and JSON export.
+- Editor page: `train-control/index.html` with `editor-catalog.js`, `editor-model.js`, `editor-render.js`, `editor-ui.js` and `editor.css`.
+- Catalog: 29 official StellwerkSim element names. 19 entries have verified attributes; 10 entries are explicitly marked `attribute check pending` and have no invented values.
+- Implemented: catalog drag-and-drop and click-to-add, two-click track drawing, canvas movement, selection, inspector editing, deletion, validation, browser save, JSON file load and JSON export.
 - Real checks performed:
-  - Model tests: 5 of 5 passed with `node --test`.
-  - Browser startup: no console errors; 10 palette items present.
-  - Palette creation: track, point, signal and level crossing created; layout valid.
-  - Mouse drag: track position changed without console errors.
-  - HTML5 palette drop: buffer component added.
-  - Keyboard: arrow movement changed position by 10 units; Delete removed the component after focus preservation was fixed.
-  - Save, New and file-input Load: saved scenario reloaded with 2 components and no errors.
+  - Model tests: 6 of 6 passed with `node --test`, including rejection of non-finite track geometry.
+  - Browser startup: no console errors; 29 catalog items present.
+  - Catalog creation: Weiche, Signal and Akzeptor created; layout valid.
+  - HTML5 catalog drag-and-drop: passed.
+  - Two-click track drawing: finite points and computed length; no console errors.
+  - Mouse drag and keyboard movement/deletion: passed.
+  - Version 2 save, New and file-input Load: passed.
   - Export: `layout.json` downloaded successfully.
   - Responsive checks: desktop and 390-pixel phone width; no horizontal overflow and no console errors.
-- The current editor is a simplified prototype. It must be replaced with the official StellwerkSim catalog before it can be considered standardized.
 - Simulation playback, trains, timetable and interlocking controls are not implemented.

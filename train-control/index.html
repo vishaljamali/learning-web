@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Track Editor</title>
   <link rel="stylesheet" href="editor.css">
+  <script src="editor-catalog.js" defer></script>
   <script src="editor-model.js" defer></script>
   <script src="editor-render.js" defer></script>
   <script src="editor-ui.js" defer></script>
 </head>
 <body>
   <header class="app-header">
-    <div><h1>Track Editor</h1><p>Create custom railway layouts. Editor only — no simulation playback.</p></div>
+    <div><h1>Track Editor</h1><p>Create custom railway layouts with the official StellwerkSim component catalog. Editor only.</p></div>
     <div class="toolbar" role="toolbar">
       <button id="newScenario" class="button secondary" type="button">New</button>
       <button id="saveScenario" class="button" type="button">Save</button>
@@ -23,26 +24,9 @@
   <main class="editor-layout">
     <aside class="palette-panel">
       <h2>Components</h2>
-      <p class="hint">Drag or click to add.</p>
-      <div class="palette-group">
-        <h3>Track</h3>
-        <button class="palette-item" draggable="true" data-type="trackSection" data-subtype="MainLine" data-shape="straight" type="button"><span class="palette-icon track-icon"></span>Track</button>
-        <button class="palette-item" draggable="true" data-type="trackSection" data-subtype="MainLine" data-shape="curve" type="button"><span class="palette-icon curve-icon"></span>Curve</button>
-        <button class="palette-item" draggable="true" data-type="trackSection" data-subtype="Siding" data-shape="straight" type="button"><span class="palette-icon track-icon"></span>Siding</button>
-        <button class="palette-item" draggable="true" data-type="trackSection" data-subtype="PlatformLoop" data-shape="straight" type="button"><span class="palette-icon track-icon"></span>Platform loop</button>
-      </div>
-      <div class="palette-group">
-        <h3>Infrastructure</h3>
-        <button class="palette-item" draggable="true" data-type="point" data-subtype="SinglePoint" type="button"><span class="palette-icon point-icon"></span>Switch</button>
-        <button class="palette-item" draggable="true" data-type="platform" type="button"><span class="palette-icon platform-icon"></span>Platform</button>
-        <button class="palette-item" draggable="true" data-type="buffer" data-subtype="BufferStop" type="button"><span class="palette-icon buffer-icon"></span>Buffer stop</button>
-      </div>
-      <div class="palette-group">
-        <h3>Signals and crossings</h3>
-        <button class="palette-item" draggable="true" data-type="signal" data-subtype="Hauptsignal" type="button"><span class="palette-icon signal-icon"></span>Main signal</button>
-        <button class="palette-item" draggable="true" data-type="signal" data-subtype="Schutzsignal" type="button"><span class="palette-icon signal-icon"></span>Shunt signal</button>
-        <button class="palette-item" draggable="true" data-type="levelCrossing" type="button"><span class="palette-icon crossing-icon"></span>Level crossing</button>
-      </div>
+      <p class="hint">Drag or click to add. Track is drawn with two clicks.</p>
+      <button id="drawTrackTool" class="palette-item" type="button">Draw Gleis</button>
+      <div id="paletteGroups"></div>
     </aside>
     <section class="canvas-panel">
       <div class="canvas-toolbar"><span id="canvasStatus">0 components</span><span id="validationStatus" class="status valid">Ready</span></div>
@@ -68,9 +52,7 @@
         <label>Name<input id="componentName"></label>
         <label>X<input id="componentX" type="number" step="1"></label>
         <label>Y<input id="componentY" type="number" step="1"></label>
-        <label id="pointPositionField" hidden>Position<select id="componentPointPosition"><option value="N">Normal</option><option value="R">Reverse</option></select></label>
-        <label id="signalAspectField" hidden>Aspect<select id="componentSignalAspect"><option value="RED">Red</option><option value="GREEN">Green</option><option value="YELLOW">Yellow</option><option value="DARK">Dark</option><option value="WHITE">White</option></select></label>
-        <label id="signalTypeField" hidden>Signal type<select id="componentSignalType"><option value="Hauptsignal">Hauptsignal</option><option value="Vorsignal">Vorsignal</option><option value="Schutzsignal">Schutzsignal</option><option value="Zugdeckungssignal">Zugdeckungssignal</option></select></label>
+        <div id="catalogInfo" class="help-box"></div>
         <button id="deleteComponent" class="button danger" type="button">Delete component</button>
       </div>
       <div class="help-box"><h3>Editor only</h3><p>No trains, timetable, route setting or simulation playback.</p></div>

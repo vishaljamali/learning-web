@@ -5,6 +5,8 @@
   const canvas = document.getElementById('editorCanvas');
   const layer = document.getElementById('componentsLayer');
   let dragState = null;
+  let drawStart = null;
+  let trackDrawActive = false;
 
   function message(text, isError) {
     const element = document.getElementById('message');
@@ -27,13 +29,13 @@
     document.getElementById('componentName').value = component.name;
     document.getElementById('componentX').value = component.position.x;
     document.getElementById('componentY').value = component.position.y;
-    document.getElementById('pointPositionField').hidden = component.type !== 'point';
-    document.getElementById('signalAspectField').hidden = component.type !== 'signal';
-    document.getElementById('signalTypeField').hidden = component.type !== 'signal';
-    if (component.type === 'point') document.getElementById('componentPointPosition').value = component.state.position;
-    if (component.type === 'signal') {
-      document.getElementById('componentSignalAspect').value = component.state.aspect;
-      document.getElementById('componentSignalType').value = component.stellwerkSimType;
+    const info = document.getElementById('catalogInfo');
+    if (component.catalogId === 'gleis') {
+      info.textContent = 'Gleis geometry and length are defined by the two user-selected points.';
+    } else {
+      const entry = model.getCatalogEntry(component.catalogId);
+      if (!entry || !entry.verified) info.textContent = 'Official attribute check pending. No values have been invented.';
+      else info.textContent = 'ENR: ' + entry.attributes.enr + ' | SW-Wert: ' + entry.attributes.swWert + ' | Richtung: ' + entry.attributes.richtung;
     }
   }
 
@@ -58,10 +60,10 @@
     return { x: 140 + (count % 5) * 190, y: 120 + Math.floor(count / 5) * 140 };
   }
 
-  function addComponent(type, subtype, shape, position) {
+  function addComponent(catalogId, position) {
     try {
       const point = position || defaultPosition();
-      const component = model.makeComponent(type, subtype, shape, point.x, point.y);
+      const component = model.makeComponent(catalogId, point.x, point.y);
       model.select(component.id);
       refresh();
       message(component.id + ' added.', false);
@@ -81,12 +83,57 @@
     return Math.max(minimum, Math.min(maximum, value));
   }
 
-  document.querySelectorAll('.palette-item').forEach(button => {
-    button.addEventListener('click', () => addComponent(button.dataset.type, button.dataset.subtype, button.dataset.shape));
-    button.addEventListener('dragstart', event => {
-      event.dataTransfer.setData('text/plain', JSON.stringify({ type: button.dataset.type, subtype: button.dataset.subtype, shape: button.dataset.shape }));
-      event.dataTransfer.effectAllowed = 'copy';
+  function buildPalette() {
+    const container = document.getElementById('paletteGroups');
+    container.replaceChildren();
+    const group = document.createElement('div');
+    group.className = 'palette-group';
+    const heading = document.createElement('h3');
+    heading.textContent = 'StellwerkSim elements';
+    group.appendChild(heading);
+    model.CATALOG.forEach(entry => {
+      const button = document.createElement('button');
+      button.className = 'palette-item catalog-item';
+      button.draggable = true;
+      button.type = 'button';
+      button.dataset.catalogId = entry.id;
+      button.textContent = entry.name;
+      button.title = entry.verified ? 'Official attributes verified' : 'Attribute check pending';
+      button.addEventListener('click', () => addComponent(entry.id));
+      button.addEventListener('dragstart', event => {
+        event.dataTransfer.setData('text/plain', JSON.stringify({ catalogId: entry.id }));
+        event.dataTransfer.effectAllowed = 'copy';
+      });
+      group.appendChild(button);
     });
+    container.appendChild(group);
+  }
+
+  document.getElementById('drawTrackTool').addEventListener('click', () => {
+    trackDrawActive = true;
+    drawStart = null;
+    message('Click the first track point on the canvas.', false);
+  });
+
+  canvas.addEventListener('click', event => {
+    if (!trackDrawActive) return;
+    const point = svgPoint(event);
+    const location = { x: clamp(point.x, 20, 1180), y: clamp(point.y, 20, 680) };
+    if (!drawStart) {
+      drawStart = location;
+      message('Click the second track point.', false);
+      return;
+    }
+    try {
+      const component = model.makeTrack([[drawStart.x, drawStart.y], [location.x, location.y]]);
+      model.select(component.id);
+      trackDrawActive = false;
+      drawStart = null;
+      refresh();
+      message(component.id + ' track created.', false);
+    } catch (error) {
+      message(error.message, true);
+    }
   });
 
   canvas.addEventListener('dragover', event => event.preventDefault());
@@ -95,7 +142,7 @@
     try {
       const data = JSON.parse(event.dataTransfer.getData('text/plain'));
       const point = svgPoint(event);
-      addComponent(data.type, data.subtype, data.shape, { x: clamp(point.x, 70, 1130), y: clamp(point.y, 70, 630) });
+      addComponent(data.catalogId, { x: clamp(point.x, 70, 1130), y: clamp(point.y, 70, 630) });
     } catch (error) {
       message('Could not read the dropped component.', true);
     }
@@ -107,7 +154,7 @@
     const component = model.getComponent(group.dataset.id);
     if (!component) return;
     model.select(component.id);
-    dragState = { id: component.id, startX: event.clientX, startY: event.clientY, x: component.position.x, y: component.position.y, moved: false };
+    dragState = { id: component.id, startX: event.clientX, startY: event.clientY, x: component.position.x, y: component.position.y };
     canvas.setPointerCapture(event.pointerId);
     refresh();
   });
@@ -117,7 +164,6 @@
     const bounds = canvas.getBoundingClientRect();
     const dx = (event.clientX - dragState.startX) * 1200 / bounds.width;
     const dy = (event.clientY - dragState.startY) * 700 / bounds.height;
-    if (Math.abs(dx) + Math.abs(dy) > 2) dragState.moved = true;
     model.moveComponent(dragState.id, clamp(dragState.x + dx, 70, 1130), clamp(dragState.y + dy, 70, 630));
     renderer.render(model.state.components, model.state.selectedId);
     refreshInspector();
@@ -160,18 +206,6 @@
   document.getElementById('componentY').addEventListener('change', event => {
     const component = selectedComponent();
     if (component) { model.moveComponent(component.id, component.position.x, Number(event.target.value)); refresh(); }
-  });
-  document.getElementById('componentPointPosition').addEventListener('change', event => {
-    const component = selectedComponent();
-    if (component && component.type === 'point') { component.state.position = event.target.value; refresh(); }
-  });
-  document.getElementById('componentSignalAspect').addEventListener('change', event => {
-    const component = selectedComponent();
-    if (component && component.type === 'signal') { component.state.aspect = event.target.value; refresh(); }
-  });
-  document.getElementById('componentSignalType').addEventListener('change', event => {
-    const component = selectedComponent();
-    if (component && component.type === 'signal') { component.stellwerkSimType = event.target.value; refresh(); }
   });
   document.getElementById('deleteComponent').addEventListener('click', () => {
     if (model.state.selectedId) { model.removeComponent(model.state.selectedId); refresh(); }
@@ -217,6 +251,7 @@
     errors: model.validate(model.state.components)
   });
 
+  buildPalette();
   refresh();
   showValidation();
 })();

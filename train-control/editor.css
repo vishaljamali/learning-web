@@ -78,6 +78,10 @@ h3 { font-size: 14px; margin: 14px 0 6px; }
 .inspector-panel input, .inspector-panel select { display: block; width: 100%; margin-top: 4px; padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px; font: inherit; }
 .help-box { margin-top: 18px; padding: 10px; background: #f0fdfa; border-radius: 7px; color: #115e59; }
 .help-box p { margin-bottom: 0; font-size: 13px; }
+.palette-panel { max-height: calc(100vh - 180px); overflow: auto; }
+.catalog-shape { fill: #f0fdfa; stroke: #0f766e; stroke-width: 1.5; }
+.catalog-name { text-anchor: middle; font-size: 11px; font-weight: bold; }
+.unresolved-label { fill: #b45309; font-size: 10px; text-anchor: middle; }
 .component { cursor: grab; outline: none; }
 .component:focus .selection-box, .component.selected .selection-box { stroke: #0f766e; stroke-width: 2; stroke-dasharray: 5 3; }
 .selection-box { fill: transparent; stroke: transparent; }
