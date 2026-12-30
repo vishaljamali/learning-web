@@ -22,7 +22,7 @@ test('uses the official catalog without invented element numbers or states', () 
   assert.equal(signal.type, 'Signal');
   assert.equal(point.id, 'EL-001');
   assert.equal(signal.id, 'EL-002');
-  assert.equal(point.elementNumber, undefined);
+  assert.equal(point.elementNumber, null);
   assert.deepEqual(point.state, {});
   assert.deepEqual(model.validate(model.state.components), []);
 });
@@ -94,4 +94,62 @@ test('creates, validates and saves connections', () => {
   assert.deepEqual(model.validate(model.state.components, model.state.connections), []);
   model.removeConnection(connection.id);
   assert.equal(model.state.connections.length, 0);
+});
+
+test('creates a curved three-point track', () => {
+  model.clear();
+  const track = model.makeTrack([[100, 100], [200, 40], [300, 100]]);
+  assert.equal(track.shape, 'curve');
+  assert.equal(track.geometry.points.length, 3);
+  assert.ok(track.length > 0);
+  assert.deepEqual(model.validate(model.state.components, model.state.connections, model.state.routes), []);
+});
+
+test('rejects duplicate connection pairs during validation', () => {
+  model.clear();
+  const a = model.makeComponent('signal', 100, 100);
+  const b = model.makeComponent('weiche', 300, 100);
+  model.addConnection(a.id, b.id);
+  model.state.connections.push({ id: 'C-002', from: a.id, to: b.id, fromEndpoint: null, toEndpoint: null });
+  const errors = model.validate(model.state.components, model.state.connections, model.state.routes);
+  assert.ok(errors.some(error => error.includes('Duplicate connection pair')));
+});
+
+test('renumbers ENR uniquely and validates routes and preview points', () => {
+  model.clear();
+  const track = model.makeTrack([[100, 300], [500, 300]]);
+  const left = model.makeComponent('signal', 80, 300);
+  const right = model.makeComponent('signal', 520, 300);
+  model.addConnection(left.id, track.id);
+  model.addConnection(track.id, right.id);
+  assert.equal(model.renumberEnr(), 2);
+  assert.deepEqual(model.state.components.filter(c => c.catalogId !== 'gleis').map(c => c.elementNumber).sort(), [103, 104]);
+  assert.equal(model.generateRoutes(), 2);
+  assert.deepEqual(model.validate(model.state.components, model.state.connections, model.state.routes), []);
+  const points = model.routePoints(model.state.routes[0]);
+  assert.ok(points.length >= 2);
+});
+
+test('rejects off-canvas coordinates and reports warnings', () => {
+  model.clear();
+  const signal = model.makeComponent('signal', 100, 100);
+  model.moveComponent(signal.id, -500, 100);
+  assert.ok(model.validate(model.state.components).some(error => error.includes('outside canvas')));
+  model.moveComponent(signal.id, 100, 100);
+  const warnings = model.warnings(model.state.components, model.state.connections);
+  assert.ok(warnings.some(text => text.includes('Disconnected')));
+  assert.ok(warnings.some(text => text.includes('Missing ENR')));
+});
+
+test('removes routes when a connection breaks their path', () => {
+  model.clear();
+  const track = model.makeTrack([[100, 300], [500, 300]]);
+  const left = model.makeComponent('signal', 80, 300);
+  const right = model.makeComponent('signal', 520, 300);
+  const first = model.addConnection(left.id, track.id);
+  model.addConnection(track.id, right.id);
+  assert.equal(model.generateRoutes(), 2);
+  model.removeConnection(first.id);
+  assert.equal(model.state.routes.length, 0);
+  assert.deepEqual(model.validate(model.state.components, model.state.connections, model.state.routes), []);
 });

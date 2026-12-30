@@ -88,19 +88,19 @@ A failed case must record the SRS ID, test ID, steps, actual result, expected re
 ## 7. Editor implementation status
 
 - Editor page: `train-control/index.html` with `editor-catalog.js`, `editor-model.js`, `editor-render.js`, `editor-ui.js` and `editor.css`.
-- Catalog: 29 official StellwerkSim element names. 19 entries have verified attributes; 10 entries are explicitly marked `attribute check pending` and have no invented values.
-- Graphics: 29 official component symbol images downloaded to `train-control/assets/components/`. A contact sheet was visually checked; all images are valid and nonblank.
-- Implemented: catalog drag-and-drop and click-to-add, two-click track drawing, Connect tool for linking track endpoints and catalog symbols, canvas movement, selection, inspector editing, deletion, validation, browser save, JSON file load and JSON export.
+- Catalog: 29 official StellwerkSim element names and 29 official symbol images. 19 entries have verified attributes; 10 entries are explicitly marked `attribute check pending` and have no invented values.
+- Implemented: grid snapping and bounds, straight and curved three-point track, track endpoints, connection select/delete, duplicate connection validation, keyboard Enter/Space connections, multi-select and area selection, group movement/deletion, block color, undo/redo, unsaved-change warning, ENR/SW-Wert/Richtung/scale fields, ENR renumbering, five core templates, Fahrstraßen route discovery and deletion, preview marker animation, named projects, autosave draft, change counter, zoom/pan and mobile canvas-first ordering.
 - Real checks performed:
-  - Model tests: 7 of 7 passed with `node --test`, including connections and rejection of non-finite track geometry.
+  - Model tests: 12 of 12 passed with `node --test`, including curves, duplicate connections, route integrity, ENR and bounds.
   - Browser startup: no console errors; 29 catalog items and 29 palette thumbnails present.
-  - Catalog creation: Weiche, Signal and Akzeptor created; layout valid.
-  - HTML5 catalog drag-and-drop: passed.
-  - Two-click track drawing: finite points and computed length; no console errors.
-  - Connect tool: track G-001 connected to signal EL-001 as C-001; one SVG connection line rendered; no console errors.
-  - Mouse drag and keyboard movement/deletion: passed.
-  - Version 2 save, New and file-input Load: passed.
-  - Export: `layout.json` downloaded successfully.
-  - Responsive checks: desktop and 390-pixel phone width; no horizontal overflow and no console errors.
-  - Canvas image check: adding Signal and Weiche rendered 2 SVG images without console errors.
-- Simulation playback, trains, timetable and interlocking controls are not implemented.
+  - Straight and curved tracks: points snapped to the 20-pixel grid; endpoints and computed lengths created.
+  - Keyboard connection: Enter on focused components created a connection.
+  - Connections: list deletion and undo passed; duplicate pairs are rejected by validation.
+  - Templates: all five templates inserted with valid components and connections.
+  - Routes: Find Routes created 2 routes; selecting a route and Preview Route added and animated a preview marker.
+  - Projects: non-empty project Save, New and Load restored 3 components; undo/redo and project revision checks passed.
+  - Inspector: off-canvas X=-500 was clamped to 20; validation and warnings updated.
+  - Area/group tools: rectangle selection, group movement and group deletion passed.
+  - Zoom/pan: viewBox changed correctly and Reset View restored the default view.
+  - Mobile: at 390 x 844 the canvas panel started at y=384, visible in the first screen, with no horizontal overflow.
+- Limitations: 10 catalog attributes remain pending; five core assemblies are implemented instead of the full official assembly library; route preview is not an interlocking simulation; pixel-canvas row/column insertion is not implemented.

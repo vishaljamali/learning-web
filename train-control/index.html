@@ -12,25 +12,44 @@
 </head>
 <body>
   <header class="app-header">
-    <div><h1>Track Editor</h1><p>Create custom railway layouts with the official StellwerkSim component catalog. Editor only.</p></div>
-    <div class="toolbar" role="toolbar">
+    <div><h1>Track Editor</h1><p>Official StellwerkSim catalog, connected tracks, routes and project tools. Editor preview only.</p></div>
+    <div class="project-bar">
+      <label>Project<input id="projectName" value="Untitled layout"></label>
+      <select id="projectList" aria-label="Saved projects"></select>
+      <button id="saveProject" class="button" type="button">Save Project</button>
+      <button id="loadProject" class="button secondary" type="button">Load Project</button>
       <button id="newScenario" class="button secondary" type="button">New</button>
-      <button id="saveScenario" class="button" type="button">Save</button>
-      <button id="exportScenario" class="button" type="button">Export JSON</button>
-      <label class="button secondary file-button">Load JSON<input id="loadScenario" type="file"></label>
-      <button id="validateScenario" class="button secondary" type="button">Validate</button>
-      <button id="connectTool" class="button secondary" type="button">Connect</button>
     </div>
   </header>
+  <div class="tool-row" role="toolbar">
+    <button id="toolStraight" class="button secondary tool-button" type="button">Draw Gleis</button>
+    <button id="toolCurve" class="button secondary tool-button" type="button">Draw Curve</button>
+    <button id="connectTool" class="button secondary tool-button" type="button">Connect</button>
+    <button id="areaTool" class="button secondary tool-button" type="button">Select Area</button>
+    <button id="panTool" class="button secondary tool-button" type="button">Pan</button>
+    <button id="zoomOut" class="button secondary" type="button">−</button>
+    <button id="zoomIn" class="button secondary" type="button">+</button>
+    <button id="zoomReset" class="button secondary" type="button">Reset View</button>
+    <button id="renumberEnr" class="button secondary" type="button">Renumber ENR</button>
+    <button id="findRoutes" class="button secondary" type="button">Find Routes</button>
+    <button id="previewRoute" class="button secondary" type="button">Preview Route</button>
+    <button id="undoButton" class="button secondary" type="button">Undo</button>
+    <button id="redoButton" class="button secondary" type="button">Redo</button>
+    <button id="validateScenario" class="button secondary" type="button">Validate</button>
+    <button id="saveScenario" class="button" type="button">Save Draft</button>
+    <button id="exportScenario" class="button" type="button">Export JSON</button>
+    <label class="button secondary file-button">Load JSON<input id="loadScenario" type="file"></label>
+  </div>
   <main class="editor-layout">
     <aside class="palette-panel">
       <h2>Components</h2>
-      <p class="hint">Drag or click to add. Track is drawn with two clicks.</p>
-      <button id="drawTrackTool" class="palette-item" type="button">Draw Gleis</button>
+      <label>Search catalog<input id="catalogSearch" placeholder="Search"></label>
+      <label>Template<select id="templateSelect"><option value="single">Single entry/exit</option><option value="double">Double entry/exit</option><option value="switch">Switch street</option><option value="crossing">Multi-track level crossing</option><option value="protection">Signal + protection button</option></select></label>
+      <button id="insertTemplate" class="button secondary" type="button">Insert Template</button>
       <div id="paletteGroups"></div>
     </aside>
     <section class="canvas-panel">
-      <div class="canvas-toolbar"><span id="canvasStatus">0 components</span><span id="validationStatus" class="status valid">Ready</span></div>
+      <div class="canvas-toolbar"><span id="canvasStatus">0 components</span><span id="changeStatus">0 changes</span><span id="validationStatus" class="status valid">Ready</span></div>
       <div class="canvas-wrap">
         <svg id="editorCanvas" viewBox="0 0 1200 700" role="img">
           <defs>
@@ -39,11 +58,13 @@
           </defs>
           <rect width="1200" height="700" fill="url(#grid)"/>
           <g id="connectionsLayer"></g>
+          <g id="routesLayer"></g>
           <g id="componentsLayer"></g>
+          <g id="overlayLayer"></g>
           <text id="emptyHint" x="600" y="350" text-anchor="middle" fill="#64748b" font-size="20">Drag components here</text>
         </svg>
       </div>
-      <p class="hint">Drag to move. Arrow keys move. Delete removes.</p>
+      <p class="hint">Snap: 20 px. Shift-click selects multiple. Drag to move. Arrow keys move. Delete removes.</p>
     </section>
     <aside class="inspector-panel">
       <h2>Inspector</h2>
@@ -52,12 +73,23 @@
         <label>ID<input id="componentId" readonly></label>
         <label>Type<input id="componentType" readonly></label>
         <label>Name<input id="componentName"></label>
-        <label>X<input id="componentX" type="number" step="1"></label>
-        <label>Y<input id="componentY" type="number" step="1"></label>
+        <label>X<input id="componentX" type="number" step="20"></label>
+        <label>Y<input id="componentY" type="number" step="20"></label>
+        <label>ENR<input id="componentEnr" type="number" step="1" min="100"></label>
+        <label>SW-Wert<input id="componentSwWert"></label>
+        <label>Richtung<select id="componentRichtung"><option value="">Not set</option><option value="N">N</option><option value="R">R</option></select></label>
+        <label>Element scale<select id="componentScale"><option value="">Project default</option><option value="1:1">1:1</option><option value="1:2">1:2</option><option value="1:4">1:4</option><option value="1:8">1:8</option><option value="1:16">1:16</option><option value="1:32">1:32</option><option value="1:64">1:64</option></select></label>
+        <label>Block color<input id="blockColor" type="color" value="#fde68a"></label>
+        <button id="applyColor" class="button secondary" type="button">Color selected</button>
         <div id="catalogInfo" class="help-box"></div>
-        <button id="deleteComponent" class="button danger" type="button">Delete component</button>
+        <button id="deleteComponent" class="button danger" type="button">Delete selected</button>
       </div>
-      <div class="help-box"><h3>Editor only</h3><p>No trains, timetable, route setting or simulation playback.</p></div>
+      <h3>Connections</h3>
+      <div id="connectionList" class="list-box"></div>
+      <h3>Routes (Fahrstraßen)</h3>
+      <div id="routeList" class="list-box"></div>
+      <div id="warningBox" class="help-box"></div>
+      <div class="help-box"><h3>Editor preview</h3><p>Preview Route animates a marker along a selected route. It is not an interlocking simulation.</p></div>
     </aside>
   </main>
   <div id="message" role="status"></div>

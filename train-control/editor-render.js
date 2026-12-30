@@ -14,18 +14,24 @@
     return node;
   }
 
-  function drawTrack(group, component) {
-    const points = component.geometry.points;
-    const startX = points[0][0] - component.position.x;
-    const startY = points[0][1] - component.position.y;
-    const endX = points[1][0] - component.position.x;
-    const endY = points[1][1] - component.position.y;
-    group.appendChild(element('line', { x1: startX, y1: startY, x2: endX, y2: endY, 'class': 'track-line' }));
-    group.appendChild(label(component.id, 0, 38));
+  function drawTrack(group, component, selected) {
+    const points = component.geometry.points.map(point => [point[0] - component.position.x, point[1] - component.position.y]);
+    if (points.length === 3) {
+      group.appendChild(element('path', { d: 'M ' + points[0][0] + ' ' + points[0][1] + ' Q ' + points[1][0] + ' ' + points[1][1] + ' ' + points[2][0] + ' ' + points[2][1], 'class': 'track-line', fill: 'none' }));
+    } else {
+      group.appendChild(element('line', { x1: points[0][0], y1: points[0][1], x2: points[1][0], y2: points[1][1], 'class': 'track-line' }));
+    }
+    group.appendChild(label(component.id, 0, 42));
+    if (selected) {
+      [['A', points[0]], ['B', points[points.length - 1]]].forEach(item => {
+        group.appendChild(element('circle', { cx: item[1][0], cy: item[1][1], r: 6, 'class': 'track-endpoint', 'data-endpoint': item[0] }));
+      });
+    }
   }
 
   function drawCatalogComponent(group, component) {
     const entry = window.EditorModel.getCatalogEntry(component.catalogId);
+    if (component.color) group.appendChild(element('rect', { x: -52, y: -36, width: 104, height: 78, rx: 8, 'class': 'component-color', fill: component.color }));
     if (entry && entry.image) {
       group.appendChild(element('image', { href: entry.image, x: -45, y: -30, width: 90, height: 60, preserveAspectRatio: 'xMidYMid meet' }));
       group.appendChild(label(component.type, 0, 42, 'catalog-name'));
@@ -47,65 +53,53 @@
       role: 'button',
       'aria-label': component.id + ' ' + component.type
     });
-    const bounds = component.catalogId === 'gleis' ? { x: -80, y: -30, width: 160, height: 70 } : { x: -76, y: -32, width: 152, height: 76 };
+    const bounds = component.catalogId === 'gleis' ? { x: -90, y: -50, width: 180, height: 110 } : { x: -78, y: -38, width: 156, height: 86 };
     group.appendChild(element('rect', { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, rx: 5, 'class': 'selection-box' }));
-    if (component.catalogId === 'gleis') drawTrack(group, component);
+    if (component.catalogId === 'gleis') drawTrack(group, component, selected);
     else drawCatalogComponent(group, component);
     return group;
   }
 
-  function componentPoints(component) {
-    if (component.catalogId === 'gleis') return component.geometry.points;
-    return [[component.position.x, component.position.y]];
-  }
-
-  function nearestPoint(component, target) {
-    const points = componentPoints(component);
-    if (points.length === 1) return points[0];
-    let best = points[0];
-    let bestDistance = Infinity;
-    points.forEach(point => {
-      const distance = Math.hypot(point[0] - target.x, point[1] - target.y);
-      if (distance < bestDistance) { bestDistance = distance; best = point; }
-    });
-    return best;
-  }
-
-  function connectionEndpoints(connection, components) {
-    const from = components.find(component => component.id === connection.from);
-    const to = components.find(component => component.id === connection.to);
-    if (!from || !to) return null;
-    if (from.catalogId === 'gleis' && to.catalogId === 'gleis') {
-      let best = null;
-      let bestDistance = Infinity;
-      componentPoints(from).forEach(point => componentPoints(to).forEach(other => {
-        const distance = Math.hypot(point[0] - other[0], point[1] - other[1]);
-        if (distance < bestDistance) { bestDistance = distance; best = [point, other]; }
-      }));
-      return best;
-    }
-    return [nearestPoint(from, to.position), nearestPoint(to, from.position)];
-  }
-
-  function drawConnection(connection, components) {
-    const endpoints = connectionEndpoints(connection, components);
-    if (!endpoints) return;
+  function drawConnections(components) {
     const layer = document.getElementById('connectionsLayer');
     if (!layer) return;
-    layer.appendChild(element('line', { x1: endpoints[0][0], y1: endpoints[0][1], x2: endpoints[1][0], y2: endpoints[1][1], 'class': 'connection-line', 'data-connection-id': connection.id }));
-    endpoints.forEach(point => layer.appendChild(element('circle', { cx: point[0], cy: point[1], r: 4, 'class': 'connection-point' })));
+    layer.replaceChildren();
+    const state = window.EditorModel.state;
+    (state.connections || []).forEach(connection => {
+      const ends = window.EditorModel.connectionEndpoints(connection, components);
+      if (!ends) return;
+      const selected = state.selectedConnectionId === connection.id;
+      layer.appendChild(element('line', {
+        x1: ends[0][0], y1: ends[0][1], x2: ends[1][0], y2: ends[1][1],
+        'class': 'connection-line' + (selected ? ' selected' : ''),
+        'data-connection-id': connection.id
+      }));
+      ends.forEach(point => layer.appendChild(element('circle', { cx: point[0], cy: point[1], r: 4, 'class': 'connection-point' })));
+    });
+  }
+
+  function drawRoutes(components) {
+    const layer = document.getElementById('routesLayer');
+    if (!layer) return;
+    layer.replaceChildren();
+    const state = window.EditorModel.state;
+    if (!state.selectedRouteId) return;
+    const route = (state.routes || []).find(item => item.id === state.selectedRouteId);
+    if (!route) return;
+    const points = window.EditorModel.routePoints(route);
+    if (points.length < 2) return;
+    const attribute = points.map(point => point[0] + ',' + point[1]).join(' ');
+    layer.appendChild(element('polyline', { points: attribute, 'class': 'route-line', fill: 'none', 'data-route-id': route.id }));
   }
 
   function render(components, selectedId) {
-    const connectionsLayer = document.getElementById('connectionsLayer');
-    if (connectionsLayer) {
-      connectionsLayer.replaceChildren();
-      const connections = window.EditorModel.state.connections || [];
-      connections.forEach(connection => drawConnection(connection, components));
-    }
+    const state = window.EditorModel.state;
+    const selectedList = state.selectedIds && state.selectedIds.length ? state.selectedIds : (selectedId ? [selectedId] : []);
+    drawConnections(components);
+    drawRoutes(components);
     const layer = document.getElementById('componentsLayer');
     layer.replaceChildren();
-    components.forEach(component => layer.appendChild(drawComponent(component, component.id === selectedId)));
+    components.forEach(component => layer.appendChild(drawComponent(component, selectedList.includes(component.id))));
     document.getElementById('emptyHint').style.display = components.length ? 'none' : 'block';
   }
 

@@ -118,3 +118,29 @@ h3 { font-size: 14px; margin: 14px 0 6px; }
   .canvas-panel { order: 2; }
   .inspector-panel { order: 3; }
 }
+
+.project-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.project-bar label { font-size: 12px; color: #64748b; display: flex; flex-direction: column; gap: 4px; }
+.project-bar input, .project-bar select { padding: 7px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; max-width: 190px; }
+.tool-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 20px; background: #ffffff; border-bottom: 1px solid #d9e2ec; }
+.tool-button.active { background: #0f766e; color: #ffffff; border-color: #0f766e; }
+.connection-line { pointer-events: stroke; }
+.connection-line.selected { stroke: #dc2626; stroke-width: 5; }
+.route-line { stroke: #7c3aed; stroke-width: 5; stroke-dasharray: 10 6; opacity: 0.75; pointer-events: none; }
+.track-endpoint { fill: #0f766e; stroke: #ffffff; stroke-width: 2; }
+.component-color { opacity: 0.5; pointer-events: none; }
+.selection-rect { fill: rgba(15, 118, 110, 0.12); stroke: #0f766e; stroke-width: 2; stroke-dasharray: 6 4; }
+.preview-marker { fill: #7c3aed; stroke: #ffffff; stroke-width: 2; pointer-events: none; }
+.list-box { max-height: 150px; overflow: auto; border: 1px solid #d9e2ec; border-radius: 7px; padding: 6px; margin-bottom: 10px; background: #f8fafc; }
+.list-item { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+.list-item:last-child { border-bottom: none; }
+.list-item button { padding: 3px 7px; font-size: 11px; }
+.list-item select { padding: 3px; font-size: 11px; }
+.palette-panel label { display: block; margin: 8px 0; font-size: 12px; color: #64748b; }
+.palette-panel input, .palette-panel select { display: block; width: 100%; margin-top: 3px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+@media (max-width: 700px) {
+  .tool-row { padding: 8px 10px; }
+  .canvas-panel { order: 1; }
+  .palette-panel { order: 2; max-height: 50vh; }
+  .inspector-panel { order: 3; }
+}

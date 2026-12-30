@@ -4,21 +4,81 @@
   const renderer = window.EditorRenderer;
   const canvas = document.getElementById('editorCanvas');
   const layer = document.getElementById('componentsLayer');
-  let dragState = null;
-  let drawStart = null;
-  let trackDrawActive = false;
-  let connectMode = false;
+  const overlay = document.getElementById('overlayLayer');
+  const SNAP = 20;
+  const DRAFT_KEY = 'stellwerk-editor-scenario';
+  const PROJECTS_KEY = 'stellwerk-editor-projects';
+  const toolButtons = { straight: 'toolStraight', curve: 'toolCurve', connect: 'connectTool', area: 'areaTool', pan: 'panTool' };
+  let tool = 'select';
+  let trackPoints = [];
   let connectStart = null;
+  let dragState = null;
+  let areaState = null;
+  let panState = null;
+  let history = [];
+  let future = [];
+  let previewFrame = null;
+  let view = { x: 0, y: 0, w: 1200, h: 700 };
 
   function message(text, isError) {
-    const element = document.getElementById('message');
-    element.textContent = text;
-    element.className = isError ? 'error' : 'success';
-    element.style.display = 'block';
+    const box = document.getElementById('message');
+    box.textContent = text;
+    box.className = isError ? 'error' : 'success';
+    box.style.display = 'block';
   }
 
-  function selectedComponent() {
-    return model.getComponent(model.state.selectedId);
+  function clamp(value, minimum, maximum) { return Math.max(minimum, Math.min(maximum, value)); }
+  function snap(value) { return Math.round(value / SNAP) * SNAP; }
+  function selectedComponent() { return model.getComponent(model.state.selectedId); }
+
+  function svgPoint(event) {
+    const point = canvas.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(canvas.getScreenCTM().inverse());
+  }
+
+  function updateViewBox() {
+    canvas.setAttribute('viewBox', view.x + ' ' + view.y + ' ' + view.w + ' ' + view.h);
+  }
+
+  function snapshot() { return JSON.stringify(model.serialize()); }
+
+  function checkpoint() {
+    history.push(snapshot());
+    if (history.length > 40) history.shift();
+    future = [];
+    updateUndoButtons();
+  }
+
+  function restore(text) {
+    model.load(text);
+    stopPreview();
+    refresh();
+  }
+
+  function undo() {
+    if (!history.length) return;
+    future.push(snapshot());
+    restore(history.pop());
+    message('Undo applied.', false);
+  }
+
+  function redo() {
+    if (!future.length) return;
+    history.push(snapshot());
+    restore(future.pop());
+    message('Redo applied.', false);
+  }
+
+  function updateUndoButtons() {
+    document.getElementById('undoButton').disabled = !history.length;
+    document.getElementById('redoButton').disabled = !future.length;
+  }
+
+  function markDirty() {
+    model.state.changeCount += 1;
+    model.state.dirty = true;
   }
 
   function refreshInspector() {
@@ -31,58 +91,107 @@
     document.getElementById('componentName').value = component.name;
     document.getElementById('componentX').value = component.position.x;
     document.getElementById('componentY').value = component.position.y;
+    document.getElementById('componentEnr').value = component.elementNumber === null || component.elementNumber === undefined ? '' : component.elementNumber;
+    document.getElementById('componentEnr').disabled = component.catalogId === 'gleis';
+    document.getElementById('componentSwWert').value = component.swWert === null || component.swWert === undefined ? '' : component.swWert;
+    document.getElementById('componentRichtung').value = component.richtung || '';
+    document.getElementById('componentScale').value = component.scale || '';
     const info = document.getElementById('catalogInfo');
-    if (component.catalogId === 'gleis') {
-      info.textContent = 'Gleis geometry and length are defined by the two user-selected points.';
-    } else {
+    if (component.catalogId === 'gleis') info.textContent = 'Gleis geometry and length are defined by the selected points.';
+    else {
       const entry = model.getCatalogEntry(component.catalogId);
       if (!entry || !entry.verified) info.textContent = 'Official attribute check pending. No values have been invented.';
       else info.textContent = 'ENR: ' + entry.attributes.enr + ' | SW-Wert: ' + entry.attributes.swWert + ' | Richtung: ' + entry.attributes.richtung;
     }
   }
 
+  function renderConnectionList() {
+    const box = document.getElementById('connectionList');
+    box.replaceChildren();
+    if (!model.state.connections.length) { box.textContent = 'No connections'; return; }
+    model.state.connections.forEach(connection => {
+      const row = document.createElement('div');
+      row.className = 'list-item';
+      const text = document.createElement('span');
+      text.textContent = connection.id + ': ' + connection.from + ' ↔ ' + connection.to;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', () => { checkpoint(); model.removeConnection(connection.id); refresh(); message('Connection deleted.', false); });
+      row.appendChild(text); row.appendChild(remove); box.appendChild(row);
+    });
+  }
+
+  function renderRouteList() {
+    const box = document.getElementById('routeList');
+    box.replaceChildren();
+    if (!model.state.routes.length) { box.textContent = 'No routes. Click Find Routes.'; return; }
+    model.state.routes.forEach(route => {
+      const row = document.createElement('div');
+      row.className = 'list-item';
+      row.style.cursor = 'pointer';
+      if (model.state.selectedRouteId === route.id) row.style.background = '#ccfbf1';
+      const text = document.createElement('span');
+      text.textContent = route.id + ': ' + route.start + ' → ' + route.end;
+      text.addEventListener('click', () => { model.state.selectedRouteId = route.id; model.state.selectedConnectionId = null; refresh(); });
+      const mode = document.createElement('select');
+      ['auto', 'Rf', 'ZF'].forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value; mode.appendChild(option); });
+      mode.value = route.mode;
+      mode.addEventListener('change', () => { checkpoint(); model.setRouteMode(route.id, mode.value); refresh(); });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', () => { checkpoint(); model.removeRoute(route.id); refresh(); message('Route deleted.', false); });
+      row.appendChild(text); row.appendChild(mode); row.appendChild(remove); box.appendChild(row);
+    });
+  }
+
+  function updateStatus() {
+    const errors = model.validate(model.state.components, model.state.connections, model.state.routes);
+    const warnings = model.warnings(model.state.components, model.state.connections);
+    const status = document.getElementById('validationStatus');
+    status.textContent = errors.length ? errors.length + ' error(s)' : warnings.length ? 'Valid (' + warnings.length + ' warning(s))' : 'Valid';
+    status.className = 'status ' + (errors.length ? 'invalid' : 'valid');
+    document.getElementById('canvasStatus').textContent = model.state.components.length + ' components';
+    document.getElementById('changeStatus').textContent = model.state.changeCount + ' changes';
+    const box = document.getElementById('warningBox');
+    box.textContent = errors.length ? errors.join(' ') : warnings.length ? warnings.join(' ') : 'No warnings.';
+    return errors;
+  }
+
   function refresh() {
     renderer.render(model.state.components, model.state.selectedId);
-    document.getElementById('canvasStatus').textContent = model.state.components.length + ' components';
     refreshInspector();
+    renderConnectionList();
+    renderRouteList();
+    updateStatus();
+    updateUndoButtons();
+    document.getElementById('projectName').value = model.state.projectName;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(model.serialize())); } catch (error) { /* storage may be unavailable */ }
   }
 
   function showValidation() {
-    const errors = model.validate(model.state.components);
-    const status = document.getElementById('validationStatus');
-    status.textContent = errors.length ? errors.length + ' issue(s)' : 'Valid';
-    status.className = 'status ' + (errors.length ? 'invalid' : 'valid');
+    const errors = updateStatus();
+    const warnings = model.warnings(model.state.components, model.state.connections);
     if (errors.length) message(errors.join(' '), true);
-    else message('Layout is valid.', false);
+    else message(warnings.length ? 'Layout is valid with warnings.' : 'Layout is valid.', false);
     return errors;
   }
 
   function defaultPosition() {
     const count = model.state.components.length;
-    return { x: 140 + (count % 5) * 190, y: 120 + Math.floor(count / 5) * 140 };
+    return { x: snap(140 + (count % 5) * 190), y: snap(120 + Math.floor(count / 5) * 140) };
   }
 
   function addComponent(catalogId, position) {
     try {
       const point = position || defaultPosition();
-      const component = model.makeComponent(catalogId, point.x, point.y);
-      model.select(component.id);
+      checkpoint();
+      const component = model.makeComponent(catalogId, clamp(snap(point.x), 20, 1180), clamp(snap(point.y), 20, 680));
+      model.select(component.id, false);
       refresh();
       message(component.id + ' added.', false);
-    } catch (error) {
-      message(error.message, true);
-    }
-  }
-
-  function svgPoint(event) {
-    const point = canvas.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    return point.matrixTransform(canvas.getScreenCTM().inverse());
-  }
-
-  function clamp(value, minimum, maximum) {
-    return Math.max(minimum, Math.min(maximum, value));
+    } catch (error) { message(error.message, true); }
   }
 
   function buildPalette() {
@@ -118,70 +227,87 @@
     container.appendChild(group);
   }
 
-  document.getElementById('drawTrackTool').addEventListener('click', () => {
-    trackDrawActive = true;
-    drawStart = null;
-    message('Click the first track point on the canvas.', false);
+  document.getElementById('catalogSearch').addEventListener('input', event => {
+    const query = event.target.value.trim().toLowerCase();
+    document.querySelectorAll('.catalog-item').forEach(button => {
+      button.hidden = Boolean(query) && !button.textContent.toLowerCase().includes(query);
+    });
   });
 
-  canvas.addEventListener('click', event => {
-    if (!trackDrawActive) return;
-    const point = svgPoint(event);
-    const location = { x: clamp(point.x, 20, 1180), y: clamp(point.y, 20, 680) };
-    if (!drawStart) {
-      drawStart = location;
-      message('Click the second track point.', false);
-      return;
-    }
+  function setTool(nextTool) {
+    tool = tool === nextTool ? 'select' : nextTool;
+    trackPoints = [];
+    connectStart = null;
+    areaState = null;
+    panState = null;
+    Object.keys(toolButtons).forEach(name => {
+      const button = document.getElementById(toolButtons[name]);
+      if (button) button.classList.toggle('active', tool === name);
+    });
+    const messages = {
+      straight: 'Straight Gleis: click two points.',
+      curve: 'Curved Gleis: click start, control point and end.',
+      connect: 'Connect: click the first component, then the second. Enter/Space also works when focused.',
+      area: 'Select Area: drag a rectangle around components.',
+      pan: 'Pan: drag the canvas.',
+      select: 'Select tool active.'
+    };
+    message(messages[tool] || messages.select, false);
+  }
+
+  Object.keys(toolButtons).forEach(name => {
+    document.getElementById(toolButtons[name]).addEventListener('click', () => setTool(name));
+  });
+
+  function connectComponents(id) {
+    if (!connectStart) { connectStart = id; message('Click the second component.', false); return; }
+    if (connectStart === id) { message('Choose a different component.', true); return; }
     try {
-      const component = model.makeTrack([[drawStart.x, drawStart.y], [location.x, location.y]]);
-      model.select(component.id);
-      trackDrawActive = false;
-      drawStart = null;
+      checkpoint();
+      const connection = model.addConnection(connectStart, id);
+      connectStart = null;
+      refresh();
+      message('Connection ' + connection.id + ' created.', false);
+    } catch (error) { message(error.message, true); }
+  }
+
+  function addTrackPoint(point) {
+    const location = { x: clamp(snap(point.x), 20, 1180), y: clamp(snap(point.y), 20, 680) };
+    trackPoints.push(location);
+    const needed = tool === 'curve' ? 3 : 2;
+    if (trackPoints.length < needed) { message('Track point ' + trackPoints.length + ' of ' + needed + '.', false); return; }
+    try {
+      checkpoint();
+      const component = model.makeTrack(trackPoints.map(item => [item.x, item.y]));
+      model.select(component.id, false);
+      trackPoints = [];
       refresh();
       message(component.id + ' track created.', false);
-    } catch (error) {
-      message(error.message, true);
-    }
-  });
+    } catch (error) { trackPoints = []; message(error.message, true); }
+  }
 
-  document.getElementById('connectTool').addEventListener('click', () => {
-    connectMode = !connectMode;
-    connectStart = null;
-    message(connectMode ? 'Click the first component to connect.' : 'Connection cancelled.', false);
+  canvas.addEventListener('click', event => {
+    if (tool !== 'straight' && tool !== 'curve') return;
+    if (event.target.closest && event.target.closest('.component')) return;
+    addTrackPoint(svgPoint(event));
   });
 
   layer.addEventListener('click', event => {
-    if (!connectMode) return;
+    if (tool !== 'connect') return;
     const group = event.target.closest('.component');
     if (!group) return;
-    const id = group.dataset.id;
-    if (!connectStart) {
-      connectStart = id;
-      message('Click the second component.', false);
-      return;
-    }
-    if (connectStart === id) {
-      message('Choose a different component.', true);
-      return;
-    }
-    try {
-      model.addConnection(connectStart, id);
-      connectStart = null;
-      connectMode = false;
-      refresh();
-      message('Connection created.', false);
-    } catch (error) {
-      message(error.message, true);
-    }
+    connectComponents(group.dataset.id);
   });
 
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && connectMode) {
-      connectMode = false;
-      connectStart = null;
-      message('Connection cancelled.', false);
-    }
+  document.getElementById('connectionsLayer').addEventListener('click', event => {
+    const line = event.target.closest('.connection-line');
+    if (!line) return;
+    model.state.selectedConnectionId = line.dataset.connectionId;
+    model.state.selectedId = null;
+    model.state.selectedIds = [];
+    model.state.selectedRouteId = null;
+    refresh();
+    message('Connection ' + line.dataset.connectionId + ' selected. Press Delete to remove it.', false);
   });
 
   canvas.addEventListener('dragover', event => event.preventDefault());
@@ -190,38 +316,99 @@
     try {
       const data = JSON.parse(event.dataTransfer.getData('text/plain'));
       const point = svgPoint(event);
-      addComponent(data.catalogId, { x: clamp(point.x, 70, 1130), y: clamp(point.y, 70, 630) });
-    } catch (error) {
-      message('Could not read the dropped component.', true);
-    }
+      addComponent(data.catalogId, { x: point.x, y: point.y });
+    } catch (error) { message('Could not read the dropped component.', true); }
   });
 
   layer.addEventListener('pointerdown', event => {
     const group = event.target.closest('.component');
     if (!group) return;
-    if (connectMode) return;
+    if (tool !== 'select') return;
     const component = model.getComponent(group.dataset.id);
     if (!component) return;
-    model.select(component.id);
-    dragState = { id: component.id, startX: event.clientX, startY: event.clientY, x: component.position.x, y: component.position.y };
+    if (event.shiftKey) model.select(component.id, true);
+    else if (!model.state.selectedIds.includes(component.id)) model.select(component.id, false);
+    else model.state.selectedId = component.id;
+    checkpoint();
+    dragState = {
+      startX: event.clientX,
+      startY: event.clientY,
+      initial: model.state.selectedIds.map(id => { const item = model.getComponent(id); return { id: id, x: item.position.x, y: item.position.y }; })
+    };
     canvas.setPointerCapture(event.pointerId);
     refresh();
   });
 
+  canvas.addEventListener('pointerdown', event => {
+    if (tool === 'pan') {
+      panState = { startX: event.clientX, startY: event.clientY, viewX: view.x, viewY: view.y };
+      canvas.setPointerCapture(event.pointerId);
+    } else if (tool === 'area' && !(event.target.closest && event.target.closest('.component'))) {
+      const point = svgPoint(event);
+      areaState = { x: point.x, y: point.y, rect: null };
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('class', 'selection-rect');
+      overlay.appendChild(rect);
+      areaState.rect = rect;
+      canvas.setPointerCapture(event.pointerId);
+    }
+  });
+
   canvas.addEventListener('pointermove', event => {
-    if (!dragState) return;
     const bounds = canvas.getBoundingClientRect();
-    const dx = (event.clientX - dragState.startX) * 1200 / bounds.width;
-    const dy = (event.clientY - dragState.startY) * 700 / bounds.height;
-    model.moveComponent(dragState.id, clamp(dragState.x + dx, 70, 1130), clamp(dragState.y + dy, 70, 630));
-    renderer.render(model.state.components, model.state.selectedId);
-    refreshInspector();
+    if (panState) {
+      const dx = (event.clientX - panState.startX) * view.w / bounds.width;
+      const dy = (event.clientY - panState.startY) * view.h / bounds.height;
+      view.x = panState.viewX - dx;
+      view.y = panState.viewY - dy;
+      updateViewBox();
+      return;
+    }
+    if (areaState && areaState.rect) {
+      const point = svgPoint(event);
+      const x = Math.min(areaState.x, point.x);
+      const y = Math.min(areaState.y, point.y);
+      const width = Math.abs(point.x - areaState.x);
+      const height = Math.abs(point.y - areaState.y);
+      ['x', 'y', 'width', 'height'].forEach(key => areaState.rect.setAttribute(key, { x: x, y: y, width: width, height: height }[key]));
+      areaState.box = { x: x, y: y, width: width, height: height };
+      return;
+    }
+    if (dragState) {
+      const dx = (event.clientX - dragState.startX) * view.w / bounds.width;
+      const dy = (event.clientY - dragState.startY) * view.h / bounds.height;
+      dragState.initial.forEach(item => {
+        model.moveComponent(item.id, clamp(snap(item.x + dx), 20, 1180), clamp(snap(item.y + dy), 20, 680));
+      });
+      renderer.render(model.state.components, model.state.selectedId);
+      refreshInspector();
+    }
   });
 
   canvas.addEventListener('pointerup', () => {
-    if (!dragState) return;
-    dragState = null;
-    refresh();
+    if (panState) { panState = null; return; }
+    if (areaState) {
+      if (areaState.box) {
+        const box = areaState.box;
+        const ids = model.state.components.filter(component => {
+          if (component.catalogId === 'gleis') {
+            return component.geometry.points.some(point => point[0] >= box.x && point[0] <= box.x + box.width && point[1] >= box.y && point[1] <= box.y + box.height);
+          }
+          return component.position.x >= box.x && component.position.x <= box.x + box.width && component.position.y >= box.y && component.position.y <= box.y + box.height;
+        }).map(component => component.id);
+        model.state.selectedIds = ids;
+        model.state.selectedId = ids[ids.length - 1] || null;
+      }
+      if (areaState.rect) areaState.rect.remove();
+      areaState = null;
+      refresh();
+      return;
+    }
+    if (dragState) {
+      dragState = null;
+      markDirty();
+      refresh();
+    }
   });
 
   layer.addEventListener('keydown', event => {
@@ -229,79 +416,286 @@
     if (!group) return;
     const component = model.getComponent(group.dataset.id);
     if (!component) return;
-    const movements = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+    if (tool === 'connect' && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      connectComponents(component.id);
+      return;
+    }
+    const movements = { ArrowLeft: [-SNAP, 0], ArrowRight: [SNAP, 0], ArrowUp: [0, -SNAP], ArrowDown: [0, SNAP] };
     if (movements[event.key]) {
       event.preventDefault();
+      checkpoint();
       const movement = movements[event.key];
-      model.moveComponent(component.id, clamp(component.position.x + movement[0], 70, 1130), clamp(component.position.y + movement[1], 70, 630));
+      const ids = model.state.selectedIds.includes(component.id) ? model.state.selectedIds.slice() : [component.id];
+      ids.forEach(id => {
+        const item = model.getComponent(id);
+        if (item) model.moveComponent(id, clamp(snap(item.position.x + movement[0]), 20, 1180), clamp(snap(item.position.y + movement[1]), 20, 680));
+      });
+      markDirty();
+      const focusId = component.id;
       refresh();
-      const movedGroup = layer.querySelector('.component[data-id="' + component.id + '"]');
-      if (movedGroup) movedGroup.focus();
+      const moved = layer.querySelector('.component[data-id="' + focusId + '"]');
+      if (moved) moved.focus();
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
-      model.removeComponent(component.id);
+      checkpoint();
+      model.deleteSelected();
       refresh();
     }
   });
 
-  document.getElementById('componentName').addEventListener('input', event => {
+  document.addEventListener('keydown', event => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (event.key === 'Escape') {
+      tool = 'select';
+      trackPoints = [];
+      connectStart = null;
+      if (areaState && areaState.rect) areaState.rect.remove();
+      areaState = null;
+      panState = null;
+      Object.keys(toolButtons).forEach(name => { const button = document.getElementById(toolButtons[name]); if (button) button.classList.remove('active'); });
+      message('Tool cancelled.', false);
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); return; }
+    if (typing) return;
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      if (model.state.selectedConnectionId) { event.preventDefault(); checkpoint(); model.removeConnection(model.state.selectedConnectionId); refresh(); message('Connection deleted.', false); }
+      else if (model.state.selectedRouteId) { event.preventDefault(); checkpoint(); model.removeRoute(model.state.selectedRouteId); refresh(); message('Route deleted.', false); }
+      else if (model.state.selectedIds.length) { event.preventDefault(); checkpoint(); model.deleteSelected(); refresh(); message('Components deleted.', false); }
+    }
+  });
+
+  document.getElementById('componentName').addEventListener('change', event => {
     const component = selectedComponent();
-    if (component) component.name = event.target.value;
+    if (!component) return;
+    checkpoint();
+    try { model.setField(component.id, 'name', event.target.value); refresh(); } catch (error) { message(error.message, true); }
   });
   document.getElementById('componentX').addEventListener('change', event => {
     const component = selectedComponent();
-    if (component) { model.moveComponent(component.id, Number(event.target.value), component.position.y); refresh(); }
+    if (!component) return;
+    checkpoint();
+    model.moveComponent(component.id, clamp(snap(Number(event.target.value)), 20, 1180), component.position.y);
+    markDirty(); refresh();
   });
   document.getElementById('componentY').addEventListener('change', event => {
     const component = selectedComponent();
-    if (component) { model.moveComponent(component.id, component.position.x, Number(event.target.value)); refresh(); }
+    if (!component) return;
+    checkpoint();
+    model.moveComponent(component.id, component.position.x, clamp(snap(Number(event.target.value)), 20, 680));
+    markDirty(); refresh();
+  });
+  [['componentEnr', 'elementNumber'], ['componentSwWert', 'swWert'], ['componentRichtung', 'richtung'], ['componentScale', 'scale']].forEach(item => {
+    document.getElementById(item[0]).addEventListener('change', event => {
+      const component = selectedComponent();
+      if (!component) return;
+      checkpoint();
+      try { model.setField(component.id, item[1], event.target.value); refresh(); } catch (error) { message(error.message, true); refresh(); }
+    });
+  });
+  document.getElementById('applyColor').addEventListener('click', () => {
+    if (!model.state.selectedIds.length) { message('Select components first.', true); return; }
+    checkpoint();
+    const color = document.getElementById('blockColor').value;
+    model.state.selectedIds.forEach(id => { const component = model.getComponent(id); if (component) component.color = color; });
+    markDirty(); refresh();
   });
   document.getElementById('deleteComponent').addEventListener('click', () => {
-    if (model.state.selectedId) { model.removeComponent(model.state.selectedId); refresh(); }
+    if (!model.state.selectedIds.length && !model.state.selectedId) { message('Select components first.', true); return; }
+    checkpoint();
+    model.deleteSelected();
+    refresh();
   });
 
+  document.getElementById('undoButton').addEventListener('click', undo);
+  document.getElementById('redoButton').addEventListener('click', redo);
   document.getElementById('validateScenario').addEventListener('click', showValidation);
   document.getElementById('saveScenario').addEventListener('click', () => {
     const result = model.save();
-    if (result.ok) message('Scenario saved in this browser.', false);
+    if (result.ok) { message('Scenario saved in this browser.', false); refresh(); }
     else message(result.errors.join(' '), true);
   });
   document.getElementById('exportScenario').addEventListener('click', () => {
-    const errors = model.validate(model.state.components);
+    const errors = model.validate(model.state.components, model.state.connections, model.state.routes);
     if (errors.length) { message(errors.join(' '), true); return; }
     const blob = new Blob([JSON.stringify(model.serialize(), null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = url;
-    link.download = 'layout.json';
-    link.click();
+    link.href = url; link.download = 'layout.json'; link.click();
     URL.revokeObjectURL(url);
     message('Layout exported as JSON.', false);
   });
   document.getElementById('loadScenario').addEventListener('change', event => {
     const file = event.target.files[0];
     if (!file) return;
-    file.text().then(text => {
-      model.load(text);
-      refresh();
-      message('Scenario loaded.', false);
-    }).catch(error => message(error.message, true)).finally(() => { event.target.value = ''; });
+    file.text().then(text => { model.load(text); history = []; future = []; refresh(); message('Scenario loaded.', false); })
+      .catch(error => message(error.message, true)).finally(() => { event.target.value = ''; });
   });
   document.getElementById('newScenario').addEventListener('click', () => {
     if (model.state.components.length && !window.confirm('Start a new empty layout?')) return;
-    model.clear();
+    model.clear(); history = []; future = []; stopPreview(); refresh(); message('New empty layout created.', false);
+  });
+
+  document.getElementById('renumberEnr').addEventListener('click', () => {
+    checkpoint();
+    const count = model.renumberEnr();
     refresh();
-    message('New empty layout created.', false);
+    message('ENR renumbered for ' + count + ' components.', false);
+  });
+
+  document.getElementById('findRoutes').addEventListener('click', () => {
+    checkpoint();
+    const count = model.generateRoutes();
+    refresh();
+    message(count ? count + ' route(s) found.' : 'No connected signal routes found.', !count);
+  });
+
+  function stopPreview() {
+    if (previewFrame) cancelAnimationFrame(previewFrame);
+    previewFrame = null;
+    overlay.querySelectorAll('.preview-marker').forEach(marker => marker.remove());
+  }
+
+  function startPreview(route) {
+    stopPreview();
+    const points = model.routePoints(route);
+    if (points.length < 2) { message('No path points for this route.', true); return; }
+    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    marker.setAttribute('class', 'preview-marker');
+    marker.setAttribute('r', '9');
+    overlay.appendChild(marker);
+    let segment = 0;
+    let progress = 0;
+    let previous = performance.now();
+    const speeds = [];
+    points.forEach((point, index) => {
+      if (index === 0) return;
+      speeds.push(Math.hypot(point[0] - points[index - 1][0], point[1] - points[index - 1][1]));
+    });
+    function frame(now) {
+      const dt = Math.min(50, now - previous) / 1000;
+      previous = now;
+      progress += dt * 140;
+      while (segment < speeds.length && progress > speeds[segment]) { progress -= speeds[segment]; segment += 1; }
+      if (segment >= speeds.length) { marker.setAttribute('cx', points[points.length - 1][0]); marker.setAttribute('cy', points[points.length - 1][1]); previewFrame = null; message('Preview finished.', false); return; }
+      const start = points[segment], end = points[segment + 1];
+      const ratio = speeds[segment] ? progress / speeds[segment] : 0;
+      marker.setAttribute('cx', start[0] + (end[0] - start[0]) * ratio);
+      marker.setAttribute('cy', start[1] + (end[1] - start[1]) * ratio);
+      previewFrame = requestAnimationFrame(frame);
+    }
+    previewFrame = requestAnimationFrame(frame);
+    message('Previewing ' + route.id + ' (preview only).', false);
+  }
+
+  document.getElementById('previewRoute').addEventListener('click', () => {
+    if (previewFrame) { stopPreview(); message('Preview stopped.', false); return; }
+    const route = model.state.routes.find(item => item.id === model.state.selectedRouteId);
+    if (!route) { message('Select a route in the route list first.', true); return; }
+    startPreview(route);
+  });
+
+  function getProjects() {
+    try { return JSON.parse(localStorage.getItem(PROJECTS_KEY) || '{}'); } catch (error) { return {}; }
+  }
+
+  function refreshProjectList() {
+    const select = document.getElementById('projectList');
+    const projects = getProjects();
+    select.replaceChildren();
+    Object.keys(projects).forEach(name => { const option = document.createElement('option'); option.value = name; option.textContent = name; select.appendChild(option); });
+    if (model.state.projectName && projects[model.state.projectName]) select.value = model.state.projectName;
+  }
+
+  document.getElementById('saveProject').addEventListener('click', () => {
+    const name = document.getElementById('projectName').value.trim() || 'Untitled layout';
+    model.state.projectName = name;
+    const projects = getProjects();
+    projects[name] = JSON.parse(snapshot());
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); } catch (error) { message('Could not save project.', true); return; }
+    refreshProjectList();
+    document.getElementById('projectList').value = name;
+    refresh();
+    message('Project "' + name + '" saved.', false);
+  });
+
+  document.getElementById('loadProject').addEventListener('click', () => {
+    const name = document.getElementById('projectList').value;
+    const projects = getProjects();
+    if (!projects[name]) { message('Choose a saved project first.', true); return; }
+    try { model.load(JSON.stringify(projects[name])); history = []; future = []; stopPreview(); refresh(); message('Project "' + name + '" loaded.', false); }
+    catch (error) { message(error.message, true); }
+  });
+
+  document.getElementById('projectName').addEventListener('change', event => { model.state.projectName = event.target.value.trim() || 'Untitled layout'; markDirty(); });
+
+  document.getElementById('zoomIn').addEventListener('click', () => { view.w = clamp(view.w * 0.8, 300, 2400); view.h = view.w * 700 / 1200; updateViewBox(); });
+  document.getElementById('zoomOut').addEventListener('click', () => { view.w = clamp(view.w * 1.25, 300, 2400); view.h = view.w * 700 / 1200; updateViewBox(); });
+  document.getElementById('zoomReset').addEventListener('click', () => { view = { x: 0, y: 0, w: 1200, h: 700 }; updateViewBox(); });
+
+  function addTemplateComponent(catalogId, x, y) { return model.makeComponent(catalogId, x, y); }
+
+  function insertTemplate(kind) {
+    checkpoint();
+    try {
+      if (kind === 'single') {
+        const track = model.makeTrack([[300, 300], [620, 300]]);
+        const left = addTemplateComponent('signal', 260, 300);
+        const right = addTemplateComponent('signal', 660, 300);
+        model.addConnection(track.id, left.id); model.addConnection(track.id, right.id);
+      } else if (kind === 'double') {
+        [280, 360].forEach(y => {
+          const track = model.makeTrack([[300, y], [620, y]]);
+          const left = addTemplateComponent('signal', 260, y);
+          const right = addTemplateComponent('signal', 660, y);
+          model.addConnection(track.id, left.id); model.addConnection(track.id, right.id);
+        });
+      } else if (kind === 'switch') {
+        const first = model.makeTrack([[260, 340], [520, 340]]);
+        const second = model.makeTrack([[520, 340], [780, 280]]);
+        const point = addTemplateComponent('weiche', 520, 340);
+        model.addConnection(first.id, point.id); model.addConnection(point.id, second.id);
+      } else if (kind === 'crossing') {
+        [300, 360].forEach(y => {
+          const track = model.makeTrack([[300, y], [620, y]]);
+          const crossing = addTemplateComponent('bahnuebergang', 460, y);
+          model.addConnection(track.id, crossing.id);
+        });
+      } else if (kind === 'protection') {
+        const signal = addTemplateComponent('signal', 450, 300);
+        const button = addTemplateComponent('signal-schutzsignalknopf', 560, 300);
+        model.addConnection(signal.id, button.id);
+      }
+      model.state.selectedIds = []; model.state.selectedId = null;
+      refresh();
+      message('Template inserted.', false);
+    } catch (error) { message(error.message, true); }
+  }
+
+  document.getElementById('insertTemplate').addEventListener('click', () => insertTemplate(document.getElementById('templateSelect').value));
+
+  window.addEventListener('beforeunload', event => {
+    if (model.state.dirty) { event.preventDefault(); event.returnValue = ''; }
   });
 
   window.__editorDebug = () => ({
     components: model.state.components,
-    selectedId: model.state.selectedId,
     connections: model.state.connections,
-    errors: model.validate(model.state.components, model.state.connections)
+    routes: model.state.routes,
+    selectedId: model.state.selectedId,
+    selectedIds: model.state.selectedIds,
+    selectedConnectionId: model.state.selectedConnectionId,
+    selectedRouteId: model.state.selectedRouteId,
+    tool: tool,
+    errors: model.validate(model.state.components, model.state.connections, model.state.routes),
+    warnings: model.warnings(model.state.components, model.state.connections)
   });
 
   buildPalette();
+  refreshProjectList();
   refresh();
   showValidation();
 })();
