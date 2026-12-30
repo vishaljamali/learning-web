@@ -238,7 +238,9 @@
       });
       trackGroup.appendChild(button);
     });
-    container.appendChild(trackGroup);
+    const trackContainer = document.getElementById('trackModules') || container;
+    trackContainer.replaceChildren();
+    trackContainer.appendChild(trackGroup);
     const group = document.createElement('div');
     group.className = 'palette-group';
     const heading = document.createElement('h3');

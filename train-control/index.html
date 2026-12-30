@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Track Editor</title>
-  <link rel="stylesheet" href="editor.css?v=20261231">
-  <script src="editor-catalog.js?v=20261231" defer></script>
-  <script src="editor-model.js?v=20261231" defer></script>
-  <script src="editor-render.js?v=20261231" defer></script>
-  <script src="editor-ui.js?v=20261231" defer></script>
+  <link rel="stylesheet" href="editor.css?v=20261231b">
+  <script src="editor-catalog.js?v=20261231b" defer></script>
+  <script src="editor-model.js?v=20261231b" defer></script>
+  <script src="editor-render.js?v=20261231b" defer></script>
+  <script src="editor-ui.js?v=20261231b" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -43,6 +43,7 @@
   <main class="editor-layout">
     <aside class="palette-panel">
       <h2>Components</h2>
+      <div id="trackModules"></div>
       <label>Search catalog<input id="catalogSearch" placeholder="Search"></label>
       <label>Template<select id="templateSelect"><option value="single">Single entry/exit</option><option value="double">Double entry/exit</option><option value="switch">Switch street</option><option value="crossing">Multi-track level crossing</option><option value="protection">Signal + protection button</option></select></label>
       <button id="insertTemplate" class="button secondary" type="button">Insert Template</button>
