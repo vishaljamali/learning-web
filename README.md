@@ -16,6 +16,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `owner-desk/index.html` | **My Renters** — owner desk showing every account that has logged in (with last login time and ONLINE badge) and who rented each item. Filter active/returned, add a rental by hand, or use **Return item** / **Return all rentals**. Shares data with CampusRent. |
 | `train-control/index.html` | **Track Layout Editor** — catalog-driven GUI editor using official StellwerkSim element names and 29 official component symbol images. Includes drag-and-drop, two-click track drawing, selection, movement, deletion, validation, save/load and JSON import/export. Unresolved attributes are marked pending instead of invented. Editor only; no simulation playback yet. |
 
+| `train-control/reference/index.html` | **StellwerkSim Layout Element Reference** — searchable list of all 29 official elements with parameters, rules, and symbol images. |
+
 | `nasa-space-launch/index.html` | **NASA Space Launch 3D** — build a satellite in a 3D Hangar with **53 installable parts** and an Install All 53 button, launch a rocket, collect 5 parts, dodge asteroids and deploy your satellite. Includes color-rich Earth, Mars, Jupiter and ringed Saturn, keyboard and phone controls. |
 
 | `chess-ai/index.html` | **Chess vs AI** — a calm, clean 2D chess game. Play White against Easy, Medium, or Hard AI, with legal-move hints, undo, board flip, castling, en passant, pawn promotion, checkmate, and stalemate. |
@@ -42,6 +44,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | CampusRent | `http://localhost:8787/student-rental/index.html` |
 | My Renters | `http://localhost:8787/owner-desk/index.html` |
 | Track Layout Editor | `http://localhost:8787/train-control/index.html` |
+| StellwerkSim Element Reference | `http://localhost:8787/train-control/reference/` |
 | NASA Space Launch 3D | `http://localhost:8787/nasa-space-launch/index.html` |
 | Dino Dance! | `http://localhost:8787/dino-animation/index.html` |
 

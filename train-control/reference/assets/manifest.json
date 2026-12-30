@@ -1,0 +1,401 @@
+[
+  {
+    "element": "schutzsignalknopf",
+    "file": "schutzsignalknopf-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_rf.png",
+    "bytes": 789,
+    "contentType": "image/png"
+  },
+  {
+    "element": "schutzsignalknopf",
+    "file": "schutzsignalknopf-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_rf_kopf.png",
+    "bytes": 823,
+    "contentType": "image/png"
+  },
+  {
+    "element": "schutzsignalknopf",
+    "file": "schutzsignalknopf-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_rf_kopf_bs.png",
+    "bytes": 679,
+    "contentType": "image/png"
+  },
+  {
+    "element": "schutzsignalknopf",
+    "file": "schutzsignalknopf-4.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_rf_kopf_spiel.png",
+    "bytes": 641,
+    "contentType": "image/png"
+  },
+  {
+    "element": "zielknopf",
+    "file": "zielknopf-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:zielknopf-einzeln-editor.png",
+    "bytes": 827,
+    "contentType": "image/png"
+  },
+  {
+    "element": "zielknopf",
+    "file": "zielknopf-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:zielknopf-editor.png",
+    "bytes": 10600,
+    "contentType": "image/png"
+  },
+  {
+    "element": "uebergabepunkt",
+    "file": "uebergabepunkt-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:uebergabepunkt-editor.png",
+    "bytes": 988,
+    "contentType": "image/png"
+  },
+  {
+    "element": "sprung",
+    "file": "sprung-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:sprung-editor.png",
+    "bytes": 891,
+    "contentType": "image/png"
+  },
+  {
+    "element": "sprung",
+    "file": "sprung-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:sprung.png",
+    "bytes": 10417,
+    "contentType": "image/png"
+  },
+  {
+    "element": "sprung",
+    "file": "sprung-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:sprung_display.png",
+    "bytes": 3981,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnuebergang",
+    "file": "bahnuebergang-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnuebergang-editor.png",
+    "bytes": 437,
+    "contentType": "image/png"
+  },
+  {
+    "element": "einfahrt",
+    "file": "einfahrt-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:einfahrt-editor.png",
+    "bytes": 1589,
+    "contentType": "image/png"
+  },
+  {
+    "element": "ausfahrt",
+    "file": "ausfahrt-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:ausfahrt-editor.png",
+    "bytes": 1965,
+    "contentType": "image/png"
+  },
+  {
+    "element": "vmax_setzen",
+    "file": "vmax_setzen-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:vmax-setzen-editor.png",
+    "bytes": 321,
+    "contentType": "image/png"
+  },
+  {
+    "element": "akzeptor",
+    "file": "akzeptor-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:akzeptor-editor.png",
+    "bytes": 1367,
+    "contentType": "image/png"
+  },
+  {
+    "element": "akzeptor",
+    "file": "akzeptor-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:akzeptor-weiss.png",
+    "bytes": 1916,
+    "contentType": "image/png"
+  },
+  {
+    "element": "akzeptor",
+    "file": "akzeptor-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:akzeptor-rot.png",
+    "bytes": 1899,
+    "contentType": "image/png"
+  },
+  {
+    "element": "akzeptor",
+    "file": "akzeptor-4.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:akzeptor-weiss-fs.png",
+    "bytes": 1949,
+    "contentType": "image/png"
+  },
+  {
+    "element": "anrueckmelder",
+    "file": "anrueckmelder-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:anrueckmelder_editor.png",
+    "bytes": 804,
+    "contentType": "image/png"
+  },
+  {
+    "element": "anrufschranke",
+    "file": "anrufschranke-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:anrufschranke-editor.png",
+    "bytes": 460,
+    "contentType": "image/png"
+  },
+  {
+    "element": "automatikbahnuebergang",
+    "file": "automatikbahnuebergang-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:automatikbue-editor.png",
+    "bytes": 326,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteig-editor.png",
+    "bytes": 386,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteig.png",
+    "bytes": 1289,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteig_nachbar_1.png",
+    "bytes": 1447,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-4.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteig_nachbar_2.png",
+    "bytes": 1200,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-5.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteig_nachbar_3.png",
+    "bytes": 1275,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-6.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:verbundene-nachbarbahnsteige.png",
+    "bytes": 2998,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteig",
+    "file": "bahnsteig-7.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:verbundene-nachbarbahnsteige-gbahnsteig.png",
+    "bytes": 2208,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteigflaeche",
+    "file": "bahnsteigflaeche-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteigflaeche-editor.png",
+    "bytes": 389,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteigflaeche",
+    "file": "bahnsteigflaeche-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteigflaeche.png",
+    "bytes": 554,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteigflaeche",
+    "file": "bahnsteigflaeche-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteigflaeche_eingebaut.png",
+    "bytes": 1561,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bahnsteigflaeche",
+    "file": "bahnsteigflaeche-4.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bahnsteigflaeche_unterbrochen.png",
+    "bytes": 2196,
+    "contentType": "image/png"
+  },
+  {
+    "element": "bruecke",
+    "file": "bruecke-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:bruecke-editor.png",
+    "bytes": 471,
+    "contentType": "image/png"
+  },
+  {
+    "element": "ers-vmax",
+    "file": "ers-vmax-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:ers-vmax-editor.png",
+    "bytes": 307,
+    "contentType": "image/png"
+  },
+  {
+    "element": "haltepunkt",
+    "file": "haltepunkt-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:haltepunkt-editor.png",
+    "bytes": 1089,
+    "contentType": "image/png"
+  },
+  {
+    "element": "kreuzung",
+    "file": "kreuzung-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:kreuzung-editor.png",
+    "bytes": 459,
+    "contentType": "image/png"
+  },
+  {
+    "element": "nachbarbahnsteigtrenner",
+    "file": "nachbarbahnsteigtrenner-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:nachbarbahnsteigtrenner-editor.png",
+    "bytes": 284,
+    "contentType": "image/png"
+  },
+  {
+    "element": "nachbarbahnsteigtrenner",
+    "file": "nachbarbahnsteigtrenner-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:nachbarbahnsteige-zeigen.png",
+    "bytes": 109265,
+    "contentType": "image/png"
+  },
+  {
+    "element": "nachbarbahnsteigtrenner",
+    "file": "nachbarbahnsteigtrenner-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:nachbarbahnsteige-ohne-trenner.png",
+    "bytes": 17004,
+    "contentType": "image/png"
+  },
+  {
+    "element": "nachbarbahnsteigtrenner",
+    "file": "nachbarbahnsteigtrenner-4.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:nachbarbahnsteige-mit-trenner.png",
+    "bytes": 16219,
+    "contentType": "image/png"
+  },
+  {
+    "element": "schutzsignal",
+    "file": "schutzsignal-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_sh.png",
+    "bytes": 432,
+    "contentType": "image/png"
+  },
+  {
+    "element": "signal",
+    "file": "signal-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal.png",
+    "bytes": 662,
+    "contentType": "image/png"
+  },
+  {
+    "element": "signal",
+    "file": "signal-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_autofs.png",
+    "bytes": 671,
+    "contentType": "image/png"
+  },
+  {
+    "element": "signal",
+    "file": "signal-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:signal_kopf.png",
+    "bytes": 567,
+    "contentType": "image/png"
+  },
+  {
+    "element": "stitz-display",
+    "file": "stitz-display-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:stitz-display-editor.png",
+    "bytes": 982,
+    "contentType": "image/png"
+  },
+  {
+    "element": "text",
+    "file": "text-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:gleisschild.png",
+    "bytes": 640,
+    "contentType": "image/png"
+  },
+  {
+    "element": "text",
+    "file": "text-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:textplatte.png",
+    "bytes": 1353,
+    "contentType": "image/png"
+  },
+  {
+    "element": "text",
+    "file": "text-3.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:schildchen.png",
+    "bytes": 413,
+    "contentType": "image/png"
+  },
+  {
+    "element": "text",
+    "file": "text-4.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:ovaltext.png",
+    "bytes": 932,
+    "contentType": "image/png"
+  },
+  {
+    "element": "text",
+    "file": "text-5.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:gravur.png",
+    "bytes": 1932,
+    "contentType": "image/png"
+  },
+  {
+    "element": "vorsignal",
+    "file": "vorsignal-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:vorsignal-editor.png",
+    "bytes": 1107,
+    "contentType": "image/png"
+  },
+  {
+    "element": "vorsignaltrenner",
+    "file": "vorsignaltrenner-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:vorsignaltrenner-editor.png",
+    "bytes": 305,
+    "contentType": "image/png"
+  },
+  {
+    "element": "weiche",
+    "file": "weiche-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:weiche-editor.png",
+    "bytes": 867,
+    "contentType": "image/png"
+  },
+  {
+    "element": "weiche",
+    "file": "weiche-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:y-weichen.png",
+    "bytes": 7042,
+    "contentType": "image/png"
+  },
+  {
+    "element": "zugdeckungssignal",
+    "file": "zugdeckungssignal-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:zugdeckungssignal-editor.png",
+    "bytes": 686,
+    "contentType": "image/png"
+  },
+  {
+    "element": "zugdisplay",
+    "file": "zugdisplay-1.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:display-editor.png",
+    "bytes": 1076,
+    "contentType": "image/png"
+  },
+  {
+    "element": "zugdisplay",
+    "file": "zugdisplay-2.png",
+    "source": "https://doku.stellwerksim.de/_media/stellwerksim:erbauer:anlagen:gleiseditor:elemente:displayverbindungen-zeigen.png",
+    "bytes": 46714,
+    "contentType": "image/png"
+  }
+]

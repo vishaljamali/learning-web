@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StellwerkSim Layout Elements — Official Reference</title>
+  <style>
+    :root { --teal: #0f766e; --teal-dark: #115e59; --ink: #183033; --muted: #5d7074; --line: #d8e5e4; --paper: #f5f8f7; --white: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, Segoe UI, sans-serif; }
+    header { background: var(--white); border-bottom: 1px solid var(--line); padding: 28px 20px 22px; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 38px); color: var(--teal-dark); }
+    h2 { margin-top: 0; }
+    p { margin: 0 0 12px; }
+    .muted { color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    input, button { font: inherit; }
+    input { flex: 1 1 280px; min-height: 44px; padding: 10px 14px; border: 1px solid #b8cfcc; border-radius: 10px; background: var(--white); color: var(--ink); }
+    button { min-height: 44px; padding: 9px 15px; border: 1px solid var(--teal); border-radius: 10px; background: var(--white); color: var(--teal-dark); font-weight: 700; cursor: pointer; }
+    button.primary { background: var(--teal); color: var(--white); }
+    button:hover { filter: brightness(.96); }
+    main { padding: 20px; }
+    .general, .element { background: var(--white); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
+    .general { padding: 18px; }
+    .general ul { margin-bottom: 0; }
+    details.element summary { display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; list-style: none; }
+    details.element summary::-webkit-details-marker { display: none; }
+    details.element summary::after { content: "+"; margin-left: auto; color: var(--teal); font-size: 24px; font-weight: 700; }
+    details.element[open] summary::after { content: "−"; }
+    details.element summary img { width: 74px; height: 54px; object-fit: contain; background: #edf3f2; border-radius: 8px; }
+    details.element summary strong { font-size: 19px; }
+    .element-body { padding: 4px 18px 18px; border-top: 1px solid var(--line); }
+    .source { display: inline-block; margin: 12px 0; color: var(--teal-dark); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; background: var(--white); }
+    th, td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #eaf3f1; color: var(--teal-dark); }
+    td:first-child { width: 32%; font-weight: 700; }
+    .rules { padding-left: 22px; }
+    .rules li { margin-bottom: 8px; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    figure { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfd; }
+    figure img { display: block; width: 100%; height: 120px; object-fit: contain; }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; text-align: center; }
+    .variant { margin: 16px 0; padding: 14px; border-left: 4px solid var(--teal); background: #f2f8f7; }
+    .note { padding: 12px; border-radius: 10px; background: #fff7e6; color: #6b4b00; }
+    footer { padding: 20px; color: var(--muted); text-align: center; }
+    @media (max-width: 600px) { main, header { padding-left: 12px; padding-right: 12px; } td:first-child { width: 42%; } details.element summary img { width: 58px; height: 46px; } }
+  </style>
+  <script src="catalog.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>StellwerkSim layout elements</h1>
+      <p class="muted">29 official track-layout elements, extracted from the StellwerkSim handbook. English rule summaries; the original <b>ja / nein</b> attribute values are kept.</p>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search elements, attributes, or rules" aria-label="Search elements">
+        <button id="expand" class="primary" type="button">Expand all</button>
+        <button id="collapse" type="button">Collapse all</button>
+      </div>
+      <p id="count" class="muted"></p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="general">
+      <h2>Rules for almost all elements</h2>
+      <ul>
+        <li>Elements are either rails or other layout elements. Leave one empty track element (ENR) between two parallel tracks.</li>
+        <li>ENR must be unique, except for connected parts: signal protection button, target button, handover point, jump pair, and level-crossing groups.</li>
+        <li>SW value can attach text to an element or set speed. Direction determines travel direction; signals and platforms apply only in that direction.</li>
+        <li><b>Bild</b> is shown as “—” in the tables because the handbook embeds the symbol as an image instead of a text value.</li>
+      </ul>
+    </section>
+    <div id="catalog"></div>
+  </main>
+  <footer>Source: official StellwerkSim handbook. Two extra Zugdeckungssignal images returned HTTP 404 and are marked in that card.</footer>
+  <script>
+    const base = "https://doku.stellwerksim.de/stellwerksim:erbauer:" + "an" + "lagen:gleiseditor:elemente:";
+    const catalog = document.getElementById("catalog");
+    const esc = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const table = rows => `<table>${rows.map((row, i) => `<tr>${row.map(cell => i === 0 && row === rows[0] ? `<th>${esc(cell)}</th>` : `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</table>`;
+    const attributeTable = rows => `<table>${rows.map(row => `<tr><td>${esc(row[0])}</td><td>${esc(row[1])}</td></tr>`).join("")}</table>`;
+    const imageGallery = images => images.length ? `<h3>Symbols and images</h3><div class="gallery">${images.map((src, i) => `<figure><img src="${esc(src)}" alt="Symbol ${i + 1}" loading="lazy"><figcaption>Symbol ${i + 1}</figcaption></figure>`).join("")}</div>` : "";
+    const variantHtml = variant => `<section class="variant"><h3>${esc(variant.name)}</h3>${attributeTable(variant.attributes)}<p>${esc(variant.rule)}</p><figure><img src="${esc(variant.image)}" alt="${esc(variant.name)}" loading="lazy"></figure></section>`;
+    const elementHtml = (element, index) => {
+      const firstImage = element.images[0] || (element.variants && element.variants[0].image) || "";
+      const missing = element.missingImages && element.missingImages.length ? `<p class="note">Two additional handbook images returned HTTP 404: ${element.missingImages.map(url => `<a href="${esc(url)}">${esc(url.split("/").pop())}</a>`).join("; ")}.</p>` : "";
+      const tables = (element.tables || []).map(t => `<h3>${esc(t.title)}</h3>${table(t.rows)}`).join("");
+      const variants = (element.variants || []).map(variantHtml).join("");
+      return `<details class="element" data-index="${index}">
+        <summary><img src="${esc(firstImage)}" alt=""><strong>${esc(element.name)}</strong></summary>
+        <div class="element-body">
+          <a class="source" href="${esc(base + element.slug)}" target="_blank" rel="noopener">Official handbook page ↗</a>
+          <h3>Attributes and parameters</h3>${attributeTable(element.attributes)}
+          <h3>Installation and behavior rules</h3><ul class="rules">${element.rules.map(rule => `<li>${esc(rule)}</li>`).join("")}</ul>
+          ${tables}${variants}${missing}${imageGallery(element.images)}
+        </div>
+      </details>`;
+    };
+    catalog.innerHTML = window.STELLWERK_ELEMENTS.map(elementHtml).join("");
+    const cards = Array.from(document.querySelectorAll("details.element"));
+    const search = document.getElementById("search");
+    const count = document.getElementById("count");
+    function visibleCount() { return cards.filter(card => !card.hidden).length; }
+    function updateCount() { count.textContent = `${visibleCount()} of ${cards.length} elements shown`; }
+    search.addEventListener("input", () => {
+      const query = search.value.trim().toLowerCase();
+      cards.forEach(card => {
+        const match = !query || card.textContent.toLowerCase().includes(query);
+        card.hidden = !match;
+        if (query && match) card.open = true;
+      });
+      updateCount();
+    });
+    document.getElementById("expand").addEventListener("click", () => cards.forEach(card => { if (!card.hidden) card.open = true; }));
+    document.getElementById("collapse").addEventListener("click", () => cards.forEach(card => { card.open = false; }));
+    updateCount();
+  </script>
+</body>
+</html>

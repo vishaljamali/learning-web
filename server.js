@@ -29,7 +29,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-// Find every HTML page in the root folder and one folder deep (skipping hidden folders)
+// Find every HTML page recursively (skipping hidden folders, dependencies, and server data)
 function listPages() {
   const pages = [];
   const addDir = (dir, prefix) => {
@@ -37,7 +37,7 @@ function listPages() {
       if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'server') continue;
       const rel = prefix + entry.name;
       if (entry.isDirectory()) {
-        if (prefix === '') addDir(path.join(dir, entry.name), rel + '/');
+        addDir(path.join(dir, entry.name), rel + '/');
       } else if (entry.name.toLowerCase().endsWith('.html')) {
         pages.push('/' + rel);
       }
