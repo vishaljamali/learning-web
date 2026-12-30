@@ -146,10 +146,49 @@ test('removes routes when a connection breaks their path', () => {
   const track = model.makeTrack([[100, 300], [500, 300]]);
   const left = model.makeComponent('signal', 80, 300);
   const right = model.makeComponent('signal', 520, 300);
+  left.trackId = null;
+  right.trackId = null;
   const first = model.addConnection(left.id, track.id);
   model.addConnection(track.id, right.id);
   assert.equal(model.generateRoutes(), 2);
   model.removeConnection(first.id);
   assert.equal(model.state.routes.length, 0);
+  assert.deepEqual(model.validate(model.state.components, model.state.connections, model.state.routes), []);
+});
+
+test('places modular tracks and auto-connects aligned endpoints', () => {
+  model.clear();
+  const first = model.makeTrackModule('h', 300, 300);
+  const next = model.nextTrackPlacement('h');
+  assert.deepEqual(next, { x: 420, y: 300 });
+  const second = model.makeTrackModule('h', next.x, next.y);
+  const curve = model.makeTrackModule('ne', 600, 300);
+  assert.equal(model.state.connections.length, 1);
+  assert.equal(curve.shape, 'curve');
+  assert.ok(curve.length > 0);
+  assert.deepEqual(model.validate(model.state.components, model.state.connections, model.state.routes), []);
+});
+
+test('attaches signals to tracks and moves them with the track', () => {
+  model.clear();
+  const track = model.makeTrackModule('h', 300, 300);
+  const signal = model.makeComponent('signal', 350, 300);
+  assert.equal(signal.trackId, track.id);
+  const originalX = signal.position.x;
+  model.moveComponent(track.id, 360, 320);
+  assert.ok(Math.abs(signal.position.x - (originalX + 60)) < 0.001);
+  assert.ok(Math.abs(signal.position.y - 320) < 0.001);
+  const warnings = model.warnings(model.state.components, model.state.connections);
+  assert.ok(!warnings.some(text => text.includes('Disconnected component: ' + signal.id)));
+});
+
+test('finds routes through attached signals', () => {
+  model.clear();
+  const track = model.makeTrackModule('h', 300, 300);
+  const left = model.makeComponent('signal', 230, 300);
+  const right = model.makeComponent('signal', 370, 300);
+  assert.equal(left.trackId, track.id);
+  assert.equal(right.trackId, track.id);
+  assert.equal(model.generateRoutes(), 2);
   assert.deepEqual(model.validate(model.state.components, model.state.connections, model.state.routes), []);
 });

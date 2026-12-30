@@ -17,21 +17,35 @@
   function drawTrack(group, component, selected) {
     const points = component.geometry.points.map(point => [point[0] - component.position.x, point[1] - component.position.y]);
     if (points.length === 3) {
-      group.appendChild(element('path', { d: 'M ' + points[0][0] + ' ' + points[0][1] + ' Q ' + points[1][0] + ' ' + points[1][1] + ' ' + points[2][0] + ' ' + points[2][1], 'class': 'track-line', fill: 'none' }));
+      const d = 'M ' + points[0][0] + ' ' + points[0][1] + ' Q ' + points[1][0] + ' ' + points[1][1] + ' ' + points[2][0] + ' ' + points[2][1];
+      group.appendChild(element('path', { d: d, 'class': 'track-base', fill: 'none' }));
+      group.appendChild(element('path', { d: d, 'class': 'track-inner', fill: 'none' }));
     } else {
-      group.appendChild(element('line', { x1: points[0][0], y1: points[0][1], x2: points[1][0], y2: points[1][1], 'class': 'track-line' }));
+      const dx = points[1][0] - points[0][0];
+      const dy = points[1][1] - points[0][1];
+      const length = Math.hypot(dx, dy);
+      const ux = length ? dx / length : 0;
+      const uy = length ? dy / length : 0;
+      const count = Math.max(1, Math.floor(length / 20));
+      for (let index = 0; index <= count; index += 1) {
+        const ratio = count ? index / count : 0;
+        const cx = points[0][0] + dx * ratio;
+        const cy = points[0][1] + dy * ratio;
+        group.appendChild(element('line', { x1: cx - uy * 8, y1: cy + ux * 8, x2: cx + uy * 8, y2: cy - ux * 8, 'class': 'track-sleeper' }));
+      }
+      group.appendChild(element('line', { x1: points[0][0], y1: points[0][1], x2: points[1][0], y2: points[1][1], 'class': 'track-base' }));
+      group.appendChild(element('line', { x1: points[0][0], y1: points[0][1], x2: points[1][0], y2: points[1][1], 'class': 'track-inner' }));
     }
     group.appendChild(label(component.id, 0, 42));
-    if (selected) {
-      [['A', points[0]], ['B', points[points.length - 1]]].forEach(item => {
-        group.appendChild(element('circle', { cx: item[1][0], cy: item[1][1], r: 6, 'class': 'track-endpoint', 'data-endpoint': item[0] }));
-      });
-    }
+    [['A', points[0]], ['B', points[points.length - 1]]].forEach(item => {
+      group.appendChild(element('circle', { cx: item[1][0], cy: item[1][1], r: selected ? 6 : 3.5, 'class': 'track-endpoint', 'data-endpoint': item[0] }));
+    });
   }
 
   function drawCatalogComponent(group, component) {
     const entry = window.EditorModel.getCatalogEntry(component.catalogId);
     if (component.color) group.appendChild(element('rect', { x: -52, y: -36, width: 104, height: 78, rx: 8, 'class': 'component-color', fill: component.color }));
+    if (component.trackId) group.appendChild(element('circle', { cx: 0, cy: 0, r: 5, 'class': 'attachment-point' }));
     if (entry && entry.image) {
       group.appendChild(element('image', { href: entry.image, x: -45, y: -30, width: 90, height: 60, preserveAspectRatio: 'xMidYMid meet' }));
       group.appendChild(label(component.type, 0, 42, 'catalog-name'));

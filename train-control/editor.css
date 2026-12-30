@@ -92,6 +92,10 @@ h3 { font-size: 14px; margin: 14px 0 6px; }
 .component text { font-family: Arial, Helvetica, sans-serif; font-size: 11px; fill: #1f2937; pointer-events: none; }
 .component .component-value { font-size: 12px; font-weight: bold; text-anchor: middle; }
 .component .component-value.light { fill: #ffffff; }
+.track-base { stroke: #1f2937; stroke-width: 12; stroke-linecap: round; }
+.track-inner { stroke: #f8fafc; stroke-width: 5; stroke-linecap: round; }
+.track-sleeper { stroke: #4b5563; stroke-width: 3; }
+.attachment-point { fill: #0ea5e9; stroke: #ffffff; stroke-width: 1.5; }
 .track-line { stroke: #374151; stroke-width: 6; stroke-linecap: round; }
 .track-line.secondary { stroke-width: 2; }
 .sleeper { stroke: #6b7280; stroke-width: 2; }

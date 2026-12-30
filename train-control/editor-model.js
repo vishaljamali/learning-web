@@ -3,6 +3,14 @@
   const catalog = window.STELLWERK_CATALOG || [];
   const BOUNDS = { width: 1200, height: 700 };
   const SIGNAL_IDS = ['signal', 'schutzsignal', 'vorsignal', 'zugdeckungssignal'];
+  const TRACK_MODULES = {
+    h: { label: 'Gleis ↔', points: [[-60, 0], [60, 0]] },
+    v: { label: 'Gleis ↕', points: [[0, -60], [0, 60]] },
+    ne: { label: 'Kurve ↰', points: [[-60, 0], [0, 0], [0, -60]] },
+    nw: { label: 'Kurve ↱', points: [[60, 0], [0, 0], [0, -60]] },
+    se: { label: 'Kurve ↲', points: [[-60, 0], [0, 0], [0, 60]] },
+    sw: { label: 'Kurve ↳', points: [[60, 0], [0, 0], [0, 60]] }
+  };
   const state = {
     components: [],
     connections: [],
@@ -59,8 +67,27 @@
       state: {}
     };
     state.components.push(component);
+    if (isSignalComponent(component)) attachNearestTrack(component.id);
     markChanged();
     return component;
+  }
+
+  function isSignalComponent(component) {
+    return Boolean(component && SIGNAL_IDS.includes(component.catalogId));
+  }
+
+  function curveLength(points) {
+    let length = 0;
+    let previous = points[0];
+    for (let step = 1; step <= 24; step += 1) {
+      const t = step / 24;
+      const inv = 1 - t;
+      const x = inv * inv * points[0][0] + 2 * inv * t * points[1][0] + t * t * points[2][0];
+      const y = inv * inv * points[0][1] + 2 * inv * t * points[1][1] + t * t * points[2][1];
+      length += Math.hypot(x - previous[0], y - previous[1]);
+      previous = [x, y];
+    }
+    return length;
   }
 
   function trackLength(points) {
@@ -75,7 +102,7 @@
     if (!Array.isArray(points) || (points.length !== 2 && points.length !== 3)) throw new Error('A track needs two or three points.');
     const valid = points.every(point => Array.isArray(point) && point.length === 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
     if (!valid) throw new Error('Track points must be finite numbers.');
-    const length = trackLength(points);
+    const length = points.length === 3 ? curveLength(points) : trackLength(points);
     if (length <= 0) throw new Error('Track points must be different.');
     const sumX = points.reduce((sum, point) => sum + point[0], 0);
     const sumY = points.reduce((sum, point) => sum + point[1], 0);
@@ -97,6 +124,7 @@
       state: {}
     };
     state.components.push(component);
+    autoConnectTracks();
     markChanged();
     return component;
   }
@@ -129,6 +157,137 @@
     return best;
   }
 
+  function nearestPointOnTrack(track, target) {
+    const points = track.geometry.points;
+    if (points.length === 3) {
+      let best = { x: points[0][0], y: points[0][1], distance: Infinity };
+      for (let step = 0; step <= 32; step += 1) {
+        const t = step / 32;
+        const one = 1 - t;
+        const x = one * one * points[0][0] + 2 * one * t * points[1][0] + t * t * points[2][0];
+        const y = one * one * points[0][1] + 2 * one * t * points[1][1] + t * t * points[2][1];
+        const distance = Math.hypot(x - target.x, y - target.y);
+        if (distance < best.distance) best = { x: x, y: y, distance: distance };
+      }
+      return best;
+    }
+    const start = points[0];
+    const end = points[1];
+    const dx = end[0] - start[0];
+    const dy = end[1] - start[1];
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared ? Math.max(0, Math.min(1, ((target.x - start[0]) * dx + (target.y - start[1]) * dy) / lengthSquared)) : 0;
+    const x = start[0] + dx * t;
+    const y = start[1] + dy * t;
+    return { x: x, y: y, distance: Math.hypot(x - target.x, y - target.y) };
+  }
+
+  function attachSignalToTrack(signalId, trackId) {
+    const signal = getComponent(signalId);
+    const track = getComponent(trackId);
+    if (!signal || !track || track.catalogId !== 'gleis') return null;
+    const point = nearestPointOnTrack(track, signal.position);
+    signal.trackId = track.id;
+    signal.position = { x: point.x, y: point.y };
+    signal.geometry = { type: 'point', x: point.x, y: point.y };
+    return track;
+  }
+
+  function attachNearestTrack(signalId) {
+    const signal = getComponent(signalId);
+    if (!signal || !isSignalComponent(signal)) return null;
+    let best = null;
+    let bestDistance = Infinity;
+    state.components.filter(component => component.catalogId === 'gleis').forEach(track => {
+      const point = nearestPointOnTrack(track, signal.position);
+      if (point.distance < bestDistance) { bestDistance = point.distance; best = { track: track, point: point }; }
+    });
+    if (!best || bestDistance > 140) { signal.trackId = null; return null; }
+    signal.trackId = best.track.id;
+    signal.position = { x: best.point.x, y: best.point.y };
+    signal.geometry = { type: 'point', x: best.point.x, y: best.point.y };
+    return best.track;
+  }
+
+  function trackModuleGeometry(kind, x, y) {
+    const definition = TRACK_MODULES[kind];
+    if (!definition) throw new Error('Unknown track module: ' + kind);
+    return {
+      points: definition.points.map(point => [point[0] + x, point[1] + y]),
+      shape: definition.points.length === 3 ? 'curve' : 'straight'
+    };
+  }
+
+  function makeTrackModule(kind, x, y) {
+    const geometry = trackModuleGeometry(kind, x, y);
+    const length = geometry.points.length === 3 ? curveLength(geometry.points) : trackLength(geometry.points);
+    const component = {
+      id: nextId('G', state.components),
+      catalogId: 'gleis',
+      type: 'Gleis',
+      name: 'Gleis',
+      position: { x: x, y: y },
+      geometry: { type: 'polyline', points: geometry.points },
+      shape: geometry.shape,
+      moduleType: kind,
+      length: length,
+      attributes: {},
+      elementNumber: null,
+      swWert: null,
+      richtung: null,
+      scale: state.scale,
+      color: null,
+      state: {}
+    };
+    state.components.push(component);
+    autoConnectTracks();
+    markChanged();
+    return component;
+  }
+
+  function nextTrackPlacement(kind) {
+    const definition = TRACK_MODULES[kind];
+    if (!definition) throw new Error('Unknown track module: ' + kind);
+    const used = new Set();
+    state.connections.forEach(connection => {
+      if (connection.fromEndpoint) used.add(connection.from + ':' + connection.fromEndpoint);
+      if (connection.toEndpoint) used.add(connection.to + ':' + connection.toEndpoint);
+    });
+    const tracks = state.components.filter(component => component.catalogId === 'gleis');
+    const ordered = tracks.slice().sort((a, b) => (state.selectedIds.includes(b.id) ? 1 : 0) - (state.selectedIds.includes(a.id) ? 1 : 0));
+    for (const track of ordered) {
+      const open = endpoints(track).slice().reverse().find(endpoint => !used.has(track.id + ':' + endpoint.endpoint));
+      if (open) {
+        const relative = definition.points[0];
+        return { x: Math.round((open.x - relative[0]) / 20) * 20, y: Math.round((open.y - relative[1]) / 20) * 20 };
+      }
+    }
+    return { x: 300, y: 300 };
+  }
+
+  function autoConnectTracks() {
+    const tracks = state.components.filter(component => component.catalogId === 'gleis');
+    let added = 0;
+    for (let firstIndex = 0; firstIndex < tracks.length; firstIndex += 1) {
+      for (let secondIndex = firstIndex + 1; secondIndex < tracks.length; secondIndex += 1) {
+        const first = tracks[firstIndex];
+        const second = tracks[secondIndex];
+        if (duplicateConnection(first.id, second.id, state.connections)) continue;
+        let linked = false;
+        endpoints(first).forEach(firstEnd => {
+          if (linked) return;
+          endpoints(second).forEach(secondEnd => {
+            if (linked) return;
+            if (Math.hypot(firstEnd.x - secondEnd.x, firstEnd.y - secondEnd.y) <= 2) {
+              try { addConnection(first.id, second.id, firstEnd.endpoint, secondEnd.endpoint); added += 1; linked = true; } catch (error) { /* already linked */ }
+            }
+          });
+        });
+      }
+    }
+    return added;
+  }
+
   function moveComponent(id, x, y) {
     const component = getComponent(id);
     if (!component) return null;
@@ -137,9 +296,14 @@
     component.position = { x: x, y: y };
     if (component.catalogId === 'gleis') {
       component.geometry.points = component.geometry.points.map(point => [point[0] + dx, point[1] + dy]);
-      component.length = trackLength(component.geometry.points);
+      component.length = component.geometry.points.length === 3 ? curveLength(component.geometry.points) : trackLength(component.geometry.points);
+      state.components.filter(item => item.trackId === component.id).forEach(signal => {
+        signal.position = { x: signal.position.x + dx, y: signal.position.y + dy };
+        signal.geometry = { type: 'point', x: signal.position.x, y: signal.position.y };
+      });
     } else {
       component.geometry = { type: 'point', x: x, y: y };
+      if (isSignalComponent(component)) attachNearestTrack(id);
     }
     return component;
   }
@@ -262,6 +426,12 @@
     const list = components || state.components;
     const adjacency = {};
     list.forEach(component => { adjacency[component.id] = []; });
+    list.forEach(component => {
+      if (component.trackId && adjacency[component.trackId] && adjacency[component.id]) {
+        adjacency[component.id].push(component.trackId);
+        adjacency[component.trackId].push(component.id);
+      }
+    });
     links.forEach(connection => {
       if (adjacency[connection.from] && adjacency[connection.to]) {
         adjacency[connection.from].push(connection.to);
@@ -361,6 +531,7 @@
       const entry = getCatalogEntry(component.catalogId);
       if (!entry) { errors.push('Unknown catalog component: ' + component.id); return; }
       if (component.type !== entry.name) errors.push('Type does not match catalog: ' + component.id);
+      if (component.trackId) { const track = components.find(item => item.id === component.trackId); if (!track || track.catalogId !== 'gleis') errors.push('Unknown track attachment: ' + component.id); }
       if (!component.position || !inside(component.position.x) || !insideY(component.position.y)) errors.push('Component outside canvas: ' + component.id);
       if (!component.geometry || component.geometry.type !== 'point' || !inside(component.geometry.x) || !insideY(component.geometry.y)) errors.push('Invalid geometry: ' + component.id);
       if (JSON.stringify(component.attributes || {}) !== JSON.stringify(entry.attributes || {})) errors.push('Attributes do not match catalog: ' + component.id);
@@ -396,6 +567,9 @@
     const links = connections || state.connections;
     const linked = new Set();
     links.forEach(connection => { linked.add(connection.from); linked.add(connection.to); });
+    components.forEach(component => {
+      if (component.trackId) { linked.add(component.id); linked.add(component.trackId); }
+    });
     components.forEach(component => {
       if (!linked.has(component.id)) result.push('Disconnected component: ' + component.id);
       if (component.catalogId !== 'gleis') {
@@ -473,10 +647,18 @@
   window.EditorModel = {
     CATALOG: catalog,
     BOUNDS: BOUNDS,
+    TRACK_MODULES: TRACK_MODULES,
     state: state,
     getCatalogEntry: getCatalogEntry,
     makeComponent: makeComponent,
     makeTrack: makeTrack,
+    makeTrackModule: makeTrackModule,
+    trackModuleGeometry: trackModuleGeometry,
+    nextTrackPlacement: nextTrackPlacement,
+    autoConnectTracks: autoConnectTracks,
+    attachSignalToTrack: attachSignalToTrack,
+    attachNearestTrack: attachNearestTrack,
+    isSignalComponent: isSignalComponent,
     getComponent: getComponent,
     endpoints: endpoints,
     endpointPoint: endpointPoint,

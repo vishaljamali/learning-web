@@ -97,11 +97,14 @@
     document.getElementById('componentRichtung').value = component.richtung || '';
     document.getElementById('componentScale').value = component.scale || '';
     const info = document.getElementById('catalogInfo');
-    if (component.catalogId === 'gleis') info.textContent = 'Gleis geometry and length are defined by the selected points.';
+    if (component.catalogId === 'gleis') info.textContent = 'Track geometry and length are defined by the selected points.';
     else {
       const entry = model.getCatalogEntry(component.catalogId);
-      if (!entry || !entry.verified) info.textContent = 'Official attribute check pending. No values have been invented.';
-      else info.textContent = 'ENR: ' + entry.attributes.enr + ' | SW-Wert: ' + entry.attributes.swWert + ' | Richtung: ' + entry.attributes.richtung;
+      let text = '';
+      if (!entry || !entry.verified) text = 'Official attribute check pending. No values have been invented.';
+      else text = 'ENR: ' + entry.attributes.enr + ' | SW-Wert: ' + entry.attributes.swWert + ' | Richtung: ' + entry.attributes.richtung;
+      if (component.trackId) text += ' | Attached to track ' + component.trackId;
+      info.textContent = text;
     }
   }
 
@@ -185,18 +188,57 @@
 
   function addComponent(catalogId, position) {
     try {
-      const point = position || defaultPosition();
+      let point = position || defaultPosition();
+      if (!position && model.isSignalComponent({ catalogId: catalogId })) {
+        const tracks = model.state.components.filter(component => component.catalogId === 'gleis');
+        const selectedTrack = tracks.find(track => model.state.selectedIds.includes(track.id)) || tracks[tracks.length - 1];
+        if (selectedTrack) point = selectedTrack.position;
+      }
       checkpoint();
       const component = model.makeComponent(catalogId, clamp(snap(point.x), 20, 1180), clamp(snap(point.y), 20, 680));
       model.select(component.id, false);
       refresh();
-      message(component.id + ' added.', false);
+      message(component.id + (component.trackId ? ' added and attached to ' + component.trackId : ' added.'), false);
+    } catch (error) { message(error.message, true); }
+  }
+
+  function addTrackModule(kind, position) {
+    try {
+      const point = position || model.nextTrackPlacement(kind);
+      checkpoint();
+      const component = model.makeTrackModule(kind, clamp(snap(point.x), 20, 1180), clamp(snap(point.y), 20, 680));
+      model.select(component.id, false);
+      refresh();
+      message(component.id + ' ' + kind + ' module placed. Check Connections for automatic joins.', false);
     } catch (error) { message(error.message, true); }
   }
 
   function buildPalette() {
     const container = document.getElementById('paletteGroups');
     container.replaceChildren();
+    const trackGroup = document.createElement('div');
+    trackGroup.className = 'palette-group';
+    const trackHeading = document.createElement('h3');
+    trackHeading.textContent = 'Track modules';
+    trackGroup.appendChild(trackHeading);
+    Object.entries(model.TRACK_MODULES || {}).forEach(entry => {
+      const kind = entry[0];
+      const definition = entry[1];
+      const button = document.createElement('button');
+      button.className = 'palette-item track-module-item';
+      button.type = 'button';
+      button.draggable = true;
+      button.dataset.trackModule = kind;
+      button.textContent = definition.label;
+      button.title = 'Modular track piece: place and auto-connect at endpoints';
+      button.addEventListener('click', () => addTrackModule(kind));
+      button.addEventListener('dragstart', event => {
+        event.dataTransfer.setData('text/plain', JSON.stringify({ trackModule: kind }));
+        event.dataTransfer.effectAllowed = 'copy';
+      });
+      trackGroup.appendChild(button);
+    });
+    container.appendChild(trackGroup);
     const group = document.createElement('div');
     group.className = 'palette-group';
     const heading = document.createElement('h3');
@@ -316,7 +358,8 @@
     try {
       const data = JSON.parse(event.dataTransfer.getData('text/plain'));
       const point = svgPoint(event);
-      addComponent(data.catalogId, { x: point.x, y: point.y });
+      if (data.trackModule) addTrackModule(data.trackModule, { x: point.x, y: point.y });
+      else addComponent(data.catalogId, { x: point.x, y: point.y });
     } catch (error) { message('Could not read the dropped component.', true); }
   });
 
@@ -377,7 +420,13 @@
     if (dragState) {
       const dx = (event.clientX - dragState.startX) * view.w / bounds.width;
       const dy = (event.clientY - dragState.startY) * view.h / bounds.height;
+      const movedTrackIds = new Set(dragState.initial.filter(item => {
+        const component = model.getComponent(item.id);
+        return component && component.catalogId === 'gleis';
+      }).map(item => item.id));
       dragState.initial.forEach(item => {
+        const component = model.getComponent(item.id);
+        if (component && component.trackId && movedTrackIds.has(component.trackId)) return;
         model.moveComponent(item.id, clamp(snap(item.x + dx), 20, 1180), clamp(snap(item.y + dy), 20, 680));
       });
       renderer.render(model.state.components, model.state.selectedId);

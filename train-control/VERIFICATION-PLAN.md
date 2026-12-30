@@ -88,19 +88,14 @@ A failed case must record the SRS ID, test ID, steps, actual result, expected re
 ## 7. Editor implementation status
 
 - Editor page: `train-control/index.html` with `editor-catalog.js`, `editor-model.js`, `editor-render.js`, `editor-ui.js` and `editor.css`.
-- Catalog: 29 official StellwerkSim element names and 29 official symbol images. 19 entries have verified attributes; 10 entries are explicitly marked `attribute check pending` and have no invented values.
-- Implemented: grid snapping and bounds, straight and curved three-point track, track endpoints, connection select/delete, duplicate connection validation, keyboard Enter/Space connections, multi-select and area selection, group movement/deletion, block color, undo/redo, unsaved-change warning, ENR/SW-Wert/Richtung/scale fields, ENR renumbering, five core templates, Fahrstraßen route discovery and deletion, preview marker animation, named projects, autosave draft, change counter, zoom/pan and mobile canvas-first ordering.
+- Catalog: 29 official StellwerkSim element names and 29 official symbol images. 19 entries have verified attributes; 10 entries are explicitly marked `attribute check pending`.
+- Track system: six modular track pieces (horizontal, vertical and four quarter curves) in the tray, each with two endpoints, snap placement, automatic endpoint joining and multi-piece chains. Free straight/curve drawing remains available.
+- Signals attach to the nearest track automatically and move with that track. Track rendering uses double rails, sleepers and endpoints.
+- Implemented: grid snapping, bounds, zoom/pan, connection select/delete, duplicate validation, keyboard connections, multi-select/area tools, group move/delete, block color, undo/redo, unsaved warning, ENR/SW-Wert/Richtung/scale fields, ENR renumbering, five templates, Fahrstraßen routes, preview marker, projects, autosave, change counter and mobile canvas-first layout.
 - Real checks performed:
-  - Model tests: 12 of 12 passed with `node --test`, including curves, duplicate connections, route integrity, ENR and bounds.
-  - Browser startup: no console errors; 29 catalog items and 29 palette thumbnails present.
-  - Straight and curved tracks: points snapped to the 20-pixel grid; endpoints and computed lengths created.
-  - Keyboard connection: Enter on focused components created a connection.
-  - Connections: list deletion and undo passed; duplicate pairs are rejected by validation.
-  - Templates: all five templates inserted with valid components and connections.
-  - Routes: Find Routes created 2 routes; selecting a route and Preview Route added and animated a preview marker.
-  - Projects: non-empty project Save, New and Load restored 3 components; undo/redo and project revision checks passed.
-  - Inspector: off-canvas X=-500 was clamped to 20; validation and warnings updated.
-  - Area/group tools: rectangle selection, group movement and group deletion passed.
-  - Zoom/pan: viewBox changed correctly and Reset View restored the default view.
-  - Mobile: at 390 x 844 the canvas panel started at y=384, visible in the first screen, with no horizontal overflow.
-- Limitations: 10 catalog attributes remain pending; five core assemblies are implemented instead of the full official assembly library; route preview is not an interlocking simulation; pixel-canvas row/column insertion is not implemented.
+  - Model tests: 15 of 15 passed with `node --test`.
+  - Modular tracks: horizontal click placement created G-001 at 300,300; next placement created G-002 at 420,300 and auto-connected endpoint B to A (C-001); curve G-003 auto-connected at C-002.
+  - Signal attachment: signal EL-001 placed on curve G-003 attached with `trackId: G-003`; warnings showed only missing ENR.
+  - Browser test: 6 track-module buttons rendered, no console errors.
+  - Earlier checks for snapping, keyboard connections, templates, routes, preview, projects, undo/redo, area/group editing, zoom/pan, inspector clamp and mobile layout remain passing.
+- Limitations: 10 catalog attributes remain pending; five core templates; preview is not an interlocking simulation; row/column insertion is not implemented; modular switch/crossing track pieces are not yet separate track modules.
