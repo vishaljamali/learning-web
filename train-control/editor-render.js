@@ -26,10 +26,16 @@
 
   function drawCatalogComponent(group, component) {
     const entry = window.EditorModel.getCatalogEntry(component.catalogId);
-    group.appendChild(element('rect', { x: -72, y: -20, width: 144, height: 40, rx: 5, 'class': 'catalog-shape' }));
-    group.appendChild(label(component.type, 0, 5, 'catalog-name'));
-    group.appendChild(label(component.id, 0, 38));
-    if (entry && !entry.verified) group.appendChild(label('attribute check pending', 0, -28, 'unresolved-label'));
+    if (entry && entry.image) {
+      group.appendChild(element('image', { href: entry.image, x: -45, y: -30, width: 90, height: 60, preserveAspectRatio: 'xMidYMid meet' }));
+      group.appendChild(label(component.type, 0, 42, 'catalog-name'));
+      group.appendChild(label(component.id, 0, 56));
+    } else {
+      group.appendChild(element('rect', { x: -72, y: -20, width: 144, height: 40, rx: 5, 'class': 'catalog-shape' }));
+      group.appendChild(label(component.type, 0, 5, 'catalog-name'));
+      group.appendChild(label(component.id, 0, 38));
+    }
+    if (entry && !entry.verified) group.appendChild(label('attribute check pending', 0, -34, 'unresolved-label'));
   }
 
   function drawComponent(component, selected) {

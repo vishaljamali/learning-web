@@ -97,7 +97,14 @@
       button.draggable = true;
       button.type = 'button';
       button.dataset.catalogId = entry.id;
-      button.textContent = entry.name;
+      if (entry.image) {
+        const thumbnail = document.createElement('img');
+        thumbnail.className = 'palette-thumb';
+        thumbnail.src = entry.image;
+        thumbnail.alt = entry.name;
+        button.appendChild(thumbnail);
+      }
+      button.appendChild(document.createTextNode(entry.name));
       button.title = entry.verified ? 'Official attributes verified' : 'Attribute check pending';
       button.addEventListener('click', () => addComponent(entry.id));
       button.addEventListener('dragstart', event => {

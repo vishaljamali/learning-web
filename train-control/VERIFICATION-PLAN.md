@@ -89,10 +89,11 @@ A failed case must record the SRS ID, test ID, steps, actual result, expected re
 
 - Editor page: `train-control/index.html` with `editor-catalog.js`, `editor-model.js`, `editor-render.js`, `editor-ui.js` and `editor.css`.
 - Catalog: 29 official StellwerkSim element names. 19 entries have verified attributes; 10 entries are explicitly marked `attribute check pending` and have no invented values.
+- Graphics: 29 official component symbol images downloaded to `train-control/assets/components/`. A contact sheet was visually checked; all images are valid and nonblank.
 - Implemented: catalog drag-and-drop and click-to-add, two-click track drawing, canvas movement, selection, inspector editing, deletion, validation, browser save, JSON file load and JSON export.
 - Real checks performed:
   - Model tests: 6 of 6 passed with `node --test`, including rejection of non-finite track geometry.
-  - Browser startup: no console errors; 29 catalog items present.
+  - Browser startup: no console errors; 29 catalog items and 29 palette thumbnails present.
   - Catalog creation: Weiche, Signal and Akzeptor created; layout valid.
   - HTML5 catalog drag-and-drop: passed.
   - Two-click track drawing: finite points and computed length; no console errors.
@@ -100,4 +101,6 @@ A failed case must record the SRS ID, test ID, steps, actual result, expected re
   - Version 2 save, New and file-input Load: passed.
   - Export: `layout.json` downloaded successfully.
   - Responsive checks: desktop and 390-pixel phone width; no horizontal overflow and no console errors.
+  - Responsive checks: desktop and 390-pixel phone width; no horizontal overflow and no console errors.
+  - Canvas image check: adding Signal and Weiche rendered 2 SVG images without console errors.
 - Simulation playback, trains, timetable and interlocking controls are not implemented.
