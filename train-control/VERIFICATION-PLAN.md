@@ -20,7 +20,7 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 - TS-03: timetable with four trains and a fixed random seed.
 - TS-04: invalid scenario and invalid operator action.
 - TS-05: component catalog containing every defined component type and state.
-- TS-07: editor scenario with a palette and draggable track, point, signal and level-crossing components.
+- TS-07: official StellwerkSim element catalog and draggable components with verified attributes.
 
 ## 3. Entry and exit criteria
 
@@ -67,7 +67,7 @@ This plan verifies every SRS requirement. Each test case has a unique ID, refere
 | V-032 | SRS-N-007 | Unit and browser | Scan scenario types and compare them with the catalog and tests. | Every scenario type has a definition and a verification case. | Component definitions; Phases 1 and 6 |
 
 | V-033 | SRS-F-026 | Browser | Open the editor and create a new layout. | The editor opens and returns a scenario to the simulation engine. | Editor-based layout creation; Phase 4A |
-| V-034 | SRS-F-027 | Browser | Drag track, point, signal and level-crossing components from the palette onto the canvas. | Each drag creates a unique ID, type and numeric geometry. | Editor-based layout creation; Phase 4A |
+| V-034 | SRS-F-027 | Browser | Drag official StellwerkSim catalog components from the palette onto the canvas. | Each drag creates a unique ID, official catalog type and numeric geometry. No random components or parameters. | Editor-based layout creation; Phase 4A |
 | V-035 | SRS-F-028 | Browser | Select, move and delete editor components. | Movement updates geometry and deletion updates graph validation. | Editor-based layout creation; Phase 4A |
 | V-036 | SRS-F-029 | Browser and unit | Attempt to start simulation with invalid and valid layouts. | Invalid layout blocks playback. Valid layout starts simulation. | Editor-based layout creation; Phase 4A |
 | V-037 | SRS-F-030 | Browser and unit | Save, reload and return to the editor after simulation. | Components and geometry are preserved and the editor reopens. | Editor-based layout creation; Phase 4A |
@@ -99,4 +99,5 @@ A failed case must record the SRS ID, test ID, steps, actual result, expected re
   - Save, New and file-input Load: saved scenario reloaded with 2 components and no errors.
   - Export: `layout.json` downloaded successfully.
   - Responsive checks: desktop and 390-pixel phone width; no horizontal overflow and no console errors.
+- The current editor is a simplified prototype. It must be replaced with the official StellwerkSim catalog before it can be considered standardized.
 - Simulation playback, trains, timetable and interlocking controls are not implemented.

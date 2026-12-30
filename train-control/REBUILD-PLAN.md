@@ -105,7 +105,9 @@ The system shall provide a GUI drag-and-drop editor before simulation playback. 
 5. Start the simulation and play the timetable.
 6. Return to the editor to modify and replay the layout.
 
-The editor must create the same component IDs, types, geometry and states used by the simulation engine. It must not replace interlocking rules with random components.
+The editor must create the same component IDs, types, geometry and states used by the simulation engine.
+
+The component catalog shall use the official StellwerkSim Gleisbildelemente list. Component types, ENR rules, SW-Wert, direction and naming attributes must come from that manual. Do not invent components, lengths, default states or parameters; unresolved attributes must be marked unresolved. It must not replace interlocking rules with random components.
 
 ## Working sequence
 
