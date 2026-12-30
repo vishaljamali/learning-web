@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Notebook — Formulas &amp; Ingredients</title>
+<style>
+  :root {
+    --bg: #f4f8f8;
+    --surface: #ffffff;
+    --ink: #203033;
+    --muted: #647677;
+    --line: #dfe9e9;
+    --brand: #0f8f8f;
+    --brand-dark: #0b6f6f;
+    --brand-soft: #e7f4f3;
+    --danger: #b6544a;
+    --shadow: 0 3px 14px rgba(32, 48, 51, .07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.5;
+  }
+  button, input, textarea { font: inherit; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 3px solid rgba(15, 143, 143, .3);
+    outline-offset: 2px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 18px 60px; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+  .logo { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 13px; background: var(--brand); color: #fff; font-size: 23px; }
+  .brand strong { display: block; font-size: 20px; letter-spacing: -.4px; }
+  .brand small { display: block; color: var(--muted); font-size: 12px; }
+  .btn {
+    min-height: 44px;
+    padding: 9px 15px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: var(--brand);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, transform .1s;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  .btn.ghost:hover { background: #f0f6f6; }
+  .btn.warn { background: #fdf0ee; color: var(--danger); border-color: #f0d3cf; }
+  .btn.warn:hover { background: #f9e2de; }
+  .btn.small { min-height: 40px; padding: 7px 12px; font-size: 12px; }
+  .intro {
+    margin: 24px 0 18px;
+    padding: 22px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .eyebrow { margin: 0 0 5px; color: var(--brand-dark); font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
+  .intro h1 { margin: 0 0 5px; font-size: clamp(23px, 4vw, 32px); letter-spacing: -.7px; }
+  .intro p:last-child { margin: 0; color: var(--muted); font-size: 14px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { min-width: 112px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fbfb; }
+  .stat b { display: block; color: var(--brand-dark); font-size: 21px; }
+  .stat span { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .5px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 18px; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 3px; font-size: 20px; }
+  .hint { margin: 0; color: var(--muted); font-size: 13px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-width: 0; }
+  .field label, .ingredients-field legend { font-size: 13px; font-weight: 800; }
+  .field input, .field textarea, .ingredient-row input, .search-field input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fbfdfd;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .field textarea { resize: vertical; min-height: 88px; }
+  .field input::placeholder, .field textarea::placeholder, .ingredient-row input::placeholder { color: #93a3a4; }
+  .formula-preview { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-dark); font-size: 12px; }
+  .formula-preview b { font-size: 20px; letter-spacing: .5px; }
+  .ingredients-field { margin: 0 0 14px; padding: 0; border: 0; }
+  .ingredients-field legend { padding: 0; margin-bottom: 3px; }
+  .ingredients-field > .hint { margin-bottom: 10px; }
+  #ingredientRows { display: grid; gap: 8px; margin-bottom: 10px; }
+  .ingredient-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ingredient-row input { flex: 1 1 135px; min-width: 0; }
+  .ingredient-row .ing-amount { flex: 0 1 88px; }
+  .ingredient-row .ing-unit { flex: 0 1 100px; }
+  .icon-btn { width: 44px; min-height: 44px; flex: 0 0 44px; border: 1px solid var(--line); border-radius: 11px; background: #fbfdfd; color: var(--danger); font-size: 22px; font-weight: 800; }
+  .icon-btn:hover { background: #fdf0ee; }
+  .error { min-height: 20px; margin: 0 0 8px; color: var(--danger); font-size: 13px; font-weight: 700; }
+  .form-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+  .safety { margin-top: 16px; padding: 11px 13px; border-radius: 11px; background: #fff8e8; color: #76551c; font-size: 12px; }
+  .search-field { margin-bottom: 14px; }
+  .experiment-list { display: grid; gap: 12px; }
+  .experiment-card { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #fbfdfd; min-width: 0; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .card-title { min-width: 0; }
+  .card-title h3 { margin: 0 0 7px; font-size: 17px; overflow-wrap: anywhere; }
+  .formula-chip { display: inline-block; padding: 4px 9px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-dark); font-size: 17px; font-weight: 900; overflow-wrap: anywhere; }
+  .date { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .section-label { margin: 14px 0 6px; color: var(--muted); font-size: 11px; letter-spacing: .7px; text-transform: uppercase; }
+  .ingredient-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .ingredient-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 9px; border-radius: 8px; background: #f1f6f6; font-size: 13px; }
+  .ingredient-list li span { color: var(--muted); text-align: right; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--brand-dark); font-size: 13px; font-weight: 800; }
+  .details-body { padding-top: 8px; }
+  .details-body h5 { margin: 8px 0 2px; font-size: 12px; }
+  .details-body p { margin: 0; color: var(--muted); font-size: 13px; }
+  .pre-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .card-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+  .empty { padding: 32px 14px; text-align: center; color: var(--muted); }
+  .empty-icon { display: block; margin-bottom: 8px; font-size: 38px; }
+  .empty b { display: block; color: var(--ink); font-size: 16px; }
+  .empty p { margin: 5px 0 0; font-size: 13px; }
+  #toast { position: fixed; left: 50%; bottom: 22px; z-index: 80; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; text-align: center; transform: translate(-50%, 130px); transition: transform .25s ease; }
+  #toast.show { transform: translate(-50%, 0); }
+  #printArea { display: none; }
+  @media (max-width: 850px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 12px 48px; }
+    .top { align-items: flex-start; }
+    .brand small { max-width: 190px; }
+    .top .btn { padding: 8px 10px; font-size: 12px; }
+    .intro { padding: 17px; }
+    .panel { padding: 15px; }
+    .stat { min-width: 96px; flex: 1; }
+    .ingredient-row .ing-name { flex-basis: 100%; }
+    .card-top { flex-direction: column; }
+    .date { white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+  @media print {
+    body { background: #fff; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; color: #000; font-family: Arial, sans-serif; }
+    #printArea h1 { margin: 0 0 5px; font-size: 25px; }
+    #printArea h2 { margin: 20px 0 7px; font-size: 17px; }
+    #printArea p, #printArea li { font-size: 13px; line-height: 1.5; }
+    #printArea .print-formula { font-size: 22px; font-weight: bold; }
+    #printArea .print-meta { color: #555; }
+    #printArea .print-steps { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="top wrap">
+    <a class="brand" href="../index.html" aria-label="Back to Learning Web hub">
+      <span class="logo">🧪</span>
+      <span><strong>Lab Notebook</strong><small>Formulas · ingredients · experiments</small></span>
+    </a>
+    <a class="btn ghost" href="../index.html">← Projects hub</a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <p class="eyebrow">MY SCIENCE NOTES</p>
+      <h1>Write it. Save it. Try it safely.</h1>
+      <p>Keep each experiment with its formula, ingredients, steps and results.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statExperiments">0</b><span>EXPERIMENTS</span></div>
+      <div class="stat"><b id="statIngredients">0</b><span>INGREDIENTS</span></div>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="panel" id="editorPanel">
+      <div class="panel-head">
+        <div>
+          <h2 id="formTitle">➕ New experiment</h2>
+          <p class="hint">Fill in the boxes. Your notes stay on this device.</p>
+        </div>
+        <button class="btn ghost small" id="exampleBtn" type="button">Safe example</button>
+      </div>
+      <form id="experimentForm" novalidate>
+        <div class="field">
+          <label for="experimentName">Experiment name</label>
+          <input id="experimentName" name="name" maxlength="80" placeholder="e.g. Water observation" required>
+        </div>
+        <div class="field">
+          <label for="formula">Formula</label>
+          <input id="formula" name="formula" maxlength="100" placeholder="e.g. H2O" spellcheck="false" required>
+          <div class="formula-preview"><span>Formula preview</span><b id="formulaPreview">Your formula</b></div>
+        </div>
+        <fieldset class="ingredients-field">
+          <legend>Ingredients / materials</legend>
+          <p class="hint">Add a name, amount and unit for each item.</p>
+          <div id="ingredientRows"></div>
+          <button class="btn ghost small" id="addIngredientBtn" type="button">＋ Add ingredient</button>
+        </fieldset>
+        <div class="field">
+          <label for="steps">Steps</label>
+          <textarea id="steps" rows="4" maxlength="1200" placeholder="Write each step here..."></textarea>
+        </div>
+        <div class="field">
+          <label for="results">Results / notes</label>
+          <textarea id="results" rows="3" maxlength="1200" placeholder="What did you see or learn?"></textarea>
+        </div>
+        <p class="error" id="formError" role="alert"></p>
+        <div class="form-actions">
+          <button class="btn" id="saveBtn" type="submit">💾 Save experiment</button>
+          <button class="btn ghost" id="cancelEditBtn" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <div class="safety">🛡️ <b>Safety first:</b> ask an adult before experiments. Never mix unknown chemicals.</div>
+    </section>
+    <section class="panel" id="savedPanel">
+      <div class="panel-head">
+        <div>
+          <h2>📓 Saved experiments</h2>
+          <p class="hint" id="resultCount">0 notes</p>
+        </div>
+      </div>
+      <div class="field search-field">
+        <label for="search">Search notes</label>
+        <input id="search" type="search" placeholder="Search name, formula or ingredient...">
+      </div>
+      <div id="experimentList" class="experiment-list"></div>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'labNotebookExperimentsV1';
+  const $ = id => document.getElementById(id);
+  const form = $('experimentForm');
+  const ingredientRows = $('ingredientRows');
+  let experiments = loadExperiments();
+  let editingId = null;
+  let toastTimer = null;
+
+  function loadExperiments() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(experiments));
+    } catch (error) {
+      showToast('This browser could not save your notes');
+    }
+  }
+
+  function makeId() {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function formatFormula(value) {
+    const subscripts = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+    return value.replace(/([A-Za-z\)])([0-9]+)/g, (match, letter, digits) => {
+      return letter + digits.replace(/[0-9]/g, digit => subscripts[digit]);
+    });
+  }
+
+  function node(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function addIngredientRow(data = {}, focus = false) {
+    const row = node('div', 'ingredient-row');
+    const name = node('input', 'ing-name');
+    name.placeholder = 'Ingredient';
+    name.setAttribute('aria-label', 'Ingredient name');
+    name.maxLength = 80;
+    name.value = data.name || '';
+    const amount = node('input', 'ing-amount');
+    amount.placeholder = 'Amount';
+    amount.setAttribute('aria-label', 'Ingredient amount');
+    amount.inputMode = 'decimal';
+    amount.maxLength = 30;
+    amount.value = data.amount || '';
+    const unit = node('input', 'ing-unit');
+    unit.placeholder = 'Unit (ml, g...)';
+    unit.setAttribute('aria-label', 'Ingredient unit');
+    unit.maxLength = 30;
+    unit.value = data.unit || '';
+    const remove = node('button', 'icon-btn remove-ing', '×');
+    remove.type = 'button';
+    remove.title = 'Remove ingredient';
+    remove.setAttribute('aria-label', 'Remove ingredient');
+    remove.addEventListener('click', () => {
+      row.remove();
+      if (!ingredientRows.children.length) addIngredientRow({}, true);
+    });
+    row.append(name, amount, unit, remove);
+    ingredientRows.appendChild(row);
+    if (focus) name.focus();
+  }
+
+  function setIngredients(items) {
+    ingredientRows.replaceChildren();
+    const list = items && items.length ? items : [{}];
+    list.forEach(item => addIngredientRow(item));
+  }
+
+  function getIngredients() {
+    return Array.from(ingredientRows.querySelectorAll('.ingredient-row')).map(row => ({
+      name: row.querySelector('.ing-name').value.trim(),
+      amount: row.querySelector('.ing-amount').value.trim(),
+      unit: row.querySelector('.ing-unit').value.trim()
+    })).filter(item => item.name);
+  }
+
+  function updateFormulaPreview() {
+    const value = $('formula').value.trim();
+    $('formulaPreview').textContent = value ? formatFormula(value) : 'Your formula';
+  }
+
+  function showError(message) {
+    $('formError').textContent = message;
+  }
+
+  function showToast(message) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  function resetForm() {
+    form.reset();
+    editingId = null;
+    $('formTitle').textContent = '➕ New experiment';
+    $('saveBtn').textContent = '💾 Save experiment';
+    $('cancelEditBtn').hidden = true;
+    showError('');
+    setIngredients([]);
+    updateFormulaPreview();
+  }
+
+  function makeCard(item) {
+    const card = node('article', 'experiment-card');
+    card.dataset.id = item.id;
+    const top = node('div', 'card-top');
+    const title = node('div', 'card-title');
+    title.appendChild(node('h3', '', item.name));
+    title.appendChild(node('div', 'formula-chip', formatFormula(item.formula || '')));
+    const date = item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : '';
+    top.append(title, node('span', 'date', date));
+    card.appendChild(top);
+    card.appendChild(node('h4', 'section-label', 'Ingredients / materials'));
+    const list = node('ul', 'ingredient-list');
+    (item.ingredients || []).forEach(ingredient => {
+      const row = node('li');
+      row.appendChild(node('b', '', ingredient.name));
+      const detail = [ingredient.amount, ingredient.unit].filter(Boolean).join(' ');
+      if (detail) row.appendChild(node('span', '', detail));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+    if (item.steps || item.results) {
+      const details = node('details');
+      details.appendChild(node('summary', '', 'Steps & results'));
+      const body = node('div', 'details-body');
+      if (item.steps) {
+        body.appendChild(node('h5', '', 'Steps'));
+        body.appendChild(node('p', 'pre-wrap', item.steps));
+      }
+      if (item.results) {
+        body.appendChild(node('h5', '', 'Results / notes'));
+        body.appendChild(node('p', 'pre-wrap', item.results));
+      }
+      details.appendChild(body);
+      card.appendChild(details);
+    }
+    const actions = node('div', 'card-actions');
+    const edit = node('button', 'btn ghost small', 'Edit');
+    edit.type = 'button';
+    edit.addEventListener('click', () => editExperiment(item.id));
+    const print = node('button', 'btn ghost small', 'Print');
+    print.type = 'button';
+    print.addEventListener('click', () => printExperiment(item.id));
+    const remove = node('button', 'btn warn small', 'Delete');
+    remove.type = 'button';
+    remove.addEventListener('click', () => deleteExperiment(item.id));
+    actions.append(edit, print, remove);
+    card.appendChild(actions);
+    return card;
+  }
+
+  function render() {
+    const query = $('search').value.trim().toLowerCase();
+    const filtered = experiments.filter(item => {
+      const ingredients = (item.ingredients || []).map(ingredient => [ingredient.name, ingredient.amount, ingredient.unit].join(' ')).join(' ');
+      const haystack = [item.name, item.formula, item.steps, item.results, ingredients].join(' ').toLowerCase();
+      return haystack.includes(query);
+    });
+    $('statExperiments').textContent = experiments.length;
+    $('statIngredients').textContent = experiments.reduce((total, item) => total + (item.ingredients || []).length, 0);
+    $('resultCount').textContent = filtered.length + (filtered.length === 1 ? ' note' : ' notes');
+    const list = $('experimentList');
+    list.replaceChildren();
+    if (!filtered.length) {
+      const empty = node('div', 'empty');
+      empty.appendChild(node('span', 'empty-icon', '🧪'));
+      empty.appendChild(node('b', '', experiments.length ? 'No matching notes' : 'No experiments yet'));
+      empty.appendChild(node('p', '', experiments.length ? 'Try another search.' : 'Write your first formula and ingredient list on the left.'));
+      list.appendChild(empty);
+      return;
+    }
+    filtered.forEach(item => list.appendChild(makeCard(item)));
+  }
+
+  function editExperiment(id) {
+    const item = experiments.find(experiment => experiment.id === id);
+    if (!item) return;
+    editingId = id;
+    $('experimentName').value = item.name || '';
+    $('formula').value = item.formula || '';
+    setIngredients(item.ingredients || []);
+    $('steps').value = item.steps || '';
+    $('results').value = item.results || '';
+    $('formTitle').textContent = '✏️ Edit experiment';
+    $('saveBtn').textContent = '💾 Update experiment';
+    $('cancelEditBtn').hidden = false;
+    showError('');
+    updateFormulaPreview();
+    $('editorPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('experimentName').focus({ preventScroll: true });
+  }
+
+  function deleteExperiment(id) {
+    const item = experiments.find(experiment => experiment.id === id);
+    if (!item) return;
+    if (!window.confirm('Delete "' + item.name + '"?')) return;
+    experiments = experiments.filter(experiment => experiment.id !== id);
+    if (editingId === id) resetForm();
+    persist();
+    render();
+    showToast('Experiment deleted');
+  }
+
+  function printExperiment(id) {
+    const item = experiments.find(experiment => experiment.id === id);
+    if (!item) return;
+    const area = $('printArea');
+    area.replaceChildren();
+    area.appendChild(node('h1', '', item.name));
+    area.appendChild(node('p', 'print-formula', formatFormula(item.formula || '')));
+    area.appendChild(node('p', 'print-meta', 'Lab Notebook · ' + (item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : '')));
+    area.appendChild(node('h2', '', 'Ingredients / materials'));
+    const list = node('ul');
+    (item.ingredients || []).forEach(ingredient => {
+      const row = node('li');
+      const detail = [ingredient.amount, ingredient.unit].filter(Boolean).join(' ');
+      row.textContent = ingredient.name + (detail ? ' — ' + detail : '');
+      list.appendChild(row);
+    });
+    area.appendChild(list);
+    if (item.steps) {
+      area.appendChild(node('h2', '', 'Steps'));
+      area.appendChild(node('p', 'print-steps', item.steps));
+    }
+    if (item.results) {
+      area.appendChild(node('h2', '', 'Results / notes'));
+      area.appendChild(node('p', 'print-steps', item.results));
+    }
+    window.print();
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = $('experimentName').value.trim();
+    const formula = $('formula').value.trim();
+    const ingredients = getIngredients();
+    if (!name) {
+      showError('Please write an experiment name.');
+      $('experimentName').focus();
+      return;
+    }
+    if (!formula) {
+      showError('Please write a formula.');
+      $('formula').focus();
+      return;
+    }
+    if (!ingredients.length) {
+      showError('Please add at least one ingredient or material.');
+      ingredientRows.querySelector('.ing-name').focus();
+      return;
+    }
+    const wasEditing = Boolean(editingId);
+    const item = {
+      id: editingId || makeId(),
+      name: name,
+      formula: formula,
+      ingredients: ingredients,
+      steps: $('steps').value.trim(),
+      results: $('results').value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+    if (wasEditing) {
+      const index = experiments.findIndex(experiment => experiment.id === editingId);
+      if (index >= 0) experiments[index] = item;
+      else experiments.unshift(item);
+    } else {
+      experiments.unshift(item);
+    }
+    persist();
+    resetForm();
+    render();
+    showToast(wasEditing ? 'Experiment updated' : 'Experiment saved');
+  });
+
+  $('addIngredientBtn').addEventListener('click', () => addIngredientRow({}, true));
+  $('cancelEditBtn').addEventListener('click', resetForm);
+  $('search').addEventListener('input', render);
+  $('formula').addEventListener('input', updateFormulaPreview);
+  $('exampleBtn').addEventListener('click', () => {
+    resetForm();
+    $('experimentName').value = 'Water observation';
+    $('formula').value = 'H2O';
+    setIngredients([
+      { name: 'Water', amount: '100', unit: 'ml' },
+      { name: 'Clear cup', amount: '1', unit: 'piece' }
+    ]);
+    $('steps').value = 'Pour the water into the clear cup.\nLook at the water.';
+    $('results').value = 'The water takes the shape of the cup.';
+    updateFormulaPreview();
+    $('experimentName').focus();
+  });
+  window.addEventListener('afterprint', () => $('printArea').replaceChildren());
+
+  setIngredients([]);
+  render();
+  updateFormulaPreview();
+})();
+</script>
+</body>
+</html>
