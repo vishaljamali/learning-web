@@ -6,6 +6,7 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 
 | File | What it is |
 | --- | --- |
+| `block-ranger/index.html` | **Block Ranger — Voxel Valley** — original colorful **real Three.js 3D** adventure with block placing/removing (6 block types), 3 guns, 12 mobs, 5 drivable/damageable cars, health, score, coins, quests, day/night, minimap, particles, keyboard and phone controls. |
 | `index.html` | **Games & Movies Hub** — colorful landing page with animated cards linking to every project. |
 | `lab-notebook/index.html` | **Lab Notebook** — calm, clean experiment notes with chemical formulas (with subscript preview), ingredients/materials with amounts and units, steps, results, search, edit/delete, print, safe example, and `localStorage` saving. |
 | `mega-garage/index.html` | **MEGA GARAGE — Design, Drive & Fly** — clean light UI with one teal accent, no rainbow gradients and real colors. Design a **car** or **plane** in a **smooth 3D Tinkercad-style studio** with 1000 parts each (12 car slots / 11 plane slots, including **Engine** and **Outer Rims**), plus 6 fuels + 7 batteries including the ☢️ **NUCLEAR BATTERY** for both vehicles. Big **🚗 DRIVE** and **✈️ FLY** buttons open a clean pseudo-3D world: blue sky, green grass, grey road, real building/paint colors, **8 named cities** and **7 airports** with runways, towers, hangars and beacons. Phone touch buttons, NITRO, day/night, rain, mini-map, money per km (`localStorage`), `window.__appDebug`. See `mega-garage/PLAN.md`. |
@@ -40,6 +41,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | Page | URL on server.js |
 | --- | --- |
 | Games & Movies Hub | `http://localhost:8787/` |
+| Block Ranger — Voxel Valley | `http://localhost:8787/block-ranger/index.html` |
 | Skyline Racer 3D | `http://localhost:8787/skyline-racer-3d.html` |
 | Skyline Racer 3D — 5 Player | `http://localhost:8787/skyline-racer-multiplayer/index.html` |
 | Rocket's Rainbow Adventure | `http://localhost:8787/movie-page.html` |
