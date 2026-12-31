@@ -11,9 +11,8 @@ export function isSwitchTile(tile, pieces) {
   return tile.tileId === 'switch' || available.some((piece) => piece.id === tile.tileId && piece.isSwitch);
 }
 
-export function normalizeTile(tile, pieces) {
-  const available = pieces || defaultPieces;
-  const normalized = {
+export function permanentTile(tile) {
+  return {
     q: tile.q,
     r: tile.r,
     tileId: tile.tileId,
@@ -21,11 +20,20 @@ export function normalizeTile(tile, pieces) {
     flipX: tile.flipX === true,
     flipY: tile.flipY === true,
   };
+}
+
+export function normalizeTile(tile, pieces) {
+  const available = pieces || defaultPieces;
+  const normalized = permanentTile(tile);
   if (isSwitchTile(tile, available)) {
     normalized.state = tile.state === 'open' ? 'open' : 'closed';
   }
   normalized.trackState = ['free', 'reserved', 'occupied'].includes(tile.trackState) ? tile.trackState : 'free';
   return normalized;
+}
+
+export function normalizeImportedTile(tile, pieces) {
+  return normalizeTile(permanentTile(tile), pieces);
 }
 
 export function placeTile(tiles, tile, pieces) {

@@ -14,17 +14,18 @@ Open the local URL printed by Vite. The production build is in `dist/`.
 ## Mirroring and occupancy
 
 - Every tile includes `flipX`, `flipY`, and `trackState`; older JSON defaults them to `false`, `false`, and `free`.
+- JSON export contains only permanent layout properties: `q`, `r`, `tileId`, `rotation`, `flipX`, and `flipY`. Import resets runtime values to `free` and `closed` for switches.
 - **H** and **V** flip the active brush and its ghost preview. In **Mirror** mode, select a placed tile and use the same buttons to flip it; all changes support undo/redo.
 - **Track State** or **S** cycles a placed tile through **free → reserved → occupied → free**.
-- Reserved track has an amber **R** badge; occupied track has a red **O** badge. Switch route indicators remain separate.
+- Reserved track paths turn amber; occupied track paths turn red. No text badges are used.
 
 ## Switch states
 
 - New switch tiles default to `state: "closed"`; non-switch tiles omit `state`.
 - Choose **Toggle Switch** or press **T**, then click a placed switch. **Alt+click** in Place mode also flips it.
-- **CLOSED** shows a green mainline indicator. **OPEN** shows an amber diverging-branch indicator.
+- **CLOSED** highlights the main route and dims the branch. **OPEN** highlights the diverging branch and dims the main route.
 - Hover a switch to see its `(q, r)` coordinates, rotation, and current state.
-- State changes are included in undo/redo and JSON export. Older JSON files without a switch state import as `closed`.
+- State changes support undo/redo but are not included in JSON export. Older JSON files without a switch state import as `closed`.
 
 ## Add your own track
 

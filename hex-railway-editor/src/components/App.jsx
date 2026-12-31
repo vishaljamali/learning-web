@@ -177,6 +177,7 @@ export default function App() {
       const svg = buildLayoutSvg(layoutRef.current, pieces, {
         background: darkMode ? '#0f172a' : '#f8fafc',
         includeGrid: showGrid,
+        darkMode,
       });
       downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'hex-railway-layout.svg');
       setStatus('SVG exported with embedded track artwork.');
@@ -192,6 +193,7 @@ export default function App() {
       const svg = buildLayoutSvg(layoutRef.current, pieces, {
         background: darkMode ? '#0f172a' : '#f8fafc',
         includeGrid: showGrid,
+        darkMode,
       });
       const png = await svgToPngBlob(svg, 2);
       downloadBlob(png, 'hex-railway-layout.png');
@@ -275,7 +277,7 @@ export default function App() {
             </div>
             <div className="h-[560px] min-h-[420px] w-full bg-slate-900">
               <HexCanvas
-                layout={layout} pieces={trackPalette} selectedPiece={selectedPiece} brushRotation={brushRotation}
+                layout={layout} pieces={trackPalette} trackSvgs={svgCache} selectedPiece={selectedPiece} brushRotation={brushRotation}
                 brushFlipX={brushFlipX} brushFlipY={brushFlipY}
                 mode={mode} showGrid={showGrid} showCoordinates={showCoordinates} darkMode={darkMode}
                 camera={camera} hover={hover} onCameraChange={setCamera} onApply={applyAt} onHover={setHover}

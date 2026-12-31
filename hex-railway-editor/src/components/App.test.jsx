@@ -25,7 +25,7 @@ describe('railway editor', () => {
     fireEvent.click(screen.getByTestId('palette-switch'));
     const cell = document.querySelector('[data-hex="0,0"]');
     fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    expect(document.querySelector('[data-switch-indicator="closed"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('closed');
   });
 
   it('erases a placed track with a right-click', () => {
@@ -46,11 +46,11 @@ describe('railway editor', () => {
     fireEvent.keyDown(window, { key: 't' });
     expect(screen.getByRole('button', { name: 'Toggle Switch' })).toBeInTheDocument();
     fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    expect(document.querySelector('[data-switch-indicator="open"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('open');
     fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
-    expect(document.querySelector('[data-switch-indicator="closed"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('closed');
     fireEvent.click(screen.getByRole('button', { name: /^redo$/i }));
-    expect(document.querySelector('[data-switch-indicator="open"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('open');
   });
 
   it('supports Alt+click and shows switch details on hover', () => {
@@ -62,7 +62,7 @@ describe('railway editor', () => {
     expect(screen.getByTestId('status')).toHaveTextContent('CLOSED');
     expect(screen.getByTestId('status')).toHaveTextContent('(0, 0)');
     fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0, altKey: true }));
-    expect(document.querySelector('[data-switch-indicator="open"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('open');
   });
 
   it('flips the active brush and updates the ghost preview with H and V', () => {

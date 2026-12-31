@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { hexToPixel, offsetToAxial, pixelToHex, pointyVertices } from '../utils/hexMath.js';
 import { getLayoutBounds } from '../utils/exporters.js';
-import TrackImage from './TrackImage.jsx';
-import SwitchIndicator from './SwitchIndicator.jsx';
-import OccupancyIndicator from './OccupancyIndicator.jsx';
+import InlineTrack from './InlineTrack.jsx';
 import { isSwitchTile } from '../utils/layout.js';
 import { trackTransform } from '../utils/trackVisuals.js';
 
@@ -12,6 +10,7 @@ export const HEX_SIZE = 46;
 export default function HexCanvas({
   layout,
   pieces,
+  trackSvgs = {},
   selectedPiece,
   brushRotation,
   brushFlipX,
@@ -137,7 +136,6 @@ export default function HexCanvas({
   const background = darkMode ? '#0f172a' : '#f8fafc';
   const gridStroke = darkMode ? '#334155' : '#cbd5e1';
   const hoverCenter = hover ? hexToPixel(hover.q, hover.r, HEX_SIZE) : null;
-  const trackWidth = Math.sqrt(3) * HEX_SIZE;
 
   return (
     <svg
@@ -181,19 +179,27 @@ export default function HexCanvas({
         if (!piece) return null;
         const center = hexToPixel(tile.q, tile.r, HEX_SIZE);
         const transform = trackTransform({ cx: center.x, cy: center.y, size: HEX_SIZE, rotation: tile.rotation, flipX: tile.flipX, flipY: tile.flipY });
+        const switchTile = isSwitchTile(tile, pieces);
+        const trackState = tile.trackState || 'free';
+        const switchState = tile.state || 'closed';
         return (
-          <g key={`${tile.q},${tile.r}`}>
-            <g data-tile={`${tile.q},${tile.r}`} pointerEvents="none" transform={transform}>
-              <TrackImage piece={piece} size={HEX_SIZE} centered={false} />
-              {isSwitchTile(tile, pieces) && (
-                <g transform={`translate(${trackWidth / 2} ${HEX_SIZE})`}>
-                  <SwitchIndicator state={tile.state || 'closed'} size={HEX_SIZE} />
-                </g>
-              )}
-            </g>
-            <g transform={`translate(${center.x} ${center.y + HEX_SIZE * 0.62})`} pointerEvents="none">
-              <OccupancyIndicator trackState={tile.trackState} size={HEX_SIZE} />
-            </g>
+          <g
+            key={`${tile.q},${tile.r}`}
+            data-tile={`${tile.q},${tile.r}`}
+            data-track-state={trackState}
+            data-switch-state={switchTile ? switchState : undefined}
+            pointerEvents="none"
+            transform={transform}
+          >
+            <InlineTrack
+              piece={piece}
+              svg={trackSvgs[piece.id]}
+              trackState={trackState}
+              switchState={switchState}
+              isSwitch={switchTile}
+              darkMode={darkMode}
+              size={HEX_SIZE}
+            />
           </g>
         );
       })}
@@ -206,12 +212,15 @@ export default function HexCanvas({
           opacity="0.45"
           pointerEvents="none"
         >
-          <TrackImage piece={selectedPiece} size={HEX_SIZE} centered={false} />
-          {selectedPiece.isSwitch && (
-            <g transform={`translate(${trackWidth / 2} ${HEX_SIZE})`}>
-              <SwitchIndicator state="closed" size={HEX_SIZE} />
-            </g>
-          )}
+          <InlineTrack
+            piece={selectedPiece}
+            svg={trackSvgs[selectedPiece.id]}
+            trackState="free"
+            switchState="closed"
+            isSwitch={selectedPiece.isSwitch}
+            darkMode={darkMode}
+            size={HEX_SIZE}
+          />
         </g>
       )}
     </svg>

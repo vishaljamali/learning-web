@@ -4,22 +4,35 @@ export function trackTransform({ cx, cy, size = 100, rotation = 0, flipX = false
   return `translate(${cx} ${cy}) rotate(${rotation}) scale(${flipX ? -1 : 1} ${flipY ? -1 : 1}) translate(${-width / 2} ${-height / 2})`;
 }
 
-export function getOccupancyVisual(trackState = 'free', size = 100) {
-  if (!['reserved', 'occupied'].includes(trackState)) return null;
-  const occupied = trackState === 'occupied';
-  return {
-    state: occupied ? 'occupied' : 'reserved',
-    color: occupied ? '#ef4444' : '#f59e0b',
-    label: occupied ? 'O' : 'R',
-    width: size * 0.56,
-    height: size * 0.26,
-    radius: size * 0.08,
-    fontSize: size * 0.16,
-  };
+export function trackColor(trackState = 'free', darkMode = true) {
+  if (trackState === 'reserved') return '#facc15';
+  if (trackState === 'occupied') return '#ef4444';
+  return darkMode ? '#e2e8f0' : '#475569';
 }
 
-export function occupancyIndicatorSvg(trackState = 'free', size = 100) {
-  const visual = getOccupancyVisual(trackState, size);
-  if (!visual) return '';
-  return `<g data-track-state="${visual.state}" pointer-events="none"><rect x="${-visual.width / 2}" y="${-visual.height / 2}" width="${visual.width}" height="${visual.height}" rx="${visual.radius}" fill="${visual.color}" stroke="#ffffff" stroke-width="${size * 0.025}"/><text x="0" y="${size * 0.055}" text-anchor="middle" font-family="sans-serif" font-size="${visual.fontSize}" font-weight="700" fill="#ffffff">${visual.label}</text></g>`;
+export function inlineTrackSvg(svgString, options = {}) {
+  const document = new DOMParser().parseFromString(svgString, 'image/svg+xml');
+  const root = document.documentElement;
+  const trackState = options.trackState || 'free';
+  const switchState = options.switchState || 'closed';
+  const darkMode = options.darkMode !== false;
+  const width = options.width || 173.205;
+  const height = options.height || 200;
+  root.setAttribute('width', width);
+  root.setAttribute('height', height);
+  root.setAttribute('data-track-state', trackState);
+  if (options.isSwitch) root.setAttribute('data-switch-state', switchState);
+  if (!root.getAttribute('viewBox')) root.setAttribute('viewBox', '0 0 173.205 200');
+  root.querySelectorAll('path, line').forEach((element) => {
+    const data = element.getAttribute('d') || '';
+    const branch = Boolean(options.isSwitch && /[Cc]/.test(data));
+    const route = options.isSwitch ? (branch ? 'branch' : 'main') : 'main';
+    const active = !options.isSwitch || (options.switchState === 'open' ? branch : branch === false);
+    const color = active ? trackColor(trackState, darkMode) : (darkMode ? '#64748b' : '#94a3b8');
+    const strokeWidth = Number(element.getAttribute('stroke-width') || 4);
+    element.setAttribute('data-route', route);
+    element.setAttribute('stroke', color);
+    element.setAttribute('stroke-opacity', active ? (strokeWidth >= 20 ? 0.45 : 0.95) : 0.25);
+  });
+  return new XMLSerializer().serializeToString(document);
 }

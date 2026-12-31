@@ -1,31 +1,17 @@
 import { hexToPixel, offsetToAxial, pointyVertices } from './hexMath.js';
-import { normalizeTile, isSwitchTile } from './layout.js';
-import { switchIndicatorSvg } from './switchVisuals.js';
-import { occupancyIndicatorSvg, trackTransform } from './trackVisuals.js';
+import { normalizeImportedTile, permanentTile, isSwitchTile } from './layout.js';
+import { inlineTrackSvg, trackTransform } from './trackVisuals.js';
 
 const DEFAULT_SIZE = 100;
 const DEFAULT_WIDTH = Math.sqrt(3) * DEFAULT_SIZE;
 const DEFAULT_HEIGHT = DEFAULT_SIZE * 2;
-
-function escapeXml(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
-}
-
-function safeId(value) {
-  return String(value).replace(/[^a-zA-Z0-9_-]/g, '-');
-}
 
 export function layoutToJson(layout) {
   return JSON.stringify({
     version: 1,
     columns: layout.columns,
     rows: layout.rows,
-    tiles: layout.tiles.map((tile) => normalizeTile(tile)),
+    tiles: layout.tiles.map((tile) => permanentTile(tile)),
   }, null, 2);
 }
 
@@ -55,7 +41,7 @@ export function parseLayoutJson(text) {
     if (!Number.isFinite(tile.rotation)) {
       throw new Error('Every tile needs a numeric rotation.');
     }
-    return normalizeTile(tile);
+    return normalizeImportedTile(tile);
   });
   return { columns: value.columns, rows: value.rows, tiles };
 }
@@ -86,21 +72,13 @@ export function getLayoutBounds(layout, size = DEFAULT_SIZE, margin = 20) {
   };
 }
 
-function symbolFromSvg(piece) {
-  const match = piece.svg.match(/<svg([^>]*)>([\s\S]*?)<\/svg>/i);
-  if (!match) return '';
-  const viewBox = match[1].match(/viewBox=["']([^"']+)["']/i)?.[1] || `0 0 ${DEFAULT_WIDTH} ${DEFAULT_HEIGHT}`;
-  return `<symbol id="track-${safeId(piece.id)}" viewBox="${escapeXml(viewBox)}">${match[2]}</symbol>`;
-}
-
 export function buildLayoutSvg(layout, pieces, options = {}) {
   const size = options.size || DEFAULT_SIZE;
   const bounds = getLayoutBounds(layout, size);
   const background = options.background || '#0f172a';
   const gridColor = options.gridColor || '#334155';
   const includeGrid = options.includeGrid !== false;
-  const usedIds = new Set(layout.tiles.map((tile) => tile.tileId));
-  const symbols = pieces.filter((piece) => usedIds.has(piece.id)).map(symbolFromSvg).join('');
+  const darkMode = options.darkMode !== false;
   const grid = [];
   if (includeGrid) {
     const vertices = pointyVertices(size);
@@ -113,23 +91,28 @@ export function buildLayoutSvg(layout, pieces, options = {}) {
       }
     }
   }
-  const uses = layout.tiles.map((tile) => {
+  const tiles = layout.tiles.map((tile) => {
     const piece = pieces.find((item) => item.id === tile.tileId);
-    if (!piece) return '';
+    if (!piece || !piece.svg) return '';
     const center = hexToPixel(tile.q, tile.r, size);
     const width = DEFAULT_WIDTH * size / DEFAULT_SIZE;
     const height = DEFAULT_HEIGHT * size / DEFAULT_SIZE;
     const transform = trackTransform({ cx: center.x, cy: center.y, size, rotation: tile.rotation, flipX: tile.flipX, flipY: tile.flipY });
-    const switchArt = isSwitchTile(tile, pieces)
-      ? `<g transform="translate(${width / 2} ${height / 2})">${switchIndicatorSvg(tile.state || 'closed', size)}</g>`
-      : '';
-    const occupancy = occupancyIndicatorSvg(tile.trackState, size);
-    const occupancyArt = occupancy
-      ? `<g transform="translate(${center.x} ${center.y + size * 0.62})">${occupancy}</g>`
-      : '';
-    return `<g data-tile="${tile.q},${tile.r}" transform="${transform}"><use href="#track-${safeId(piece.id)}" x="0" y="0" width="${width}" height="${height}"/>${switchArt}</g>${occupancyArt}`;
+    const switchState = tile.state || 'closed';
+    const switchTile = isSwitchTile(tile, pieces);
+    const trackState = tile.trackState || 'free';
+    const artwork = inlineTrackSvg(piece.svg, {
+      trackState,
+      switchState,
+      isSwitch: switchTile,
+      darkMode,
+      width,
+      height,
+    });
+    const stateAttributes = `data-track-state="${trackState}"${switchTile ? ` data-switch-state="${switchState}"` : ''}`;
+    return `<g data-tile="${tile.q},${tile.r}" ${stateAttributes} transform="${transform}">${artwork}</g>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}"><title>Hex railway layout</title><defs>${symbols}</defs><rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="${background}"/>${grid.join('')}${uses}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}"><title>Hex railway layout</title><rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="${background}"/>${grid.join('')}${tiles}</svg>`;
 }
 
 export function svgToPngBlob(svgString, scale = 2) {

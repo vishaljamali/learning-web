@@ -3,18 +3,22 @@ import { buildLayoutSvg, layoutToJson, parseLayoutJson } from './exporters.js';
 
 const piece = {
   id: 'straight',
-  svg: '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205"/></svg>',
+  svg: '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205" stroke="#ffffff"/></svg>',
 };
 const switchPiece = {
   id: 'switch',
   isSwitch: true,
-  svg: '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205M0 100C68 100 129.904 82 129.904 25"/></svg>',
+  svg: '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205" stroke="#ffffff"/><path d="M0 100C68 100 129.904 82 129.904 25" stroke="#ffffff"/></svg>',
 };
 const layout = {
   columns: 2,
   rows: 2,
   tiles: [{ q: 0, r: 0, tileId: 'straight', rotation: 60 }],
 };
+
+function svgDocument(svg) {
+  return new DOMParser().parseFromString(svg, 'image/svg+xml');
+}
 
 describe('layout files', () => {
   it('round-trips JSON layout data with mirror and occupancy defaults', () => {
@@ -38,7 +42,26 @@ describe('layout files', () => {
     });
   });
 
-  it('preserves switch state and omits state from non-switch JSON tiles', () => {
+  it('exports only permanent layout properties', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [{ q: 5, r: 4, tileId: 'switch', rotation: 0, flipX: true, flipY: false, state: 'open', trackState: 'occupied' }],
+    };
+    const exported = JSON.parse(layoutToJson(value));
+    expect(exported.tiles[0]).toEqual({ q: 5, r: 4, tileId: 'switch', rotation: 0, flipX: true, flipY: false });
+  });
+
+  it('resets runtime states when importing JSON', () => {
+    const imported = parseLayoutJson(JSON.stringify({
+      columns: 2,
+      rows: 2,
+      tiles: [{ q: 5, r: 4, tileId: 'switch', rotation: 0, flipX: true, state: 'open', trackState: 'occupied' }],
+    }));
+    expect(imported.tiles[0]).toMatchObject({ flipX: true, flipY: false, state: 'closed', trackState: 'free' });
+  });
+
+  it('omits runtime states from JSON and resets them on import', () => {
     const value = {
       columns: 2,
       rows: 2,
@@ -48,9 +71,12 @@ describe('layout files', () => {
       ],
     };
     const exported = JSON.parse(layoutToJson(value));
-    expect(exported.tiles[0].state).toBe('open');
+    expect(exported.tiles[0]).not.toHaveProperty('state');
+    expect(exported.tiles[0]).not.toHaveProperty('trackState');
     expect(exported.tiles[1]).not.toHaveProperty('state');
-    expect(parseLayoutJson(layoutToJson(value)).tiles[0].state).toBe('open');
+    expect(exported.tiles[1]).not.toHaveProperty('trackState');
+    expect(parseLayoutJson(layoutToJson(value)).tiles[0].state).toBe('closed');
+    expect(parseLayoutJson(layoutToJson(value)).tiles[0].trackState).toBe('free');
   });
 
   it('defaults an imported switch without state to closed', () => {
@@ -62,23 +88,28 @@ describe('layout files', () => {
     expect(imported.tiles[0].state).toBe('closed');
   });
 
-  it('renders closed and open switch route indicators in exported SVG', () => {
+  it('colors active switch routes in exported inline SVG without text badges', () => {
     const value = {
       columns: 2,
       rows: 2,
       tiles: [
-        { q: 0, r: 0, tileId: 'switch', rotation: 0, state: 'closed' },
-        { q: 1, r: 0, tileId: 'switch', rotation: 60, state: 'open' },
+        { q: 0, r: 0, tileId: 'switch', rotation: 0, state: 'closed', trackState: 'occupied' },
+        { q: 1, r: 0, tileId: 'switch', rotation: 60, state: 'open', trackState: 'occupied' },
       ],
     };
     const svg = buildLayoutSvg(value, [switchPiece]);
-    expect(svg).toContain('data-switch-indicator="closed"');
-    expect(svg).toContain('data-switch-indicator="open"');
-    expect(svg).toContain('#22c55e');
-    expect(svg).toContain('#f59e0b');
+    const document = svgDocument(svg);
+    const closed = document.querySelector('g[data-tile="0,0"]');
+    const open = document.querySelector('g[data-tile="1,0"]');
+    expect(closed.querySelector('path[data-route="main"]').getAttribute('stroke')).toBe('#ef4444');
+    expect(closed.querySelector('path[data-route="branch"]').getAttribute('stroke')).toBe('#64748b');
+    expect(open.querySelector('path[data-route="branch"]').getAttribute('stroke')).toBe('#ef4444');
+    expect(open.querySelector('path[data-route="main"]').getAttribute('stroke')).toBe('#64748b');
+    expect(document.querySelector('text')).toBeNull();
+    expect(svg).not.toContain('data-switch-indicator');
   });
 
-  it('applies mirror transforms and occupancy badges in exported SVG', () => {
+  it('applies mirror transforms and occupancy path colors in exported SVG', () => {
     const value = {
       columns: 2,
       rows: 2,
@@ -88,11 +119,16 @@ describe('layout files', () => {
       ],
     };
     const svg = buildLayoutSvg(value, [piece, switchPiece]);
+    const document = svgDocument(svg);
+    const reserved = document.querySelector('g[data-tile="0,0"]');
+    const occupied = document.querySelector('g[data-tile="1,0"]');
     expect(svg).toContain('scale(-1 1)');
     expect(svg).toContain('scale(1 -1)');
-    expect(svg).toContain('data-track-state="reserved"');
-    expect(svg).toContain('data-track-state="occupied"');
-    expect(svg).toContain('#ef4444');
+    expect(reserved.getAttribute('data-track-state')).toBe('reserved');
+    expect(reserved.querySelector('path').getAttribute('stroke')).toBe('#facc15');
+    expect(occupied.getAttribute('data-track-state')).toBe('occupied');
+    expect(occupied.querySelector('path[data-route="branch"]').getAttribute('stroke')).toBe('#ef4444');
+    expect(document.querySelector('text')).toBeNull();
   });
 
   it('rejects invalid imported layouts', () => {
@@ -100,11 +136,10 @@ describe('layout files', () => {
     expect(() => parseLayoutJson('{"columns":0,"rows":2,"tiles":[]}')).toThrow(/columns/i);
   });
 
-  it('embeds track symbols and uses local references in a clean SVG', () => {
+  it('embeds inline track artwork without external references', () => {
     const svg = buildLayoutSvg(layout, [piece]);
-    expect(svg).toContain('<symbol id="track-straight"');
-    expect(svg).toContain('href="#track-straight"');
-    expect(svg).toContain('rotate(60)');
+    expect(svg).toContain('data-route="main"');
+    expect(svg).not.toContain('<use');
     expect(svg).not.toContain('tracks/straight.svg');
     expect(svg).not.toContain('hover');
   });
