@@ -1,6 +1,7 @@
 import { axialToOffset, offsetToAxial } from './hexMath.js';
 
 const DIRECTIONS = [0, 60, 120, 180, 240, 300];
+const DIRECT_NEXT_ERROR = 'Invalid destination: must select the direct next signal along the track';
 const DELTAS = {
   0: { q: 1, r: 0 },
   60: { q: 0, r: 1 },
@@ -131,6 +132,7 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
     for (const hex of route.pathHexes || []) occupiedByRoute.add(keyOf(hex));
   }
   let conflict = null;
+  let blockedBySignal = false;
   const noteConflict = (tile) => {
     if (!isFree(tile) || occupiedByRoute.has(keyOf(tile))) conflict = 'Track already reserved/occupied';
     else if (tile.lockedByRouteId && tile.tileId === 'switch') conflict = 'Switch already locked';
@@ -205,6 +207,11 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
       if (node.pathKeys.has(neighborKey)) continue;
       const neighbor = byCoordinate.get(neighborKey);
       if (!neighbor) continue;
+      const hasForwardSignal = (neighbor.signals || []).some((signal) => signal.direction === direction);
+      if (hasForwardSignal && neighborKey !== destinationKey) {
+        blockedBySignal = true;
+        continue;
+      }
       noteConflict(neighbor);
       if (!isFree(neighbor) || neighbor.lockedByRouteId || occupiedByRoute.has(neighborKey)) continue;
       const visit = `${neighborKey}|${direction}`;
@@ -218,7 +225,7 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
     }
   }
 
-  return failure(conflict || 'No valid path between signals');
+  return failure(blockedBySignal ? DIRECT_NEXT_ERROR : (conflict || 'No valid path between signals'));
 }
 
 function withSignalAspect(tile, direction, aspect) {

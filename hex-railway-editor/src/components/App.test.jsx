@@ -190,6 +190,24 @@ describe('railway editor', () => {
     expect(window.__appDebug.layout.tiles.map((tile) => tile.signals[0].aspect)).toEqual(['red', 'red']);
   });
 
+  it('warns when a destination skips an intermediate signal', () => {
+    render(<App />);
+    const cells = [document.querySelector('[data-hex="0,0"]'), document.querySelector('[data-hex="1,0"]'), document.querySelector('[data-hex="2,0"]')];
+    for (const cell of cells) {
+      fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Main Signal' }));
+    for (const cell of cells) {
+      fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    }
+    fireEvent.click(document.querySelector('[data-signal-hitbox][data-q="0"][data-r="0"][data-direction="0"]'));
+    fireEvent.click(document.querySelector('[data-signal-hitbox][data-q="2"][data-r="0"][data-direction="0"]'));
+    expect(screen.getByTestId('status')).toHaveTextContent('Invalid destination: must select the direct next signal along the track');
+    expect(window.__appDebug.layout.activeRoutes).toEqual([]);
+  });
+
   it('rotates the active brush with the R key', () => {
     render(<App />);
     fireEvent.keyDown(window, { key: 'r' });

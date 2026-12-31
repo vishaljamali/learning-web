@@ -94,6 +94,26 @@ describe('interlocking routes', () => {
     expect(result).toMatchObject({ ok: true, route: { pathHexes: [{ q: 0, r: 1 }, { q: 0, r: 2 }] } });
   });
 
+  it('allows the direct next signal as destination', () => {
+    const initial = makeLayout(
+      tile(0, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+      tile(1, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+    );
+    const result = find(initial, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+    expect(result.ok).toBe(true);
+    expect(result.route.pathHexes).toEqual([{ q: 0, r: 0 }, { q: 1, r: 0 }]);
+  });
+
+  it('rejects a destination beyond an intermediate signal', () => {
+    const initial = makeLayout(
+      tile(0, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+      tile(1, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+      tile(2, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+    );
+    const result = find(initial, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    expect(result).toEqual({ ok: false, reason: 'Invalid destination: must select the direct next signal along the track' });
+  });
+
   it('locks a route immutably and turns only the start signal green', () => {
     const initial = straightLayout();
     const found = find(initial, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });

@@ -174,6 +174,10 @@ describe('layout files', () => {
     expect(document.querySelector('[data-signal][data-direction="0"] [data-lens="red"]').getAttribute('fill')).toBe('#ef4444');
     expect(document.querySelector('[data-signal][data-direction="180"] [data-lens="green"]').getAttribute('fill')).toBe('#22c55e');
     expect(document.querySelector('[data-signal-pushbutton]').getAttribute('cx')).toBe('-26');
+    expect(document.querySelector('[data-signal-mast]').getAttribute('d')).toBe('M -24 26 H 18');
+    expect(document.querySelector('[data-signal-head]').getAttribute('x')).toBe('-12');
+    expect(document.querySelector('[data-lens="red"]').getAttribute('cx')).toBe('-4');
+    expect(document.querySelector('[data-lens="green"]').getAttribute('cx')).toBe('10');
     expect(document.querySelector('text')).toBeNull();
   });
 

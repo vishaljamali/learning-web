@@ -31,7 +31,8 @@ Open the local URL printed by Vite. The production build is in `dist/`.
 
 - Choose **Main Signal**, then click a placed track to add a signal. **R / Shift+R** rotates its direction in 60° steps. Right-click removes the selected direction's signal.
 - Each tile can hold two signals with different directions. Pushbuttons stay on the track centerline, and opposing directions place them on opposite sides.
-- Signal masts and red/green lenses appear in the grid, exported SVG, and PNG. No text labels are used.
+- Signal masts and red/green lenses stay horizontal and parallel to the track in the grid, ghost preview, exported SVG, and PNG. No text labels are used.
+- Routes can only end at the first connected signal facing the same travel direction. Skipping an intermediate signal shows a direct-next-signal warning.
 - Click a signal pushbutton to select the start, then click another to find and lock a route. Valid routes reserve their tracks, set required switches, and turn the start signal green.
 - **Cancel Route** releases the active route. **Reset Interlocking** clears all routes, locks, reservations, and signal aspects.
 - Operational aspects, route locks, and active routes stay in memory and are never exported to JSON.

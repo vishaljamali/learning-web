@@ -63,6 +63,7 @@ describe('HexCanvas track visuals', () => {
     expect(container.querySelectorAll('[data-signal]').length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector('[data-signal-hitbox]')).not.toBeNull();
     expect(container.querySelector('g[opacity="0.45"] [data-signal]')).not.toBeNull();
+    expect(container.querySelector('g[opacity="0.45"] [data-signal-mast]').getAttribute('d')).toBe('M -24 26 H 18');
     expect(container.querySelector('[data-tile] text')).toBeNull();
   });
 });

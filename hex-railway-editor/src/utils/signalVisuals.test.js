@@ -17,6 +17,18 @@ describe('signal graphics', () => {
     expect(document.querySelector('text')).toBeNull();
   });
 
+  it('draws the mast and two aspects parallel to the track', () => {
+    const document = documentFor(signalSvg({ direction: 0, aspect: 'red' }, 100, 200));
+    expect(document.querySelector('[data-signal-mast]').getAttribute('d')).toBe('M -24 26 H 18');
+    expect(document.querySelector('[data-signal-head]').getAttribute('x')).toBe('-12');
+    expect(document.querySelector('[data-signal-head]').getAttribute('y')).toBe('18');
+    expect(document.querySelector('[data-lens="red"]').getAttribute('cx')).toBe('-4');
+    expect(document.querySelector('[data-lens="red"]').getAttribute('cy')).toBe('26');
+    expect(document.querySelector('[data-lens="green"]').getAttribute('cx')).toBe('10');
+    expect(document.querySelector('[data-lens="green"]').getAttribute('cy')).toBe('26');
+    expect(document.querySelector('[data-signal-visor]')).not.toBeNull();
+  });
+
   it('rotates opposing signals and shows the correct two aspects', () => {
     const redDocument = documentFor(signalSvg({ direction: 180, aspect: 'red' }, 100, 200));
     expect(redDocument.querySelector('g[data-signal]').getAttribute('transform')).toBe('translate(100 200) rotate(180)');
