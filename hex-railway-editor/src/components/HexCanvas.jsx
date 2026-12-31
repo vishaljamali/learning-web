@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { hexToPixel, offsetToAxial, pixelToHex, pointyVertices } from '../utils/hexMath.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import InlineTrack from './InlineTrack.jsx';
+import SignalGraphic from './SignalGraphic.jsx';
 import { isSwitchTile } from '../utils/layout.js';
 import { trackTransform } from '../utils/trackVisuals.js';
 
@@ -11,6 +12,9 @@ export default function HexCanvas({
   layout,
   pieces,
   trackSvgs = {},
+  signalDirection = 0,
+  startSignal = null,
+  onSignalClick,
   selectedPiece,
   brushRotation,
   brushFlipX,
@@ -169,7 +173,7 @@ export default function HexCanvas({
             onPointerEnter={() => onHover({ q: cell.q, r: cell.r })}
             onContextMenu={(event) => {
               event.preventDefault();
-              onApply(cell.q, cell.r, 'eraser');
+              onApply(cell.q, cell.r, mode === 'signal' ? 'signal-erase' : 'eraser');
             }}
           />
         );
@@ -203,6 +207,29 @@ export default function HexCanvas({
           </g>
         );
       })}
+      {layout.tiles.flatMap((tile) => {
+        const center = hexToPixel(tile.q, tile.r, HEX_SIZE);
+        return (tile.signals || []).map((signal) => (
+          <SignalGraphic
+            key={`signal-${tile.q},${tile.r}-${signal.direction}`}
+            signal={{ ...signal, q: tile.q, r: tile.r }}
+            cx={center.x}
+            cy={center.y}
+            selected={startSignal?.q === tile.q && startSignal?.r === tile.r && startSignal?.direction === signal.direction}
+            onSelect={onSignalClick}
+          />
+        ));
+      })}
+      {mode === 'signal' && hoverCenter && layout.tiles.some((tile) => tile.q === hover.q && tile.r === hover.r) && (
+        <g opacity="0.45">
+          <SignalGraphic
+            ghost
+            signal={{ direction: signalDirection, aspect: 'red', q: hover.q, r: hover.r }}
+            cx={hoverCenter.x}
+            cy={hoverCenter.y}
+          />
+        </g>
+      )}
       {showCoordinates && hexes.map((cell) => (
         <text key={`label-${cell.q},${cell.r}`} x={cell.center.x} y={cell.center.y + 4} textAnchor="middle" fontSize="10" fill={darkMode ? '#94a3b8' : '#64748b'} pointerEvents="none">({cell.q}, {cell.r})</text>
       ))}

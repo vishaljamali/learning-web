@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile, cycleTrackState } from './layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile, cycleTrackState, addSignal, removeSignal } from './layout.js';
 
 describe('track tile operations', () => {
   const straight = { q: 1, r: 2, tileId: 'straight', rotation: 0 };
@@ -49,6 +49,21 @@ describe('track tile operations', () => {
     tiles = cycleTrackState(tiles, 1, 2);
     expect(tiles[0].trackState).toBe('free');
     expect(tiles[1]).toBe(other);
+  });
+
+  it('adds up to two unique signals and removes them by direction', () => {
+    let tiles = [{ q: 1, r: 2, tileId: 'straight', rotation: 0 }];
+    tiles = addSignal(tiles, 1, 2, 0);
+    tiles = addSignal(tiles, 1, 2, 180);
+    expect(tiles[0].signals).toEqual([{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }]);
+    tiles = addSignal(tiles, 1, 2, 0);
+    expect(tiles[0].signals).toHaveLength(2);
+    tiles = addSignal(tiles, 1, 2, 60);
+    expect(tiles[0].signals).toHaveLength(2);
+    tiles = removeSignal(tiles, 1, 2, 0);
+    expect(tiles[0].signals).toEqual([{ direction: 180, aspect: 'red' }]);
+    tiles = removeSignal(tiles, 1, 2);
+    expect(tiles[0]).not.toHaveProperty('signals');
   });
 
   it('rotates a tile in place and wraps to six directions', () => {

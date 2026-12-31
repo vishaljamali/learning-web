@@ -14,3 +14,9 @@ button, input { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 kbd { font-family: inherit; }
 ::selection { background: #99f6e4; color: #134e4a; }
+
+@keyframes signalPulse {
+  0%, 100% { opacity: 0.35; stroke-width: 2; }
+  50% { opacity: 1; stroke-width: 4; }
+}
+.signal-pulse { animation: signalPulse 1.2s ease-in-out infinite; }

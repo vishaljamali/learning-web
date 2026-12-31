@@ -8,7 +8,7 @@ export default function Toolbar(props) {
   const {
     mode, setMode, brushRotation, onRotateBrush, flipX, flipY, onFlip, onUndo, onRedo, canUndo, canRedo,
     showGrid, setShowGrid, showCoordinates, setShowCoordinates, darkMode, setDarkMode,
-    onResetView, onExportJson, onImportJson, onExportSvg, onExportPng,
+    onResetView, onCancelRoute, onResetInterlocking, onExportJson, onImportJson, onExportSvg, onExportPng,
     columns, rows, onApplyGrid,
   } = props;
   const fileRef = useRef(null);
@@ -18,7 +18,7 @@ export default function Toolbar(props) {
   useEffect(() => setGridRows(rows), [rows]);
 
   const modes = [
-    ['place', 'Place'], ['rotate', 'Rotate'], ['toggle', 'Toggle Switch'], ['mirror', 'Mirror'], ['trackState', 'Track State'], ['eraser', 'Eraser'], ['pan', 'Pan'],
+    ['place', 'Place'], ['rotate', 'Rotate'], ['toggle', 'Toggle Switch'], ['mirror', 'Mirror'], ['trackState', 'Track State'], ['signal', 'Main Signal'], ['eraser', 'Eraser'], ['pan', 'Pan'],
   ];
 
   return (
@@ -35,6 +35,8 @@ export default function Toolbar(props) {
         <button type="button" aria-label="Undo" className={buttonClass} onClick={onUndo} disabled={!canUndo}>Undo</button>
         <button type="button" aria-label="Redo" className={buttonClass} onClick={onRedo} disabled={!canRedo}>Redo</button>
         <button type="button" className={buttonClass} onClick={onResetView}>Reset view</button>
+        <button type="button" className={buttonClass} onClick={onCancelRoute}>Cancel Route</button>
+        <button type="button" className={buttonClass} onClick={onResetInterlocking}>Reset Interlocking</button>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-600">
         <label className="flex items-center gap-2"><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.target.checked)} className="accent-teal-600" /> Grid borders</label>

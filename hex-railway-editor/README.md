@@ -14,7 +14,7 @@ Open the local URL printed by Vite. The production build is in `dist/`.
 ## Mirroring and occupancy
 
 - Every tile includes `flipX`, `flipY`, and `trackState`; older JSON defaults them to `false`, `false`, and `free`.
-- JSON export contains only permanent layout properties: `q`, `r`, `tileId`, `rotation`, `flipX`, and `flipY`. Import resets runtime values to `free` and `closed` for switches.
+- JSON export contains only permanent layout properties: `q`, `r`, `tileId`, `rotation`, `flipX`, `flipY`, and signal directions. Import resets runtime values to `free`, `closed` for switches, and `red` for signals.
 - **H** and **V** flip the active brush and its ghost preview. In **Mirror** mode, select a placed tile and use the same buttons to flip it; all changes support undo/redo.
 - **Track State** or **S** cycles a placed tile through **free → reserved → occupied → free**.
 - Reserved track paths turn amber; occupied track paths turn red. No text badges are used.
@@ -26,6 +26,15 @@ Open the local URL printed by Vite. The production build is in `dist/`.
 - **CLOSED** highlights the main route and dims the branch. **OPEN** highlights the diverging branch and dims the main route.
 - Hover a switch to see its `(q, r)` coordinates, rotation, and current state.
 - State changes support undo/redo but are not included in JSON export. Older JSON files without a switch state import as `closed`.
+
+## Signals and interlocking
+
+- Choose **Main Signal**, then click a placed track to add a signal. **R / Shift+R** rotates its direction in 60° steps. Right-click removes the selected direction's signal.
+- Each tile can hold two signals with different directions. Pushbuttons stay on the track centerline, and opposing directions place them on opposite sides.
+- Signal masts and red/green lenses appear in the grid, exported SVG, and PNG. No text labels are used.
+- Click a signal pushbutton to select the start, then click another to find and lock a route. Valid routes reserve their tracks, set required switches, and turn the start signal green.
+- **Cancel Route** releases the active route. **Reset Interlocking** clears all routes, locks, reservations, and signal aspects.
+- Operational aspects, route locks, and active routes stay in memory and are never exported to JSON.
 
 ## Add your own track
 

@@ -1,6 +1,7 @@
 import { hexToPixel, offsetToAxial, pointyVertices } from './hexMath.js';
 import { normalizeImportedTile, permanentTile, isSwitchTile } from './layout.js';
 import { inlineTrackSvg, trackTransform } from './trackVisuals.js';
+import { signalSvg } from './signalVisuals.js';
 
 const DEFAULT_SIZE = 100;
 const DEFAULT_WIDTH = Math.sqrt(3) * DEFAULT_SIZE;
@@ -110,7 +111,8 @@ export function buildLayoutSvg(layout, pieces, options = {}) {
       height,
     });
     const stateAttributes = `data-track-state="${trackState}"${switchTile ? ` data-switch-state="${switchState}"` : ''}`;
-    return `<g data-tile="${tile.q},${tile.r}" ${stateAttributes} transform="${transform}">${artwork}</g>`;
+    const signals = (tile.signals || []).map((signal) => signalSvg(signal, center.x, center.y)).join('');
+    return `<g data-tile="${tile.q},${tile.r}" ${stateAttributes} transform="${transform}">${artwork}</g>${signals}`;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}"><title>Hex railway layout</title><rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="${background}"/>${grid.join('')}${tiles}</svg>`;
 }

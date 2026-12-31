@@ -88,6 +88,31 @@ describe('layout files', () => {
     expect(imported.tiles[0].state).toBe('closed');
   });
 
+  it('exports signal directions without aspects and resets aspects on import', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [{
+        q: 4,
+        r: 2,
+        tileId: 'switch',
+        rotation: 0,
+        flipX: false,
+        flipY: false,
+        state: 'open',
+        trackState: 'occupied',
+        signals: [{ direction: 0, aspect: 'green' }, { direction: 180, aspect: 'red' }],
+      }],
+    };
+    const exported = JSON.parse(layoutToJson(value));
+    expect(exported.tiles[0]).not.toHaveProperty('state');
+    expect(exported.tiles[0]).not.toHaveProperty('trackState');
+    const imported = parseLayoutJson(JSON.stringify(value));
+    expect(imported.tiles[0].signals).toEqual([{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }]);
+    expect(imported.tiles[0].state).toBe('closed');
+    expect(imported.tiles[0].trackState).toBe('free');
+  });
+
   it('colors active switch routes in exported inline SVG without text badges', () => {
     const value = {
       columns: 2,
@@ -128,6 +153,27 @@ describe('layout files', () => {
     expect(reserved.querySelector('path').getAttribute('stroke')).toBe('#facc15');
     expect(occupied.getAttribute('data-track-state')).toBe('occupied');
     expect(occupied.querySelector('path[data-route="branch"]').getAttribute('stroke')).toBe('#ef4444');
+    expect(document.querySelector('text')).toBeNull();
+  });
+
+  it('includes signal graphics and aspects in exported SVG', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [{
+        q: 0,
+        r: 0,
+        tileId: 'straight',
+        rotation: 0,
+        signals: [{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'green' }],
+      }],
+    };
+    const svg = buildLayoutSvg(value, [piece]);
+    const document = svgDocument(svg);
+    expect(document.querySelectorAll('[data-signal]').length).toBe(2);
+    expect(document.querySelector('[data-signal][data-direction="0"] [data-lens="red"]').getAttribute('fill')).toBe('#ef4444');
+    expect(document.querySelector('[data-signal][data-direction="180"] [data-lens="green"]').getAttribute('fill')).toBe('#22c55e');
+    expect(document.querySelector('[data-signal-pushbutton]').getAttribute('cx')).toBe('-26');
     expect(document.querySelector('text')).toBeNull();
   });
 
