@@ -49,7 +49,7 @@ function attachRaceRelay(server) {
   server.on('upgrade', (req, socket) => {
     let url;
     try { url = new URL(req.url, 'http://localhost'); } catch (e) { socket.destroy(); return; }
-    if (url.pathname !== '/race') { socket.destroy(); return; }
+    if (url.pathname !== '/race') { if (url.pathname !== '/yahtzee') socket.destroy(); return; }
     const key = req.headers['sec-websocket-key'];
     if (!key) { socket.destroy(); return; }
     const accept = crypto.createHash('sha1').update(key + GUID).digest('base64');

@@ -26,6 +26,7 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 
 | `chess-ai/index.html` | **Chess vs AI** — a calm, clean 2D chess game. Play White against Easy, Medium, or Hard AI, with legal-move hints, undo, board flip, castling, en passant, pawn promotion, checkmate, and stalemate. |
 
+| `yahtzee-multiplayer/index.html` | **Yahtzee with Friends** — calm, teal multiplayer dice game for up to **5 players**. Room codes, dice holding, up to 3 rolls, all 13 score boxes, upper-section bonus, extra-Yahtzee bonuses and joker rules. Uses a WebSocket room relay on the local server and BroadcastChannel for multiple tabs on GitHub Pages. |
 | `dino-animation/index.html` | **Dino Dance!** — a colorful 20-second looping canvas movie with a dancing green dinosaur, moving clouds, flowers, music notes, captions, play/pause, restart, speed control, and a scrubable timeline. |
 
 ## Run ALL pages with server.js 🖥️
@@ -42,6 +43,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | Games & Movies Hub | `http://localhost:8787/` |
 | Skyline Racer 3D | `http://localhost:8787/skyline-racer-3d.html` |
 | Skyline Racer 3D — 5 Player | `http://localhost:8787/skyline-racer-multiplayer/index.html` |
+| Yahtzee with Friends | `http://localhost:8787/yahtzee-multiplayer/index.html` |
 | Rocket's Rainbow Adventure | `http://localhost:8787/movie-page.html` |
 | Buddy, Come Home | `http://localhost:8787/buddy-come-home.html` |
 | Dinosaur World 3D | `http://localhost:8787/dinosaur-3d-movie/index.html` |

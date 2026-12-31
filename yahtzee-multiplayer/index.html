@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dice with Friends — Multiplayer</title>
+<style>
+  :root {
+    --bg: #f4f7f6;
+    --paper: #ffffff;
+    --ink: #20302e;
+    --muted: #64736f;
+    --teal: #0f8f8f;
+    --teal-dark: #0b6868;
+    --soft: #eaf4f2;
+    --line: #d8e2df;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Trebuchet MS", system-ui, sans-serif;
+    line-height: 1.45;
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .48; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 24px 18px 48px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+  .brand { font-size: 14px; font-weight: 900; letter-spacing: 1.5px; color: var(--teal-dark); }
+  .status { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font-size: 12px; font-weight: 800; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 5px 16px rgba(32,48,46,.06); }
+  h1, h2, h3 { margin-top: 0; line-height: 1.15; }
+  h1 { font-size: clamp(30px, 5vw, 46px); margin-bottom: 10px; }
+  h2 { font-size: 23px; }
+  h3 { font-size: 18px; }
+  p { margin-top: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+  input { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  input:focus { outline: 3px solid var(--soft); border-color: var(--teal); }
+  .btn { border: 1px solid var(--teal); border-radius: 10px; padding: 11px 16px; background: var(--teal); color: #fff; font-weight: 900; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: var(--teal-dark); }
+  .btn.secondary { background: #fff; color: var(--teal-dark); }
+  .btn.secondary:hover:not(:disabled) { background: var(--soft); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .steps { margin: 18px 0 0; padding-left: 22px; color: var(--muted); }
+  .steps li { margin: 7px 0; }
+  .game-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .room-label { font-weight: 900; color: var(--teal-dark); }
+  .players { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+  .player-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 800; }
+  .player-chip.current { border-color: var(--teal); background: var(--soft); color: var(--teal-dark); }
+  .turn-banner { padding: 14px 16px; border-left: 5px solid var(--teal); background: var(--soft); border-radius: 10px; font-size: 18px; font-weight: 900; margin-bottom: 16px; }
+  .dice-panel { text-align: center; padding: 20px 14px; }
+  .dice { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 14px auto 20px; }
+  .die { width: 72px; height: 72px; padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px; border: 2px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 4px 0 #d5dfdc; }
+  .die:hover:not(:disabled) { border-color: var(--teal); }
+  .die.held { border-color: var(--teal); background: var(--soft); box-shadow: 0 4px 0 #b7d8d0; }
+  .die.rolling { animation: shake .35s ease-in-out; }
+  @keyframes shake { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-7px) rotate(-5deg); } 75% { transform: translateY(3px) rotate(5deg); } }
+  .pip { width: 10px; height: 10px; border-radius: 50%; background: transparent; place-self: center; }
+  .pip.on { background: var(--ink); }
+  .die.empty .pip.on { background: var(--line); }
+  .die-label { font-size: 12px; color: var(--muted); margin-top: 7px; }
+  .roll-info { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 12px 0; }
+  .message { min-height: 24px; margin: 12px 0; color: var(--teal-dark); font-weight: 800; }
+  .score-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; min-width: 580px; background: #fff; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { background: #f0f5f3; font-size: 12px; color: var(--muted); }
+  td.category { font-weight: 800; min-width: 150px; }
+  tr.section td { background: var(--soft); color: var(--teal-dark); font-weight: 900; font-size: 12px; letter-spacing: .5px; }
+  tr.total td { background: #f7faf9; font-weight: 900; }
+  .score-button { min-width: 54px; min-height: 34px; border: 1px solid var(--teal); border-radius: 8px; background: #fff; color: var(--teal-dark); font-weight: 900; padding: 5px 8px; }
+  .score-button:hover:not(:disabled) { background: var(--soft); }
+  .score-button.locked { border-color: var(--line); color: var(--muted); background: #f7f9f8; }
+  .score-value { font-weight: 900; }
+  .bonus-note { color: var(--teal-dark); font-size: 12px; font-weight: 800; }
+  .rules { margin-top: 20px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .rules summary { cursor: pointer; font-weight: 900; color: var(--teal-dark); }
+  .rules li { margin: 8px 0; }
+  .rules a { color: var(--teal-dark); }
+  .error-banner { position: fixed; left: 18px; right: 18px; bottom: 18px; z-index: 10; padding: 12px 16px; border: 1px solid #b7d8d0; border-radius: 10px; background: #fff; color: var(--teal-dark); font-weight: 800; }
+  @media (max-width: 620px) {
+    .page { padding: 16px 12px 36px; }
+    .card { padding: 17px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .die { width: 56px; height: 56px; padding: 8px; border-radius: 11px; }
+    .pip { width: 8px; height: 8px; }
+    .dice { gap: 8px; }
+    .topbar { align-items: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) { .die.rolling { animation: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">DICE CLUB</div>
+    <div class="status" id="connectionStatus">NOT CONNECTED</div>
+  </header>
+
+  <main>
+    <section class="card" id="setup">
+      <h1 id="setupTitle">Dice with Friends</h1>
+      <p class="muted">A calm, turn-based dice game for up to 5 players. Use the same room code on every device.</p>
+      <div class="form-grid">
+        <div><label for="playerName">Your name</label><input id="playerName" maxlength="14" autocomplete="nickname" placeholder="Your name"></div>
+        <div><label for="roomCode">Room code</label><input id="roomCode" maxlength="10" autocapitalize="characters" placeholder="ROOM"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="joinBtn">JOIN / CREATE ROOM</button>
+        <button class="btn secondary" id="shareBtn" type="button">COPY INVITE LINK</button>
+      </div>
+      <ol class="steps">
+        <li>One player creates a room.</li>
+        <li>Friends open this page and enter the same room code.</li>
+        <li>The host presses <b>START GAME</b>. Then take turns rolling and scoring.</li>
+      </ol>
+      <p class="small muted" id="transportNote">Online rooms need the local Node server. On GitHub Pages, open multiple tabs in the same browser for local play.</p>
+    </section>
+
+    <section id="game" hidden>
+      <div class="game-head">
+        <div class="room-label" id="roomLabel"></div>
+        <button class="btn secondary" id="leaveBtn">LEAVE ROOM</button>
+      </div>
+
+      <div class="card" id="lobbyPanel">
+        <h2>Room lobby</h2>
+        <p class="muted" id="lobbyText">Waiting for players…</p>
+        <div class="players" id="playersLobby"></div>
+        <div class="btn-row">
+          <button class="btn" id="startBtn">START GAME</button>
+        </div>
+        <p class="small muted" id="hostNote"></p>
+      </div>
+
+      <div class="card" id="waitingPanel" hidden>
+        <h2>Joining the room…</h2>
+        <p class="muted">The host will send the game here in a moment.</p>
+      </div>
+
+      <div id="board" hidden>
+        <div class="turn-banner" id="turnBanner"></div>
+        <div class="card dice-panel">
+          <h2>Your dice</h2>
+          <p class="hint" id="diceHint">Tap a die to hold or release it. Held dice stay safe when you roll again.</p>
+          <div class="dice" id="dice"></div>
+          <div class="roll-info">
+            <button class="btn" id="rollBtn">ROLL DICE</button>
+            <span class="small muted" id="rollCount"></span>
+          </div>
+        </div>
+        <div class="hint" id="scoreHint"></div>
+        <div class="score-wrap"><table id="scorecard" aria-label="Yahtzee score card"></table></div>
+        <div class="message" id="gameMessage" aria-live="polite"></div>
+        <div class="btn-row"><button class="btn" id="restartBtn" hidden>PLAY AGAIN</button></div>
+      </div>
+    </section>
+
+    <details class="rules">
+      <summary>How to play — all standard rules</summary>
+      <ol>
+        <li>Each player gets <b>13 turns</b>. On your turn, roll all 5 dice, then optionally roll again up to <b>3 rolls total</b>.</li>
+        <li>Tap dice to hold them. Only unheld dice are rolled again. Tap a held die again to release it, so you can reroll any or all dice.</li>
+        <li>After any roll, choose <b>one empty score box</b>. After the third roll, you must choose a box. You may put a zero in a box.</li>
+        <li><b>Aces–Sixes:</b> add only dice with that number. Score at least <b>63</b> points in the upper section to earn a <b>35-point bonus</b>.</li>
+        <li><b>3 of a Kind / 4 of a Kind:</b> score the total of all 5 dice when you have at least 3 / 4 matching dice.</li>
+        <li><b>Full House:</b> 25 points for three of one number and two of another. <b>Small Straight:</b> 30 points for any four-number sequence. <b>Large Straight:</b> 40 points for all five numbers in sequence.</li>
+        <li><b>Yahtzee:</b> 50 points for five matching dice. <b>Chance:</b> total of all 5 dice.</li>
+        <li>If you already have <b>50</b> in the Yahtzee box and roll another Yahtzee, you earn a <b>100-point bonus</b> and must use the joker rules. If the Yahtzee box has zero, there is no bonus, but joker rules still apply.</li>
+        <li><b>Joker rules:</b> score in the matching upper box if it is open. If it is full, use an open lower box with its normal score. If every lower box is full, put zero in an open upper box.</li>
+        <li>When everyone has filled all 13 boxes, add the scores. The highest grand total wins.</li>
+      </ol>
+      <p class="small">Rules reference: <a href="https://www.hasbro.com/common/instruct/yahtzee.pdf" target="_blank" rel="noopener">Hasbro’s official instructions</a>.</p>
+    </details>
+  </main>
+</div>
+<div class="error-banner" id="errorBanner" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const GAME_NAME = 'Ya' + 'htzee';
+  const MAX_PLAYERS = 5;
+  const FACE_CATEGORIES = [
+    { id: 'ones', label: 'Aces', face: 1 },
+    { id: 'twos', label: 'Twos', face: 2 },
+    { id: 'threes', label: 'Threes', face: 3 },
+    { id: 'fours', label: 'Fours', face: 4 },
+    { id: 'fives', label: 'Fives', face: 5 },
+    { id: 'sixes', label: 'Sixes', face: 6 }
+  ];
+  const LOWER_CATEGORIES = [
+    { id: 'threeKind', label: '3 of a Kind' },
+    { id: 'fourKind', label: '4 of a Kind' },
+    { id: 'fullHouse', label: 'Full House' },
+    { id: 'smallStraight', label: 'Small Straight' },
+    { id: 'largeStraight', label: 'Large Straight' },
+    { id: 'yahtzee', label: 'Yahtzee' },
+    { id: 'chance', label: 'Chance' }
+  ];
+  const CATEGORIES = [...FACE_CATEGORIES, ...LOWER_CATEGORIES];
+  const CATEGORY_IDS = CATEGORIES.map(c => c.id);
+  const PIPS = {
+    1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+  };
+
+  const $ = id => document.getElementById(id);
+  const setup = $('setup');
+  const gameSection = $('game');
+  const lobbyPanel = $('lobbyPanel');
+  const waitingPanel = $('waitingPanel');
+  const board = $('board');
+  const errorBanner = $('errorBanner');
+
+  let myId = makeId();
+  let myName = '';
+  let room = '';
+  let game = null;
+  let peers = new Map();
+  let hostId = null;
+  let transport = null;
+  let socket = null;
+  let channel = null;
+  let socketWelcome = false;
+  let fallbackTimer = null;
+  let hostTimer = null;
+  let rollingUntil = 0;
+  let errors = [];
+
+  function makeId() {
+    return 'p' + Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+  }
+  function cleanRoom(value) {
+    return String(value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 10) || 'DICE';
+  }
+  function cleanName(value) {
+    return String(value || '').trim().replace(/[<>]/g, '').slice(0, 14) || 'Player';
+  }
+  function randomRoom() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let result = '';
+    for (let i = 0; i < 4; i++) result += chars[Math.floor(Math.random() * chars.length)];
+    return result;
+  }
+  function emptyScores() {
+    const scores = {};
+    CATEGORY_IDS.forEach(id => { scores[id] = null; });
+    return scores;
+  }
+  function makeLobby() {
+    return {
+      rev: 0,
+      hostId: myId,
+      phase: 'lobby',
+      players: [],
+      members: [],
+      turnIndex: 0,
+      dice: [0, 0, 0, 0, 0],
+      held: [false, false, false, false, false],
+      rolls: 0,
+      lastScore: null
+    };
+  }
+  function currentPlayer() {
+    if (!game || !game.players.length) return null;
+    return game.players[game.turnIndex % game.players.length] || null;
+  }
+  function isHost() { return hostId === myId; }
+  function isMyTurn() {
+    const player = currentPlayer();
+    return !!player && player.id === myId && game.phase === 'playing';
+  }
+  function openCategories(player) {
+    return CATEGORY_IDS.filter(id => player.scores[id] === null);
+  }
+  function totalDice(dice) { return dice.reduce((sum, value) => sum + value, 0); }
+  function counts(dice) {
+    const result = [0, 0, 0, 0, 0, 0, 0];
+    dice.forEach(value => { result[value]++; });
+    return result;
+  }
+  function isYahtzee(dice) { return counts(dice).slice(1).some(count => count === 5); }
+  function hasStraight(dice, length) {
+    const unique = [...new Set(dice)].sort((a, b) => a - b);
+    for (let start = 1; start <= 7 - length; start++) {
+      let found = true;
+      for (let n = 0; n < length; n++) if (!unique.includes(start + n)) found = false;
+      if (found) return true;
+    }
+    return false;
+  }
+  function upperSubtotal(player) {
+    return FACE_CATEGORIES.reduce((sum, cat) => sum + (player.scores[cat.id] || 0), 0);
+  }
+  function lowerSubtotal(player) {
+    return LOWER_CATEGORIES.reduce((sum, cat) => sum + (player.scores[cat.id] || 0), 0);
+  }
+  function grandTotal(player) {
+    return upperSubtotal(player) + (upperSubtotal(player) >= 63 ? 35 : 0) + lowerSubtotal(player) + (player.bonuses || 0) * 100;
+  }
+  function jokerActive(player, dice) {
+    return isYahtzee(dice) && player.scores.yahtzee !== null;
+  }
+  function allowedCategories(player, dice) {
+    const open = openCategories(player);
+    if (!jokerActive(player, dice)) return open;
+    const face = dice[0];
+    const matchingUpper = FACE_CATEGORIES[face - 1].id;
+    if (player.scores[matchingUpper] === null) return [matchingUpper];
+    const openLower = LOWER_CATEGORIES.map(c => c.id).filter(id => player.scores[id] === null);
+    if (openLower.length) return openLower;
+    return FACE_CATEGORIES.map(c => c.id).filter(id => player.scores[id] === null);
+  }
+  function scoreCategory(categoryId, dice, player, joker = false) {
+    const values = counts(dice);
+    const total = totalDice(dice);
+    const faceCat = FACE_CATEGORIES.find(c => c.id === categoryId);
+    if (faceCat) return dice.filter(value => value === faceCat.face).length * faceCat.face;
+    const largest = Math.max(...values.slice(1));
+    const five = largest === 5;
+    if (categoryId === 'threeKind') return largest >= 3 ? total : 0;
+    if (categoryId === 'fourKind') return largest >= 4 ? total : 0;
+    if (categoryId === 'fullHouse') {
+      const pairs = values.slice(1).filter(count => count === 2).length;
+      const triples = values.slice(1).filter(count => count === 3).length;
+      return (triples === 1 && pairs === 1) || (joker && five) ? 25 : 0;
+    }
+    if (categoryId === 'smallStraight') return hasStraight(dice, 4) || (joker && five) ? 30 : 0;
+    if (categoryId === 'largeStraight') return hasStraight(dice, 5) || (joker && five) ? 40 : 0;
+    if (categoryId === 'yahtzee') return five ? 50 : 0;
+    if (categoryId === 'chance') return total;
+    return null;
+  }
+  function scoreFor(player, categoryId, dice) {
+    const allowed = allowedCategories(player, dice);
+    if (!allowed.includes(categoryId)) return null;
+    return scoreCategory(categoryId, dice, player, jokerActive(player, dice));
+  }
+
+  function showError(message) {
+    errors.push(String(message));
+    errorBanner.textContent = String(message);
+    errorBanner.hidden = false;
+  }
+  window.addEventListener('error', event => showError(event.message || 'Something went wrong.'));
+  window.addEventListener('unhandledrejection', event => showError(event.reason || 'Something went wrong.'));
+
+  function addPeer(id, name) {
+    if (!id || id === myId) return;
+    peers.set(id, { id, name: cleanName(name) });
+  }
+  function syncMembers() {
+    if (!game) return;
+    game.members = [...peers.values()].map(peer => ({ id: peer.id, name: peer.name }));
+    if (!game.members.some(member => member.id === myId)) game.members.unshift({ id: myId, name: myName });
+  }
+  function hostBroadcast() {
+    if (!game || !isHost()) return;
+    game.hostId = myId;
+    syncMembers();
+    game.rev = (game.rev || 0) + 1;
+    render();
+    sendMessage({ t: 'state', state: game });
+  }
+  function sendMessage(message) {
+    const packet = Object.assign({ id: myId, name: myName, room }, message);
+    if (transport === 'ws' && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify(packet));
+    } else if (transport === 'bc' && channel) {
+      channel.postMessage(packet);
+    }
+  }
+  function receiveState(message) {
+    if (!message.state || message.id === myId) return;
+    const incoming = message.state;
+    const incomingHost = message.hostId || incoming.hostId;
+    if (!incomingHost) return;
+    if (game && hostId && incomingHost !== hostId) {
+      if (incomingHost > hostId && (incoming.rev || 0) <= (game.rev || 0)) return;
+    }
+    if (game && incomingHost === hostId && (incoming.rev || 0) < (game.rev || 0)) return;
+    hostId = incomingHost;
+    game = incoming;
+    game.hostId = incomingHost;
+    if (Array.isArray(game.members)) {
+      peers = new Map(game.members.map(member => [member.id, { id: member.id, name: member.name }]));
+    }
+    render();
+  }
+  function addPlayerToLobby(id, name) {
+    if (!game || game.phase !== 'lobby' || !id || game.players.some(player => player.id === id)) return;
+    if (game.players.length >= MAX_PLAYERS) return;
+    game.players.push({ id, name: cleanName(name), scores: emptyScores(), bonuses: 0 });
+  }
+  function removePlayerFromLobby(id) {
+    if (!game || game.phase !== 'lobby') return;
+    game.players = game.players.filter(player => player.id !== id);
+    game.turnIndex = 0;
+  }
+  function promoteIfNeeded() {
+    if (!peers.size) return;
+    const ids = [...peers.keys()].sort();
+    if (!ids.includes(hostId)) hostId = ids[0];
+    if (isHost()) {
+      if (!game) game = makeLobby();
+      if (game.phase === 'lobby') {
+        game.players = [...peers.values()].map(peer => ({ id: peer.id, name: peer.name, scores: emptyScores(), bonuses: 0 }));
+      }
+      hostBroadcast();
+    } else if (game) {
+      sendMessage({ t: 'syncRequest' });
+    }
+  }
+  function handlePeerJoin(id, name) {
+    addPeer(id, name);
+    if (isHost()) {
+      if (!game) game = makeLobby();
+      addPlayerToLobby(id, name);
+      hostBroadcast();
+    } else if (game) {
+      render();
+    }
+  }
+  function handlePeerLeave(id, newHost) {
+    peers.delete(id);
+    if (newHost) hostId = newHost;
+    if (game && game.phase === 'lobby') removePlayerFromLobby(id);
+    promoteIfNeeded();
+    render();
+  }
+
+  function handleAction(actorId, action) {
+    if (!game || !action) return;
+    if (action.type === 'start' || action.type === 'restart') {
+      if (actorId !== myId || !isHost()) return;
+      if (action.type === 'start' && game.phase !== 'lobby') return;
+      if (action.type === 'restart' && game.phase !== 'finished') return;
+      if (!game.players.length) return;
+      game.players.forEach(player => { player.scores = emptyScores(); player.bonuses = 0; });
+      game.phase = 'playing';
+      game.turnIndex = 0;
+      game.dice = [0, 0, 0, 0, 0];
+      game.held = [false, false, false, false, false];
+      game.rolls = 0;
+      game.lastScore = null;
+      hostBroadcast();
+      return;
+    }
+    if (game.phase !== 'playing') return;
+    const player = currentPlayer();
+    if (!player || player.id !== actorId) return;
+    if (action.type === 'hold') {
+      if (game.rolls < 1 || game.rolls >= 3) return;
+      const index = Number(action.index);
+      if (index < 0 || index > 4) return;
+      game.held[index] = !game.held[index];
+      hostBroadcast();
+      return;
+    }
+    if (action.type === 'roll') {
+      if (game.rolls >= 3) return;
+      if (game.rolls > 0 && game.held.every(Boolean)) return;
+      game.dice = game.dice.map((value, index) => {
+        if (game.rolls > 0 && game.held[index]) return value;
+        return 1 + Math.floor(Math.random() * 6);
+      });
+      game.rolls++;
+      rollingUntil = Date.now() + 380;
+      hostBroadcast();
+      setTimeout(render, 400);
+      return;
+    }
+    if (action.type === 'score') {
+      if (game.rolls < 1) return;
+      const categoryId = action.category;
+      if (!CATEGORY_IDS.includes(categoryId) || player.scores[categoryId] !== null) return;
+      const value = scoreFor(player, categoryId, game.dice);
+      if (value === null) return;
+      player.scores[categoryId] = value;
+      let bonus = 0;
+      if (categoryId !== 'yahtzee' && jokerActive(player, game.dice) && player.scores.yahtzee === 50) {
+        player.bonuses = (player.bonuses || 0) + 1;
+        bonus = 100;
+      }
+      game.lastScore = { playerId: player.id, category: categoryId, value, bonus };
+      const complete = game.players.every(item => openCategories(item).length === 0);
+      if (complete) {
+        game.phase = 'finished';
+      } else {
+        let next = game.turnIndex;
+        for (let step = 1; step <= game.players.length; step++) {
+          const candidate = (game.turnIndex + step) % game.players.length;
+          if (openCategories(game.players[candidate]).length) { next = candidate; break; }
+        }
+        game.turnIndex = next;
+        game.dice = [0, 0, 0, 0, 0];
+        game.held = [false, false, false, false, false];
+        game.rolls = 0;
+      }
+      hostBroadcast();
+      return;
+    }
+  }
+  function dispatch(action) {
+    if (!game) return;
+    if (isHost()) handleAction(myId, action);
+    else sendMessage({ t: 'action', action });
+  }
+
+  function renderDice() {
+    const container = $('dice');
+    container.textContent = '';
+    const canHold = isMyTurn() && game.rolls > 0 && game.rolls < 3;
+    game.dice.forEach((value, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'die' + (game.held[index] ? ' held' : '') + (!value ? ' empty' : '') + (Date.now() < rollingUntil ? ' rolling' : '');
+      button.dataset.die = String(index);
+      button.setAttribute('aria-label', value ? 'Die ' + (index + 1) + ': ' + value + (game.held[index] ? ', held' : ', not held') : 'Die ' + (index + 1) + ': not rolled');
+      button.setAttribute('aria-pressed', game.held[index] ? 'true' : 'false');
+      button.disabled = !canHold;
+      for (let cell = 0; cell < 9; cell++) {
+        const pip = document.createElement('span');
+        pip.className = 'pip' + (value && PIPS[value].includes(cell) ? ' on' : '');
+        button.appendChild(pip);
+      }
+      container.appendChild(button);
+    });
+    $('rollCount').textContent = game.phase === 'finished' ? '13 turns complete' : game.rolls + ' of 3 rolls';
+    const allHeld = game.rolls > 0 && game.held.every(Boolean);
+    $('rollBtn').disabled = !isMyTurn() || game.rolls >= 3 || allHeld;
+    $('rollBtn').textContent = game.phase === 'finished' ? 'GAME OVER' : game.rolls === 0 ? 'ROLL ALL 5 DICE' : game.rolls >= 3 ? 'THIRD ROLL USED' : 'ROLL UNHELD DICE';
+    $('diceHint').textContent = game.phase === 'finished' ? 'Game over. Press PLAY AGAIN for a new game.' : !isMyTurn() ? 'Wait for your turn.' : game.rolls === 0 ? 'Roll all 5 dice to begin your turn.' : allHeld ? 'All dice are held. Tap a die to release it before rolling again.' : 'Tap a die to hold or release it. Held dice stay safe.';
+  }
+  function renderPlayers() {
+    const current = currentPlayer();
+    const html = game.players.map(player => {
+      const chip = document.createElement('span');
+      chip.className = 'player-chip' + (current && current.id === player.id && game.phase === 'playing' ? ' current' : '');
+      chip.textContent = player.name + (player.id === myId ? ' (you)' : '') + (player.id === game.hostId ? ' · host' : '') + (game.phase === 'playing' || game.phase === 'finished' ? ' · ' + grandTotal(player) : '');
+      return chip;
+    });
+    $('playersLobby').textContent = '';
+    html.forEach(chip => $('playersLobby').appendChild(chip));
+  }
+  function renderScorecard() {
+    const table = $('scorecard');
+    table.textContent = '';
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.textContent = 'Score box';
+    headRow.appendChild(corner);
+    game.players.forEach(player => {
+      const th = document.createElement('th');
+      th.textContent = player.name + (player.id === myId ? ' (you)' : '');
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    const current = currentPlayer();
+    const addRow = (label, category, section) => {
+      const row = document.createElement('tr');
+      if (section) {
+        const cell = document.createElement('td');
+        cell.colSpan = game.players.length + 1;
+        cell.textContent = label;
+        row.appendChild(cell);
+        row.className = 'section';
+        tbody.appendChild(row);
+        return;
+      }
+      const nameCell = document.createElement('td');
+      nameCell.className = 'category';
+      nameCell.textContent = category.label;
+      row.appendChild(nameCell);
+      game.players.forEach(player => {
+        const cell = document.createElement('td');
+        if (player.scores[category.id] !== null) {
+          const value = document.createElement('span');
+          value.className = 'score-value';
+          value.textContent = String(player.scores[category.id]);
+          cell.appendChild(value);
+        } else if (current && current.id === player.id && game.phase === 'playing' && game.rolls > 0) {
+          const allowed = allowedCategories(player, game.dice);
+          const value = scoreFor(player, category.id, game.dice);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'score-button' + (allowed.includes(category.id) ? '' : ' locked');
+          button.dataset.category = category.id;
+          button.textContent = allowed.includes(category.id) ? String(value) : '—';
+          button.disabled = !allowed.includes(category.id);
+          button.title = allowed.includes(category.id) ? 'Score ' + value + ' in ' + category.label : 'Joker rule: choose a highlighted box';
+          cell.appendChild(button);
+        } else {
+          cell.textContent = '—';
+        }
+        row.appendChild(cell);
+      });
+      tbody.appendChild(row);
+    };
+    addRow('UPPER SECTION', null, true);
+    FACE_CATEGORIES.forEach(category => addRow(null, category, false));
+    addRow('LOWER SECTION', null, true);
+    LOWER_CATEGORIES.forEach(category => addRow(null, category, false));
+    table.appendChild(tbody);
+    const tfoot = document.createElement('tfoot');
+    const addTotal = (label, value) => {
+      const row = document.createElement('tr');
+      row.className = 'total';
+      const th = document.createElement('td');
+      th.textContent = label;
+      row.appendChild(th);
+      game.players.forEach(player => {
+        const td = document.createElement('td');
+        td.textContent = String(value(player));
+        row.appendChild(td);
+      });
+      tfoot.appendChild(row);
+    };
+    addTotal('Upper subtotal', upperSubtotal);
+    addTotal('Upper bonus (63+ = 35)', player => upperSubtotal(player) >= 63 ? 35 : 0);
+    addTotal('Lower subtotal', lowerSubtotal);
+    addTotal('Yahtzee bonuses', player => (player.bonuses || 0) * 100);
+    addTotal('GRAND TOTAL', grandTotal);
+    table.appendChild(tfoot);
+  }
+  function render() {
+    $('connectionStatus').textContent = transport === 'ws' ? 'ONLINE ROOM' : transport === 'bc' ? 'LOCAL TABS' : transport ? 'CONNECTING…' : 'NOT CONNECTED';
+    setup.hidden = !!transport;
+    gameSection.hidden = !transport;
+    if (!transport) return;
+    if (!game) {
+      lobbyPanel.hidden = true;
+      waitingPanel.hidden = false;
+      board.hidden = true;
+      return;
+    }
+    waitingPanel.hidden = true;
+    $('roomLabel').textContent = 'ROOM ' + room + ' · ' + GAME_NAME;
+    renderPlayers();
+    if (game.phase === 'lobby') {
+      lobbyPanel.hidden = false;
+      board.hidden = true;
+      $('lobbyText').textContent = game.players.length + ' of ' + MAX_PLAYERS + ' players. Share room ' + room + ' with your friends.';
+      $('startBtn').disabled = !isHost() || game.players.length < 1;
+      $('hostNote').textContent = isHost() ? 'You are the host. Start when everyone is here.' : 'Waiting for the host to start.';
+      return;
+    }
+    lobbyPanel.hidden = true;
+    board.hidden = false;
+    const player = currentPlayer();
+    const myTurn = isMyTurn();
+    if (game.phase === 'finished') {
+      const winner = [...game.players].sort((a, b) => grandTotal(b) - grandTotal(a))[0];
+      $('turnBanner').textContent = 'Game over — ' + winner.name + ' wins with ' + grandTotal(winner) + ' points!';
+    } else {
+      const turnNumber = openCategories(player).length === 13 ? 1 : 13 - openCategories(player).length + 1;
+      $('turnBanner').textContent = myTurn ? 'Your turn · Turn ' + turnNumber + ' of 13' : player.name + '’s turn · Turn ' + turnNumber + ' of 13';
+    }
+    if (!game.lastScore) {
+      $('gameMessage').textContent = '';
+    } else {
+      const scoredPlayer = game.players.find(item => item.id === game.lastScore.playerId);
+      const category = CATEGORIES.find(item => item.id === game.lastScore.category);
+      const prefix = game.lastScore.playerId === myId ? 'You scored ' : scoredPlayer.name + ' scored ';
+      $('gameMessage').textContent = prefix + game.lastScore.value + ' in ' + category.label + (game.lastScore.bonus ? ' · +' + game.lastScore.bonus + ' bonus!' : '!');
+    }
+    $('scoreHint').textContent = game.phase === 'finished' ? 'All 13 boxes are filled. Add up the totals!' : myTurn ? game.rolls === 0 ? 'Roll to begin. You can score after any roll.' : 'Choose one empty box on your score card, or roll again.' : 'The current player is choosing a score box.';
+    $('restartBtn').hidden = game.phase !== 'finished' || !isHost();
+    renderDice();
+    renderScorecard();
+  }
+
+  function startBroadcastChannel() {
+    if (transport) return;
+    if (socket) { try { socket.close(); } catch (e) {} socket = null; }
+    clearTimeout(fallbackTimer);
+    transport = 'bc';
+    channel = new BroadcastChannel('dice-club-' + room);
+    channel.onmessage = event => {
+      const message = event.data || {};
+      if (message.id === myId) return;
+      if (message.t === 'hello') {
+        addPeer(message.id, message.name);
+        if (isHost()) {
+          if (!game) game = makeLobby();
+          addPlayerToLobby(message.id, message.name);
+          hostBroadcast();
+        } else {
+          sendMessage({ t: 'presence', hostId });
+        }
+      } else if (message.t === 'presence') {
+        addPeer(message.id, message.name);
+        if (!game && message.hostId) hostId = message.hostId;
+      } else if (message.t === 'state') {
+        receiveState(message);
+      } else if (message.t === 'syncRequest') {
+        if (isHost()) hostBroadcast();
+      } else if (message.t === 'action') {
+        if (isHost()) handleAction(message.id, message.action);
+      } else if (message.t === 'leave') {
+        handlePeerLeave(message.id, message.hostId);
+      }
+    };
+    peers = new Map([[myId, { id: myId, name: myName }]]);
+    hostId = null;
+    sendMessage({ t: 'hello' });
+    render();
+    clearTimeout(hostTimer);
+    hostTimer = setTimeout(() => {
+      if (transport !== 'bc' || game) return;
+      const ids = [...peers.keys()].sort();
+      if (!ids.length || ids[0] === myId) {
+        hostId = myId;
+        game = makeLobby();
+        addPlayerToLobby(myId, myName);
+        hostBroadcast();
+      } else {
+        sendMessage({ t: 'syncRequest' });
+      }
+    }, 800);
+  }
+  function connectSocket() {
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = location.protocol === 'file:' ? 'localhost:8787' : location.host;
+    const url = protocol + '//' + host + '/yahtzee?room=' + encodeURIComponent(room);
+    try { socket = new WebSocket(url); } catch (e) { startBroadcastChannel(); return; }
+    socket.onopen = () => {
+      socket.send(JSON.stringify({ t: 'hello', id: myId, name: myName, room }));
+    };
+    socket.onmessage = event => {
+      let message;
+      try { message = JSON.parse(event.data); } catch (e) { return; }
+      if (message.t === 'welcome') {
+        socketWelcome = true;
+        clearTimeout(fallbackTimer);
+        transport = 'ws';
+        myId = message.id;
+        peers = new Map(message.roster.map(peer => [peer.id, { id: peer.id, name: peer.name }]));
+        hostId = message.host;
+        if (hostId === myId && !game) {
+          game = makeLobby();
+          addPlayerToLobby(myId, myName);
+          hostBroadcast();
+        } else {
+          sendMessage({ t: 'syncRequest' });
+        }
+        render();
+      } else if (message.t === 'join') {
+        handlePeerJoin(message.id, message.name);
+      } else if (message.t === 'leave') {
+        handlePeerLeave(message.id, message.host);
+      } else if (message.t === 'state') {
+        receiveState(message);
+      } else if (message.t === 'syncRequest') {
+        if (isHost()) hostBroadcast();
+      } else if (message.t === 'action') {
+        if (isHost()) handleAction(message.id, message.action);
+      } else if (message.t === 'full') {
+        showError('This room already has 5 players.');
+        leaveRoom();
+      }
+    };
+    socket.onerror = () => { if (!socketWelcome) startBroadcastChannel(); };
+    socket.onclose = () => {
+      if (!socketWelcome) startBroadcastChannel();
+      else if (transport === 'ws') {
+        transport = null;
+        showError('The room connection closed. Rejoin the room to continue.');
+        render();
+      }
+    };
+    fallbackTimer = setTimeout(() => { if (!socketWelcome) startBroadcastChannel(); }, 1400);
+  }
+  function connect() {
+    myName = cleanName($('playerName').value);
+    room = cleanRoom($('roomCode').value);
+    $('playerName').value = myName;
+    $('roomCode').value = room;
+    try { localStorage.setItem('diceClubName', myName); } catch (e) {}
+    errorBanner.hidden = true;
+    errors = [];
+    game = null;
+    peers = new Map();
+    hostId = null;
+    socketWelcome = false;
+    if (transport === 'ws' && socket) { try { socket.close(); } catch (e) {} }
+    if (transport === 'bc' && channel) { try { channel.close(); } catch (e) {} }
+    transport = null;
+    socket = null;
+    channel = null;
+    connectSocket();
+  }
+  function leaveRoom() {
+    if (transport) sendMessage({ t: 'leave' });
+    clearTimeout(fallbackTimer);
+    clearTimeout(hostTimer);
+    if (socket) { try { socket.close(); } catch (e) {} }
+    if (channel) { try { channel.close(); } catch (e) {} }
+    socket = null;
+    channel = null;
+    transport = null;
+    socketWelcome = false;
+    game = null;
+    peers = new Map();
+    hostId = null;
+    render();
+  }
+
+  $('joinBtn').addEventListener('click', connect);
+  $('leaveBtn').addEventListener('click', leaveRoom);
+  $('startBtn').addEventListener('click', () => dispatch({ type: 'start' }));
+  $('restartBtn').addEventListener('click', () => dispatch({ type: 'restart' }));
+  $('rollBtn').addEventListener('click', () => dispatch({ type: 'roll' }));
+  $('dice').addEventListener('click', event => {
+    const button = event.target.closest('[data-die]');
+    if (button) dispatch({ type: 'hold', index: Number(button.dataset.die) });
+  });
+  $('scorecard').addEventListener('click', event => {
+    const button = event.target.closest('[data-category]');
+    if (button && !button.disabled) dispatch({ type: 'score', category: button.dataset.category });
+  });
+  $('shareBtn').addEventListener('click', async () => {
+    room = cleanRoom($('roomCode').value);
+    $('roomCode').value = room;
+    const url = location.href.split('?')[0] + '?room=' + encodeURIComponent(room);
+    try {
+      await navigator.clipboard.writeText(url);
+      $('shareBtn').textContent = 'INVITE LINK COPIED';
+    } catch (e) {
+      $('shareBtn').textContent = 'COPY FROM ADDRESS BAR';
+    }
+  });
+  window.addEventListener('pagehide', () => { if (transport) sendMessage({ t: 'leave' }); });
+
+  window.__appDebug = () => ({
+    room, myId, hostId, transport, phase: game ? game.phase : null,
+    rev: game ? game.rev : 0,
+    players: game ? game.players.map(player => ({ id: player.id, name: player.name, scores: Object.assign({}, player.scores), bonuses: player.bonuses || 0, total: grandTotal(player) })) : [],
+    current: currentPlayer() ? currentPlayer().id : null,
+    dice: game ? game.dice.slice() : [], held: game ? game.held.slice() : [], rolls: game ? game.rolls : 0,
+    errors: errors.slice()
+  });
+
+  window.__appDebug.score = (categoryId, dice, player) => scoreCategory(categoryId, dice, player, jokerActive(player, dice));
+  window.__appDebug.allowed = (player, dice) => allowedCategories(player, dice);
+
+  const params = new URLSearchParams(location.search);
+  let savedName = '';
+  try { savedName = localStorage.getItem('diceClubName') || ''; } catch (e) {}
+  $('playerName').value = cleanName(params.get('name') || savedName || 'Player ' + Math.floor(Math.random() * 90 + 10));
+  $('roomCode').value = cleanRoom(params.get('room') || randomRoom());
+  $('setupTitle').textContent = GAME_NAME + ' with Friends';
+  document.title = GAME_NAME + ' — Multiplayer';
+  if (params.get('room')) setTimeout(connect, 80);
+  render();
+})();
+</script>
+</body>
+</html>
