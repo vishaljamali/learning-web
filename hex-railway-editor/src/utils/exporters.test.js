@@ -17,8 +17,25 @@ const layout = {
 };
 
 describe('layout files', () => {
-  it('round-trips JSON layout data', () => {
-    expect(parseLayoutJson(layoutToJson(layout))).toEqual(layout);
+  it('round-trips JSON layout data with mirror and occupancy defaults', () => {
+    expect(parseLayoutJson(layoutToJson(layout))).toEqual({
+      ...layout,
+      tiles: [{ ...layout.tiles[0], flipX: false, flipY: false, trackState: 'free' }],
+    });
+  });
+
+  it('defaults missing mirror and occupancy fields in legacy JSON', () => {
+    const imported = parseLayoutJson(JSON.stringify({
+      columns: 2,
+      rows: 2,
+      tiles: [{ q: 5, r: 4, tileId: 'switch', rotation: 0 }],
+    }));
+    expect(imported.tiles[0]).toMatchObject({
+      flipX: false,
+      flipY: false,
+      trackState: 'free',
+      state: 'closed',
+    });
   });
 
   it('preserves switch state and omits state from non-switch JSON tiles', () => {
@@ -59,6 +76,23 @@ describe('layout files', () => {
     expect(svg).toContain('data-switch-indicator="open"');
     expect(svg).toContain('#22c55e');
     expect(svg).toContain('#f59e0b');
+  });
+
+  it('applies mirror transforms and occupancy badges in exported SVG', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [
+        { q: 0, r: 0, tileId: 'straight', rotation: 0, flipX: true, flipY: false, trackState: 'reserved' },
+        { q: 1, r: 0, tileId: 'switch', rotation: 60, flipX: false, flipY: true, state: 'open', trackState: 'occupied' },
+      ],
+    };
+    const svg = buildLayoutSvg(value, [piece, switchPiece]);
+    expect(svg).toContain('scale(-1 1)');
+    expect(svg).toContain('scale(1 -1)');
+    expect(svg).toContain('data-track-state="reserved"');
+    expect(svg).toContain('data-track-state="occupied"');
+    expect(svg).toContain('#ef4444');
   });
 
   it('rejects invalid imported layouts', () => {

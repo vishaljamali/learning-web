@@ -1,6 +1,7 @@
 import { hexToPixel, offsetToAxial, pointyVertices } from './hexMath.js';
 import { normalizeTile, isSwitchTile } from './layout.js';
 import { switchIndicatorSvg } from './switchVisuals.js';
+import { occupancyIndicatorSvg, trackTransform } from './trackVisuals.js';
 
 const DEFAULT_SIZE = 100;
 const DEFAULT_WIDTH = Math.sqrt(3) * DEFAULT_SIZE;
@@ -118,8 +119,15 @@ export function buildLayoutSvg(layout, pieces, options = {}) {
     const center = hexToPixel(tile.q, tile.r, size);
     const width = DEFAULT_WIDTH * size / DEFAULT_SIZE;
     const height = DEFAULT_HEIGHT * size / DEFAULT_SIZE;
-    const indicator = isSwitchTile(tile, pieces) ? switchIndicatorSvg(tile.state || 'closed', size) : '';
-    return `<g transform="translate(${center.x} ${center.y}) rotate(${tile.rotation})"><use href="#track-${safeId(piece.id)}" x="${-width / 2}" y="${-height / 2}" width="${width}" height="${height}"/>${indicator}</g>`;
+    const transform = trackTransform({ cx: center.x, cy: center.y, size, rotation: tile.rotation, flipX: tile.flipX, flipY: tile.flipY });
+    const switchArt = isSwitchTile(tile, pieces)
+      ? `<g transform="translate(${width / 2} ${height / 2})">${switchIndicatorSvg(tile.state || 'closed', size)}</g>`
+      : '';
+    const occupancy = occupancyIndicatorSvg(tile.trackState, size);
+    const occupancyArt = occupancy
+      ? `<g transform="translate(${center.x} ${center.y + size * 0.62})">${occupancy}</g>`
+      : '';
+    return `<g data-tile="${tile.q},${tile.r}" transform="${transform}"><use href="#track-${safeId(piece.id)}" x="0" y="0" width="${width}" height="${height}"/>${switchArt}</g>${occupancyArt}`;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}"><title>Hex railway layout</title><defs>${symbols}</defs><rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="${background}"/>${grid.join('')}${uses}</svg>`;
 }

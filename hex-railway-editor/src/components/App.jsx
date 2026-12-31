@@ -5,7 +5,7 @@ import Toolbar from './Toolbar.jsx';
 import { trackPalette } from '../config/trackPalette.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import { createHistoryState, historyReducer } from '../utils/history.js';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile } from '../utils/layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile, cycleTrackState } from '../utils/layout.js';
 import { buildLayoutSvg, downloadBlob, layoutToJson, parseLayoutJson, svgToPngBlob } from '../utils/exporters.js';
 
 const initialLayout = { columns: 20, rows: 15, tiles: [] };
@@ -18,6 +18,9 @@ export default function App() {
   layoutRef.current = layout;
   const [selectedId, setSelectedId] = useState('straight');
   const [brushRotation, setBrushRotation] = useState(0);
+  const [brushFlipX, setBrushFlipX] = useState(false);
+  const [brushFlipY, setBrushFlipY] = useState(false);
+  const [selectedTile, setSelectedTile] = useState(null);
   const [mode, setMode] = useState('place');
   const [showGrid, setShowGrid] = useState(true);
   const [showCoordinates, setShowCoordinates] = useState(false);
@@ -37,6 +40,22 @@ export default function App() {
   const rotateBrush = useCallback((delta) => {
     setBrushRotation((current) => (current + delta + 360) % 360);
   }, []);
+
+  const flipBrush = useCallback((axis) => {
+    if (mode === 'mirror' && selectedTile) {
+      const current = layoutRef.current;
+      if (!current.tiles.some((tile) => tile.q === selectedTile.q && tile.r === selectedTile.r)) {
+        setStatus('Select a placed tile first.');
+        return;
+      }
+      const tiles = flipTile(current.tiles, selectedTile.q, selectedTile.r, axis, trackPalette);
+      commitLayout({ ...current, tiles });
+      setStatus(`${axis === 'x' ? 'Horizontal' : 'Vertical'} flip applied.`);
+      return;
+    }
+    if (axis === 'x') setBrushFlipX((current) => !current);
+    else setBrushFlipY((current) => !current);
+  }, [commitLayout, mode, selectedTile]);
 
   useEffect(() => {
     let alive = true;
@@ -73,11 +92,20 @@ export default function App() {
       } else if (!event.ctrlKey && !event.metaKey && key === 't') {
         event.preventDefault();
         setMode('toggle');
+      } else if (!event.ctrlKey && !event.metaKey && key === 'h') {
+        event.preventDefault();
+        flipBrush('x');
+      } else if (!event.ctrlKey && !event.metaKey && key === 'v') {
+        event.preventDefault();
+        flipBrush('y');
+      } else if (!event.ctrlKey && !event.metaKey && key === 's') {
+        event.preventDefault();
+        setMode('trackState');
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [rotateBrush]);
+  }, [flipBrush, rotateBrush]);
 
   useEffect(() => {
     window.__appDebug = {
@@ -85,24 +113,36 @@ export default function App() {
       get mode() { return mode; },
       get selectedId() { return selectedId; },
       get brushRotation() { return brushRotation; },
+      get brushFlipX() { return brushFlipX; },
+      get brushFlipY() { return brushFlipY; },
       get camera() { return camera; },
       get tileCount() { return layoutRef.current.tiles.length; },
     };
-  }, [layout, mode, selectedId, brushRotation, camera]);
+  }, [layout, mode, selectedId, brushRotation, brushFlipX, brushFlipY, camera]);
 
   const applyAt = useCallback((q, r, forcedMode) => {
     const current = layoutRef.current;
     const activeMode = forcedMode || mode;
     let tiles = current.tiles;
+    if (activeMode !== 'mirror') setSelectedTile(null);
+    if (activeMode === 'mirror') {
+      if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
+      setSelectedTile({ q, r });
+      setStatus(`Selected tile (${q}, ${r}). Use Flip Horizontal or Flip Vertical.`);
+      return;
+    }
     if (activeMode === 'place') {
       if (!selectedPiece) return;
-      tiles = placeTile(tiles, { q, r, tileId: selectedPiece.id, rotation: brushRotation });
+      tiles = placeTile(tiles, { q, r, tileId: selectedPiece.id, rotation: brushRotation, flipX: brushFlipX, flipY: brushFlipY });
     } else if (activeMode === 'rotate') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = rotateTile(tiles, q, r, 60, trackPalette);
     } else if (activeMode === 'toggle') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r && isSwitchTile(tile, trackPalette))) return;
       tiles = toggleSwitchState(tiles, q, r, trackPalette);
+    } else if (activeMode === 'trackState') {
+      if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
+      tiles = cycleTrackState(tiles, q, r, trackPalette);
     } else if (activeMode === 'eraser') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = removeTile(tiles, q, r);
@@ -110,7 +150,7 @@ export default function App() {
       return;
     }
     commitLayout({ ...current, tiles });
-  }, [brushRotation, commitLayout, mode, selectedPiece]);
+  }, [brushFlipX, brushFlipY, brushRotation, commitLayout, mode, selectedPiece]);
 
   const resetView = useCallback(() => {
     const bounds = getLayoutBounds(layoutRef.current, HEX_SIZE, 30);
@@ -189,6 +229,9 @@ export default function App() {
     setStatus(`Grid changed to ${columns} × ${rows}.`);
   }, [commitLayout]);
 
+  const selectedTileData = selectedTile ? layout.tiles.find((tile) => tile.q === selectedTile.q && tile.r === selectedTile.r) : null;
+  const flipXActive = mode === 'mirror' && selectedTileData ? selectedTileData.flipX : brushFlipX;
+  const flipYActive = mode === 'mirror' && selectedTileData ? selectedTileData.flipY : brushFlipY;
   const hoveredTile = hover ? layout.tiles.find((tile) => tile.q === hover.q && tile.r === hover.r) : null;
   const hoveredSwitch = hoveredTile && isSwitchTile(hoveredTile, trackPalette) ? hoveredTile : null;
   const displayStatus = hoveredSwitch
@@ -210,6 +253,7 @@ export default function App() {
       <div className="mx-auto max-w-[1500px] space-y-4 p-4 sm:p-5">
         <Toolbar
           mode={mode} setMode={setMode} brushRotation={brushRotation} onRotateBrush={rotateBrush}
+          flipX={flipXActive} flipY={flipYActive} onFlip={flipBrush}
           onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
           canUndo={history.past.length > 0} canRedo={history.future.length > 0}
           showGrid={showGrid} setShowGrid={setShowGrid} showCoordinates={showCoordinates} setShowCoordinates={setShowCoordinates}
@@ -232,6 +276,7 @@ export default function App() {
             <div className="h-[560px] min-h-[420px] w-full bg-slate-900">
               <HexCanvas
                 layout={layout} pieces={trackPalette} selectedPiece={selectedPiece} brushRotation={brushRotation}
+                brushFlipX={brushFlipX} brushFlipY={brushFlipY}
                 mode={mode} showGrid={showGrid} showCoordinates={showCoordinates} darkMode={darkMode}
                 camera={camera} hover={hover} onCameraChange={setCamera} onApply={applyAt} onHover={setHover}
               />
@@ -241,6 +286,7 @@ export default function App() {
               <span><strong className="text-slate-700">Right click:</strong> erase</span>
               <span><strong className="text-slate-700">Middle mouse / Space + drag:</strong> pan</span>
               <span><strong className="text-slate-700">T / Alt+click:</strong> toggle switch</span>
+              <span><strong className="text-slate-700">H / V:</strong> flip brush or selected tile · <strong className="text-slate-700">S:</strong> cycle track state</span>
               <span><strong className="text-slate-700">Ctrl+Z / Ctrl+Y:</strong> undo / redo</span>
             </div>
           </section>
