@@ -1,0 +1,14 @@
+Fix a bug in src/utils/interlocking.js where the Destination Signal of an active route cannot be used as the Start Signal for the next consecutive route (e.g., after locking Signal A -> Signal B, starting a new route from Signal B -> Signal C is blocked).
+
+Root Cause & Required Fix
+
+1. Exclude the Destination Signal's Hex from the Locked/Reserved Path (or Treat It as a Shared Boundary):
+	• When a route is locked from StartSignal (at startHex) to DestSignal (at destHex), the reserved block section (pathHexes turned "reserved" / yellow) must cover the track from startHex up to the hex immediately preceding destHex—do not mark destHex itself as "reserved" or locked by the incoming route.
+	• destHex belongs to the next signal block (Signal B -> Signal C), so its track must remain "free" and available for Signal B to act as a Start Signal.
+2. Verify Consecutive Chaining (A -> B, B -> C, C -> D):
+	• When A -> B is locked:
+		• Tracks from A up to the tile right before B turn [PERSON_NAME] (reserved), and Signal A turns Green.
+		• Signal B's tile stays Free, and Signal B stays Red.
+	• Clicking Signal B's pushbutton as a new Start Signal and then clicking Signal C's pushbutton as [ADDRESS] must succeed:
+		• Tracks from B up to the tile right before C turn [PERSON_NAME] (reserved), and Signal B turns Green.
+	• Cancelling A -> B must only release the tracks between A and B (leaving B -> C active and undisturbed), and cancelling B -> C must only release the tracks between B and C.
