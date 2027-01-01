@@ -121,11 +121,30 @@ describe('interlocking routes', () => {
     expect(locked).not.toBe(initial);
     expect(locked.activeRoutes).toHaveLength(1);
     expect(locked.activeRoutes[0]).toMatchObject({ id: 'route-1', pathHexes: found.route.pathHexes });
-    expect(locked.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'reserved']);
+    expect(locked.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'free']);
+    expect(locked.tiles[2].lockedByRouteId).toBeUndefined();
     expect(locked.tiles[0].signals[0].aspect).toBe('green');
     expect(locked.tiles[2].signals[0].aspect).toBe('red');
     expect(initial.tiles[0].trackState).toBe('free');
     expect(initial.activeRoutes).toEqual([]);
+  });
+
+  it('chains consecutive routes without reserving destination hexes', () => {
+    const tiles = [0, 1, 2, 3].map((q) => tile(q, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }));
+    let state = layout(tiles);
+    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+    expect(ab.ok).toBe(true);
+    state = lockRoute(state, ab.route);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'free', 'free', 'free']);
+    const bc = find(state, { q: 1, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    expect(bc.ok).toBe(true);
+    state = lockRoute(state, bc.route);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'free', 'free']);
+    const cd = find(state, { q: 2, r: 0, direction: 0 }, { q: 3, r: 0, direction: 0 });
+    expect(cd.ok).toBe(true);
+    state = lockRoute(state, cd.route);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'reserved', 'free']);
+    expect(state.activeRoutes).toHaveLength(3);
   });
 
   it('cancels a route and restores its switches and start aspect', () => {

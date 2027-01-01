@@ -74,7 +74,7 @@ function directionBetween(from, to) {
 function lockedSwitchesForPath(tiles, path, startDir) {
   const byCoordinate = new Map(tiles.map((tile) => [keyOf(tile), tile]));
   const locks = [];
-  for (let index = 0; index < path.length; index += 1) {
+  for (let index = 0; index < path.length - 1; index += 1) {
     const hex = path[index];
     const tile = byCoordinate.get(keyOf(hex));
     if (!tile || tile.tileId !== 'switch') continue;
@@ -129,7 +129,7 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
 
   const occupiedByRoute = new Set();
   for (const route of activeRoutes) {
-    for (const hex of route.pathHexes || []) occupiedByRoute.add(keyOf(hex));
+    for (const hex of route.reservedHexes || (route.pathHexes || []).slice(0, -1)) occupiedByRoute.add(keyOf(hex));
   }
   let conflict = null;
   let blockedBySignal = false;
@@ -173,6 +173,7 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
               destHex: hexOf(destinationKey),
               destDir: destinationSignal.direction,
               pathHexes: node.path,
+              reservedHexes: node.path.slice(0, -1),
               lockedSwitches,
             },
           };
@@ -273,6 +274,9 @@ export function lockRoute(layout, route) {
   const pathHexes = route.pathHexes.map((hex) => ({ q: hex.q, r: hex.r }));
   const pathKeys = pathHexes.map(keyOf);
   const pathSet = new Set(pathKeys);
+  const reservedHexes = (route.reservedHexes || pathHexes.slice(0, -1)).map((hex) => ({ q: hex.q, r: hex.r }));
+  const reservedKeys = reservedHexes.map(keyOf);
+  const reservedSet = new Set(reservedKeys);
   if (pathSet.size !== pathKeys.length) throw lockError('No valid path between signals');
 
   const routeOccupancy = new Set();
@@ -298,10 +302,13 @@ export function lockRoute(layout, route) {
     : nextRouteId(activeRoutes);
   const lockByCoordinate = new Map(lockedSwitches.map((lock) => [`${lock.q},${lock.r}`, lock]));
   const startKey = keyOf(route.startHex || pathHexes[0]);
-  const lockedRoute = { ...route, id, pathHexes, lockedSwitches };
+  const lockedRoute = { ...route, id, pathHexes, reservedHexes, lockedSwitches };
   const nextTiles = tiles.map((tile) => {
     const key = keyOf(tile);
-    if (!pathSet.has(key)) return tile;
+    if (!reservedSet.has(key)) {
+      if (key === startKey) return withSignalAspect(tile, route.startDir, 'green');
+      return tile;
+    }
     let next = { ...tile, trackState: 'reserved' };
     const lock = lockByCoordinate.get(key);
     if (lock) {
