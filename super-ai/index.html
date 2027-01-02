@@ -187,7 +187,7 @@
         <button class="image-button" id="imageButton">🎨 Image</button>
         <button id="send">Send ➤</button>
       </div>
-      <div class="privacy">🔒 Chats are not saved or sent to any server. 🛡️ Harmful requests and private information are blocked. Use “Forget chat” to erase this conversation.</div>
+      <div class="privacy">🔒 Chats are not saved. Autocorrect is on. Unknown questions are sent only to Google suggestions when needed. 🛡️ Harmful requests and private information are blocked.</div>
     </div>
   </section>
 </main>
@@ -568,6 +568,35 @@
     return {helper:'Teacher', title:item.title, text:item.answer};
   }
 
+  const corrections = {
+    teh:'the', adn:'and', wih:'with', plese:'please', becuase:'because', freind:'friend', frend:'friend',
+    thier:'there', wrogn:'wrong', recieve:'receive', googel:'Google', goggle:'Google', google:'Google',
+    ytube:'YouTube', chanels:'channels', knolege:'knowledge', sintist:'scientist', exsact:'exact',
+    everithing:'everything', holl:'whole', maek:'make', seperate:'separate'
+  };
+
+  function autocorrect(text) {
+    return text.replace(/[A-Za-z]+/g, word => {
+      const lower = word.toLowerCase();
+      const replacement = corrections[lower] || word;
+      if (word[0] === word[0].toUpperCase() && replacement[0] === replacement[0].toLowerCase()) {
+        return replacement[0].toUpperCase() + replacement.slice(1);
+      }
+      return replacement;
+    });
+  }
+
+  function askGoogle(query) {
+    return new Promise((resolve, reject) => {
+      const callbackName = 'googleSuggest' + Date.now();
+      const script = document.createElement('script');
+      window[callbackName] = data => { delete window[callbackName]; script.remove(); resolve(data); };
+      script.onerror = () => { delete window[callbackName]; script.remove(); reject(new Error('Google request failed')); };
+      script.src = 'https://www.google.com/complete/search?client=firefox&q=' + encodeURIComponent(query) + '&callback=' + callbackName;
+      document.head.appendChild(script);
+    });
+  }
+
   async function getAnswer(text) {
     const lower = text.toLowerCase().trim();
     const safety = safetyAnswer(text);
@@ -589,7 +618,14 @@
     }
     const local = localAnswer(text);
     if (local) return local;
-    return {helper:'Teacher', text:'I do not have that fact in my offline knowledge base. Try asking about space, animals, history, science, or ask me to write, solve math, make a plan, or create a blueprint. Your chat stays on this device.'};
+    try {
+      const data = await askGoogle(autocorrect(text));
+      const suggestions = data && data[1] ? data[1].slice(0, 5) : [];
+      if (suggestions.length) {
+        return {helper:'Google suggestions', title:'Google suggests', text:suggestions.join('\n') + '\n\nThese are suggestions, not guaranteed answers. Check a trusted source.'};
+      }
+    } catch (error) {}
+    return {helper:'Teacher', text:'I could not find that fact locally or through Google suggestions. Try another question or check a trusted source.'};
   }
 
   function scrollToBottom() {
@@ -659,8 +695,10 @@
   }
 
   async function sendMessage() {
-    const text = input.value.trim();
-    if (!text || busy) return;
+    const originalText = input.value.trim();
+    if (!originalText || busy) return;
+    const text = autocorrect(originalText);
+    input.value = text;
     busy = true; sendButton.disabled = true;
     const safety = safetyAnswer(text);
     const displayText = containsPrivateInfo(text) ? '[Private information removed]' : safety ? '[Unsafe request blocked]' : text;
@@ -743,7 +781,7 @@
   function refreshKnowledgeYear() {
     const year = new Date().getFullYear();
     const onlineText = document.getElementById('onlineText');
-    if (onlineText) onlineText.textContent = '🔒 Local & private · knowledge ' + year;
+    if (onlineText) onlineText.textContent = '🔒 Local + Google suggestions · knowledge ' + year;
     const news = knowledge.find(entry => entry.keys.includes('news'));
     if (news && news.year !== year) {
       news.year = year;
@@ -757,7 +795,7 @@
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }
   });
   document.getElementById('clearButton').addEventListener('click', () => { lastTopic = ''; renderWelcome(); });
-  window.__superAI = {getAnswer, evaluateMath, blueprintAnswer, safetyAnswer, containsPrivateInfo, drawLocalImage, knowledgeCount:knowledge.length, knowledgeYear:new Date().getFullYear()};
+  window.__superAI = {getAnswer, evaluateMath, blueprintAnswer, safetyAnswer, containsPrivateInfo, drawLocalImage, autocorrect, askGoogle, knowledgeCount:knowledge.length, knowledgeYear:new Date().getFullYear()};
 
   renderWelcome();
 })();
