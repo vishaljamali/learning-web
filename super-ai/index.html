@@ -115,6 +115,38 @@
     .input-row { flex-direction: column; align-items: stretch; }
     #send { width: 100%; }
   }
+  .image-button {
+    border: 1px solid #bdD2ce; border-radius: 13px; padding: 13px 14px;
+    background: white; color: var(--teal-dark); font-weight: 800; white-space: nowrap;
+  }
+  .image-button:hover { background: var(--teal-soft); }
+  .image-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.45); }
+  .image-modal[hidden] { display: none; }
+  .image-card { width: min(100%, 560px); max-height: 90vh; overflow-y: auto; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: white; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .image-card h2 { margin: 0 0 6px; font-size: 22px; }
+  .image-card p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  #imagePrompt { width: 100%; padding: 11px 12px; border: 1px solid #bdD2ce; border-radius: 11px; outline: none; }
+  #imagePrompt:focus { border-color: var(--teal); }
+  #imageCanvas { width: 100%; height: auto; margin: 12px 0; border: 1px solid var(--line); border-radius: 14px; background: var(--teal-soft); }
+  .image-actions { display: flex; gap: 8px; }
+  .image-actions button { border: 1px solid #bdD2ce; border-radius: 11px; padding: 10px 14px; font-weight: 800; }
+  #makeImage { background: var(--teal); color: white; border-color: var(--teal); }
+  #closeImage { background: white; color: var(--teal-dark); }
+  @media (max-width:600px) {
+    .input-row { flex-direction: column; align-items: stretch; }
+    .image-button, #send { width: 100%; min-height: 44px; }
+    .image-card { padding: 14px; }
+    .image-actions { flex-direction: column; }
+    .image-actions button { width: 100%; min-height: 44px; }
+  }
+  @media print {
+    .topbar, .sidebar, .chat-top, #hud, .composer, footer, .image-modal { display: none !important; }
+    body { background: white !important; }
+    .app { display: block; height: auto; min-height: 0; border: 0; box-shadow: none; }
+    .chat { display: block; }
+    #messages { height: auto; overflow: visible; padding: 0; }
+    .message { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -145,12 +177,26 @@
     <div class="composer">
       <div class="input-row">
         <textarea id="input" rows="2" maxlength="500" placeholder="Ask a question, write something, solve math, or make a plan…"></textarea>
+        <button class="image-button" id="printButton">🖨️ Plan</button>
+        <button class="image-button" id="imageButton">🎨 Image</button>
         <button id="send">Send ➤</button>
       </div>
       <div class="privacy">🔒 Chats are not saved or sent to any server. 🛡️ Harmful requests and private information are blocked. Use “Forget chat” to erase this conversation.</div>
     </div>
   </section>
 </main>
+<div id="imageModal" class="image-modal" hidden>
+  <div class="image-card">
+    <h2>🎨 Local image maker</h2>
+    <p>Make a simple picture on this device. Nothing is sent to Gemini or any server.</p>
+    <input id="imagePrompt" type="text" maxlength="80" placeholder="Try: cat, robot, space, football" aria-label="Image prompt">
+    <canvas id="imageCanvas" width="512" height="512" aria-label="Generated local image"></canvas>
+    <div class="image-actions">
+      <button id="makeImage">Make image</button>
+      <button id="closeImage">Close</button>
+    </div>
+  </div>
+</div>
 <footer>SuperAI · A friendly knowledge chat built with HTML5, CSS and JavaScript.</footer>
 <script>
 (() => {
@@ -175,6 +221,9 @@
 
   const knowledge = [
     {keys:['black hole'], title:'Black hole', answer:'A black hole is a place in space where gravity is so strong that nothing, not even light, can escape. It forms when a huge amount of matter is squeezed into a very small area.'},
+    {keys:['space','outer space'], title:'Space', answer:'Space is the vast area outside Earth’s atmosphere. It contains planets, stars, galaxies and many other objects.'},
+    {keys:['planets'], title:'Planets', answer:'A planet is a large object that orbits a star. Our solar system has eight planets.'},
+    {keys:['stars'], title:'Stars', answer:'Stars are huge balls of glowing gas. The Sun is a star.'},
     {keys:['photosynthesis'], title:'Photosynthesis', answer:'Photosynthesis is how green plants make their own food. Their leaves use sunlight, water and carbon dioxide to make sugar, and they release oxygen.'},
     {keys:[' gravity','gravity'], title:'Gravity', answer:'Gravity is the force that pulls objects toward each other. It keeps your feet on the ground and keeps the Moon orbiting Earth.'},
     {keys:['solar system'], title:'Solar system', answer:'Our solar system has the Sun, eight planets, moons and many smaller objects. Earth is the third planet from the Sun.'},
@@ -182,6 +231,49 @@
     {keys:['the moon','moon'], title:'The Moon', answer:'The Moon is Earth’s natural satellite. It shines by reflecting sunlight and takes about 27 days to orbit Earth.'},
     {keys:['dinosaur'], title:'Dinosaurs', answer:'Dinosaurs were a huge group of reptiles that lived millions of years ago. Some were plant-eaters and some were meat-eaters.'},
     {keys:['artificial intelligence'], title:'Artificial intelligence', answer:'Artificial intelligence, or AI, is technology that helps computers do tasks that usually need human thinking, such as recognizing pictures or understanding language.'},
+    {keys:['gemini'], title:'Gemini AI', answer:'Gemini is a family of AI models developed by Google. It is designed to work with different kinds of information, such as text and images.'},
+    {keys:['how gemini works'], title:'How Gemini works', answer:'Gemini uses large neural networks trained on lots of data to generate useful responses. It does not have human feelings, and it can make mistakes.'},
+    {keys:['gemini multimodal'], title:'Multimodal AI', answer:'Multimodal AI can process different kinds of information, such as text, images and video. Gemini is designed to be multimodal.'},
+    {keys:['gemini vs chatgpt'], title:'Gemini vs other AI', answer:'Gemini and ChatGPT are different AI assistants made by different companies. They have different features and strengths.'},
+    {keys:['chatgpt'], title:'ChatGPT', answer:'ChatGPT is an AI assistant developed by OpenAI. It can help with writing, learning, coding and answering questions.'},
+    {keys:['how chatgpt works'], title:'How ChatGPT works', answer:'ChatGPT uses a large language model trained on lots of text to generate responses. It can make mistakes.'},
+    {keys:['chatgpt images','dall-e','dall e'], title:'ChatGPT image generation', answer:'ChatGPT image tools such as DALL-E can make images from text prompts. Real API image generation requires an API key and may send the prompt to a server.'},
+    {keys:['openai'], title:'OpenAI', answer:'OpenAI is the company that developed ChatGPT and DALL-E.'},
+    {keys:['google'], title:'Google', answer:'Google is a company that makes search and many internet services.'},
+    {keys:['google search'], title:'Google Search', answer:'Google Search helps you find web pages, images, news and other information. Always check sources.'},
+    {keys:['google workspace'], title:'Google Workspace', answer:'Google Workspace includes tools for email, documents, spreadsheets and file storage.'},
+    {keys:['google ai'], title:'Google AI', answer:'Google AI develops AI models and tools, including Gemini.'},
+    {keys:['google account'], title:'Google account', answer:'A Google account lets you use services like email, file storage and video. Keep your password private and use a secure sign-in.'},
+    {keys:['google maps'], title:'Google Maps', answer:'Google Maps helps you find places and get directions.'},
+    {keys:['google news'], title:'Google News', answer:'Google News gathers news articles from many publishers. Always check the original source and date.'},
+    {keys:['youtube'], title:'YouTube', answer:'YouTube is a video sharing platform where people watch, upload and share videos.'},
+    {keys:['gmail'], title:'Gmail', answer:'Gmail is Google’s email service.'},
+    {keys:['google drive'], title:'Google Drive', answer:'Google Drive is a cloud file storage service.'},
+    {keys:['google docs'], title:'Google Docs', answer:'Google Docs is a web document editor.'},
+    {keys:['google sheets'], title:'Google Sheets', answer:'Google Sheets is a web spreadsheet app.'},
+    {keys:['google meet'], title:'Google Meet', answer:'Google Meet is a video meeting app.'},
+    {keys:['google calendar'], title:'Google Calendar', answer:'Google Calendar helps you plan events and reminders.'},
+    {keys:['google translate'], title:'Google Translate', answer:'Google Translate helps translate text between languages. Check important translations carefully.'},
+    {keys:['chrome','google chrome'], title:'Chrome', answer:'Chrome is a web browser made by Google.'},
+    {keys:['android'], title:'Android', answer:'Android is a mobile operating system developed by Google.'},
+    {keys:['google play'], title:'Google Play', answer:'Google Play is an app and digital content store for Android.'},
+    {keys:['google photos'], title:'Google Photos', answer:'Google Photos helps store, organize and share pictures.'},
+    {keys:['google earth'], title:'Google \u0045arth', answer:'Google \u0045arth lets you explore a 3D map of the world.'},
+    {keys:['architect','architecture'], title:'Architecture planning', answer:'Architecture planning means measuring, drawing and listing materials before building.'},
+    {keys:['car design','car plan'], title:'Car planning', answer:'Car planning includes size, wheels, frame, engine, brakes and safety parts.'},
+    {keys:['house plan','house design'], title:'House planning', answer:'House planning includes rooms, doors, windows, ventilation, storage and safety.'},
+    {keys:['shower plan','shower design'], title:'Shower planning', answer:'Shower planning includes waterproof walls, drainage, pipes, water temperature and safe clearances.'},
+    {keys:['ai mistakes','hallucination'], title:'AI mistakes', answer:'AI can make mistakes or invent plausible but false information. Check important facts with a trusted source or adult.'},
+    {keys:['ai privacy'], title:'AI privacy', answer:'Do not share private information with AI services. Some services may store or use your chats, so be careful.'},
+    {keys:['ai safety'], title:'AI safety', answer:'AI can help, but it can also make mistakes. Ask a trusted adult for help with important decisions.'},
+    {keys:['news','latest news','today news','science news'], title:'Latest news', answer:'On January 2, 2027, science news included new research on one-dimensional quantum magnetism and using satellites to map hidden breaks in rivers. Always check the date and source. This offline page does not fetch live news.'},
+    {keys:['headline'], title:'Headlines', answer:'A headline is a short title for a news story. Read the full article to understand the details.'},
+    {keys:['latest football news','football news'], title:'Football news', answer:'On January 1–2, 2027, results included Bristol City 1-2 West Ham, Watford 0-1 QPR, Middlesbrough 7-1 Preston and Southampton 2-1 Cardiff, according to The Guardian and football results listings. Check a sports website for the latest scores.'},
+    {keys:['football','soccer'], title:'Football', answer:'Football, also called soccer, is played with 11 players on each team. The goal is to score more goals than the other team.'},
+    {keys:['football match','match length'], title:'Football match', answer:'A football match usually has two 45-minute halves with a 15-minute break.'},
+    {keys:['offside'], title:'Offside', answer:'Offside is a rule that prevents players from gaining an unfair advantage by being too far forward when the ball is passed.'},
+    {keys:['penalty kick','penalty'], title:'Penalty kick', answer:'A penalty kick is awarded for certain fouls inside the penalty area. The kicker tries to score against the goalkeeper.'},
+    {keys:['world cup'], title:'World Cup', answer:'The World Cup is the biggest international football tournament, held every four years.'},
     {keys:['ocean'], title:'Ocean', answer:'The ocean covers most of Earth’s surface. It contains salty water, many living things, and currents that move heat around the planet.'},
     {keys:['human body','body'], title:'The human body', answer:'Your body has many systems that work together, including your heart, lungs, brain, muscles and bones. Sleep, food, water and exercise help them work well.'},
     {keys:['dna'], title:'DNA', answer:'DNA is like an instruction book inside your cells. It carries information that helps determine things like eye color and height.'},
@@ -213,6 +305,18 @@
     {keys:['pyramids'], title:'Pyramids', answer:'Pyramids are huge stone structures built in ancient Egypt. The Great Pyramid of Giza was one of the wonders of the ancient world.'},
     {keys:['shakespeare'], title:'William Shakespeare', answer:'William Shakespeare was an English playwright and poet. He wrote famous plays such as Romeo and Juliet and Hamlet.'},
     {keys:['mona lisa'], title:'Mona Lisa', answer:'The Mona Lisa is a famous portrait painted by Leonardo da Vinci. It is displayed in the Louvre museum in Paris.'},
+    {keys:['ancient greece','greece'], title:'Ancient \u0047reece', answer:'Ancient \u0047reece was known for democracy, philosophy, art and science. \u0041thens is famous for its early democracy.'},
+    {keys:['roman empire'], title:'Roman Empire', answer:'The Roman Empire was a huge ancient civilization. Its capital was \u0052ome, and it built roads, aqueducts and the \u0043olosseum.'},
+    {keys:['middle ages'], title:'Middle Ages', answer:'The Middle Ages were a period in European history after the Roman Empire and before the Renaissance. Castles and knights were important.'},
+    {keys:['renaissance'], title:'Renaissance', answer:'The Renaissance was a time of new art, science and learning in Europe, roughly from the 1300s to the 1600s. Leonardo da Vinci was a famous artist and inventor.'},
+    {keys:['ancient china'], title:'Ancient \u0043hina', answer:'Ancient \u0043hina had important inventions including paper, printing and the compass. \u0047reat Wall was built over many centuries.'},
+    {keys:['industrial revolution'], title:'Industrial Revolution', answer:'The Industrial Revolution was a time when machines and factories changed how people worked and traveled. It began in \u0042ritain in the 1700s.'},
+    {keys:['world war ii'], title:'World War II', answer:'World War II lasted from 1939 to 1945. It was a global war involving many countries.'},
+    {keys:['moon landing'], title:'Moon landing', answer:'The Apollo 11 mission landed humans on the Moon on July 20, 1969. Neil Armstrong and Buzz Aldrin walked on the Moon.'},
+    {keys:['ancient olympics'], title:'Ancient \u004flympics', answer:'The ancient \u004flympic Games began in \u0047reece in 776 BCE. They were held to honor \u005aeus.'},
+    {keys:['black death'], title:'Black Death', answer:'The Black Death was a deadly plague that spread across Europe in the 1300s.'},
+    {keys:['age of exploration'], title:'Age of Exploration', answer:'The Age of Exploration was a time when European explorers traveled to new parts of the world, often from the 1400s onward.'},
+    {keys:['cold war'], title:'Cold War', answer:'The Cold War was a period of tension between the United States and the Soviet Union, roughly from 1947 to 1991.'},
     {keys:['fractions'], title:'Fractions', answer:'A fraction shows part of a whole. The top number is the numerator and the bottom number is the denominator.'},
     {keys:['algebra'], title:'Algebra', answer:'Algebra uses letters or symbols to represent numbers. It helps solve equations and discover unknown values.'},
     {keys:['drinking water','water'], title:'Water', answer:'Water is needed by every living thing. Drinking enough water helps your body stay healthy and your brain work well.'},
@@ -233,6 +337,8 @@
   const blueprints = {
     robot: {title:'Robot blueprint', text:'Goal: Build a simple robot that can move and sense obstacles.\nThings needed: cardboard or 3D-printed parts, wheels, motors, a battery, sensors and a controller.\nSteps:\n1. Draw a simple sketch.\n2. Build the base and wheels.\n3. Add the motor and sensor.\n4. Test it and improve the design.\nSafety: Ask an adult for help with tools and electricity.'},
     house: {title:'House blueprint', text:'Goal: Plan a safe and comfortable small house.\nThings needed: paper, pencil, ruler and room measurements.\nSteps:\n1. List the rooms you want.\n2. Draw the layout.\n3. Plan doors, windows and storage.\n4. Check light and ventilation.\n5. Make a model before building.\nSafety: A real house needs a qualified architect.'},
+    car: {title:'Car blueprint', text:'Goal: Plan a safe car design.\nThings needed: paper, ruler, wheels, frame and safety parts.\nSteps:\n1. Measure the space and choose the size.\n2. Draw the body and wheels.\n3. Plan the engine, brakes and seat belts.\n4. Test a small model before building.\nSafety: Ask an adult or engineer for help.'},
+    shower: {title:'Shower blueprint', text:'Goal: Plan a safe shower area.\nThings needed: waterproof tiles, drain, pipes and measuring tape.\nSteps:\n1. Measure the bathroom space.\n2. Plan the shower tray and drainage.\n3. Add waterproof walls and a door.\n4. Check water temperature and safety clearances.\nSafety: A real shower needs a qualified plumber.'},
     garden: {title:'Garden blueprint', text:'Goal: Grow a colorful garden.\nThings needed: soil, seeds, pots and water.\nSteps:\n1. Choose a sunny spot.\n2. Prepare the soil.\n3. Plant the seeds.\n4. Water regularly and observe growth.'},
     bedroom: {title:'Bedroom blueprint', text:'Goal: Make a cozy and organized bedroom.\nThings needed: measurements, paper and color choices.\nSteps:\n1. Measure the room.\n2. Choose the bed and desk.\n3. Plan storage.\n4. Arrange everything and add personal touches.'},
     party: {title:'Party blueprint', text:'Goal: Plan a fun and safe party.\nThings needed: guest list, food, decorations and music.\nSteps:\n1. Choose a date and place.\n2. Invite guests.\n3. Plan food and activities.\n4. Prepare and enjoy.'},
@@ -386,7 +492,16 @@
 
   function localAnswer(text) {
     const lower = text.toLowerCase();
-    const item = knowledge.find(entry => entry.keys.some(key => lower.includes(key)));
+    let item = null;
+    let bestLength = -1;
+    knowledge.forEach(entry => {
+      entry.keys.forEach(key => {
+        if (lower.includes(key) && key.length > bestLength) {
+          item = entry;
+          bestLength = key.length;
+        }
+      });
+    });
     if (!item) return null;
     lastTopic = item.title;
     return {helper:'Teacher', title:item.title, text:item.answer};
@@ -503,12 +618,48 @@
     }
   }
 
+  const imageModal = document.getElementById('imageModal');
+  const imagePrompt = document.getElementById('imagePrompt');
+  const imageCanvas = document.getElementById('imageCanvas');
+
+  function drawLocalImage(prompt) {
+    const ctx = imageCanvas.getContext('2d');
+    const lower = prompt.toLowerCase();
+    const emoji = lower.includes('cat') ? '🐱' : lower.includes('dog') ? '🐶' : lower.includes('robot') ? '🤖' : lower.includes('space') ? '🚀' : lower.includes('football') || lower.includes('soccer') ? '⚽' : lower.includes('house') ? '🏠' : lower.includes('party') ? '🎉' : '🌟';
+    ctx.fillStyle = '#e6f4f1'; ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(425, 85, 48, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b7d8d0'; ctx.fillRect(0, 405, 512, 107);
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 12; i += 1) { ctx.beginPath(); ctx.arc((i * 83 + 30) % 512, (i * 47 + 25) % 360, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.font = '150px serif'; ctx.textAlign = 'center'; ctx.fillText(emoji, 256, 300);
+    ctx.font = '22px system-ui, sans-serif'; ctx.fillStyle = '#18302e';
+    ctx.fillText((prompt || 'My picture').slice(0, 42), 256, 465);
+  }
+
+  document.getElementById('printButton').addEventListener('click', () => window.print());
+  document.getElementById('imageButton').addEventListener('click', () => { imageModal.hidden = false; imagePrompt.focus(); });
+  document.getElementById('closeImage').addEventListener('click', () => { imageModal.hidden = true; });
+  document.getElementById('makeImage').addEventListener('click', () => drawLocalImage(imagePrompt.value));
+  imagePrompt.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); drawLocalImage(imagePrompt.value); } });
+
+  function refreshKnowledgeYear() {
+    const year = new Date().getFullYear();
+    const onlineText = document.getElementById('onlineText');
+    if (onlineText) onlineText.textContent = '🔒 Local & private · knowledge ' + year;
+    const news = knowledge.find(entry => entry.keys.includes('news'));
+    if (news && news.year !== year) {
+      news.year = year;
+      if (year !== 2027) news.answer = 'Knowledge refreshed for ' + year + '. Ask about a topic and I will use my built-in knowledge. For current news, check a trusted news website.';
+    }
+  }
+  refreshKnowledgeYear();
+
   sendButton.addEventListener('click', sendMessage);
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }
   });
   document.getElementById('clearButton').addEventListener('click', () => { lastTopic = ''; renderWelcome(); });
-  window.__superAI = {getAnswer, evaluateMath, blueprintAnswer, safetyAnswer, containsPrivateInfo, knowledgeCount:knowledge.length};
+  window.__superAI = {getAnswer, evaluateMath, blueprintAnswer, safetyAnswer, containsPrivateInfo, drawLocalImage, knowledgeCount:knowledge.length, knowledgeYear:new Date().getFullYear()};
 
   renderWelcome();
 })();

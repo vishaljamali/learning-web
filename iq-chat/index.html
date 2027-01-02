@@ -231,8 +231,54 @@
     {id:27, level:'hard', category:'Logic', text:'Three boxes are labeled Apples, Oranges and Mixed. Every label is wrong. You pick one apple from the box labeled Mixed. Which box must contain only oranges?', accept:['box labeled apples','the apples box','apples box','apples'], explanation:'The Mixed box has apples. The Oranges box cannot be oranges or apples, so it is Mixed. The Apples box must be oranges.'},
     {id:28, level:'hard', category:'Letters', text:'What comes next: A, C, F, J, ...?', accept:['O','o','15','15th','O 15th'], explanation:'The letter gaps grow: +2, +3, +4, then +5. J + 5 = O.'},
     {id:29, level:'hard', category:'Patterns', text:'What comes next: 2, 5, 11, 23, 47, ...?', accept:['95'], explanation:'The gaps double: +3, +6, +12, +24, then +48. 47 + 48 = 95.'},
-    {id:30, level:'hard', category:'Patterns', text:'What comes next: 1, 3, 7, 15, 31, ...?', accept:['63','sixty three'], explanation:'Each number is one less than a power of 2. The next is 63.'}
+    {id:30, level:'hard', category:'Patterns', text:'What comes next: 1, 3, 7, 15, 31, ...?', accept:['63','sixty three'], explanation:'Each number is one less than a power of 2. The next is 63.'},
+    {id:31, level:'easy', category:'History', text:'In which country were the ancient Olympic Games first held?', accept:['greece','ancient greece'], explanation:'The ancient Olympic Games began in Greece in 776 BCE.'},
+    {id:32, level:'easy', category:'History', text:'Who was the first person to walk on the Moon?', accept:['neil armstrong','armstrong'], explanation:'Neil Armstrong walked on the Moon during Apollo 11 in 1969.'},
+    {id:33, level:'medium', category:'History', text:'Which ancient civilization built the Colosseum?', accept:['roman','romans','roman empire'], explanation:'The Colosseum was built by the Roman Empire.'},
+    {id:34, level:'medium', category:'History', text:'In which year did World War II end?', accept:['1945'], explanation:'World War II ended in 1945.'},
+    {id:35, level:'medium', category:'History', text:'Which famous Renaissance artist painted the Mona Lisa?', accept:['leonardo da vinci','leonardo','da vinci'], explanation:'Leonardo da Vinci painted the Mona Lisa.'},
+    {id:36, level:'hard', category:'History', text:'Which ancient civilization used hieroglyphs?', accept:['egypt','ancient egypt','egyptians'], explanation:'Ancient Egypt used a writing system called hieroglyphs.'},
+    {id:37, level:'hard', category:'History', text:'Which war began in 1939?', accept:['world war ii','world war 2','wwii','ww2'], explanation:'World War II began in 1939.'},
+    {id:38, level:'hard', category:'History', text:'Which ancient Greek city-state is famous for early democracy?', accept:['athens'], explanation:'Athens is famous for its early form of democracy.'},
+    {id:39, level:'hard', category:'History', text:'Which mission landed humans on the Moon in 1969?', accept:['apollo 11','apollo eleven'], explanation:'Apollo 11 landed humans on the Moon in 1969.'},
+    {id:40, level:'hard', category:'History', text:'Which empire built roads and aqueducts and had its capital at Rome?', accept:['roman empire','rome','romans'], explanation:'The Roman Empire built roads and aqueducts and had its capital at Rome.'}
   ];
+
+  const knowledge = [
+    {keys:['black hole'], title:'Black hole', answer:'A black hole is a place in space where gravity is so strong that nothing, not even light, can escape.'},
+    {keys:['photosynthesis'], title:'Photosynthesis', answer:'Photosynthesis is how green plants use sunlight, water and carbon dioxide to make food and release oxygen.'},
+    {keys:['gravity'], title:'Gravity', answer:'Gravity is the force that pulls objects toward each other. It keeps your feet on the ground and keeps planets in orbit.'},
+    {keys:['solar system'], title:'Solar system', answer:'Our solar system has the Sun, eight planets, moons and smaller objects. Earth is the third planet from the Sun.'},
+    {keys:['mars'], title:'Mars', answer:'Mars is called the Red Planet because iron in its soil can rust. It has volcanoes, valleys and polar ice caps.'},
+    {keys:['the moon','moon'], title:'The Moon', answer:'The Moon is Earth’s natural satellite. It shines by reflecting sunlight and takes about 27 days to orbit Earth.'},
+    {keys:['dinosaur'], title:'Dinosaurs', answer:'Dinosaurs were a huge group of reptiles that lived millions of years ago. Some ate plants and some ate meat.'},
+    {keys:['artificial intelligence'], title:'Artificial intelligence', answer:'Artificial intelligence, or AI, is technology that helps computers do tasks that usually need human thinking.'},
+    {keys:['ocean'], title:'Ocean', answer:'The ocean covers most of Earth’s surface and contains salty water, many living things and currents that move heat.'},
+    {keys:['human body','body'], title:'The human body', answer:'Your body has systems that work together, including your heart, lungs, brain, muscles and bones.'},
+    {keys:['dna'], title:'DNA', answer:'DNA is like an instruction book inside your cells. It carries information that helps determine things like eye color.'},
+    {keys:['electricity'], title:'Electricity', answer:'Electricity is the movement of tiny charged particles called electrons. It powers lights, phones and many machines.'},
+    {keys:['internet'], title:'The internet', answer:'The internet connects computers around the world so they can share information through networks and cables or radio signals.'},
+    {keys:['universe'], title:'The universe', answer:'The universe includes all space, time, matter and energy. Scientists think it began about 13.8 billion years ago.'},
+    {keys:['history'], title:'History', answer:'History is the study of past events. It helps us understand how people, countries and inventions changed over time.'},
+    {keys:['ancient greece'], title:'Ancient Greece', answer:'Ancient Greece was known for democracy, philosophy, art and science. Athens is famous for its early democracy.'},
+    {keys:['roman empire'], title:'Roman Empire', answer:'The Roman Empire was a huge ancient civilization. Its capital was Rome, and it built roads, aqueducts and the Colosseum.'},
+    {keys:['middle ages'], title:'Middle Ages', answer:'The Middle Ages were a period in European history after the Roman Empire and before the Renaissance. Castles and knights were important.'},
+    {keys:['renaissance'], title:'Renaissance', answer:'The Renaissance was a time of new art, science and learning in Europe, roughly from the 1300s to the 1600s.'},
+    {keys:['ancient china'], title:'Ancient China', answer:'Ancient China had important inventions including paper, printing and the compass. The Great Wall was built over many centuries.'},
+    {keys:['industrial revolution'], title:'Industrial Revolution', answer:'The Industrial Revolution was a time when machines and factories changed how people worked and traveled. It began in Britain in the 1700s.'},
+    {keys:['world war ii'], title:'World War II', answer:'World War II lasted from 1939 to 1945. It was a global war involving many countries.'},
+    {keys:['moon landing'], title:'Moon landing', answer:'The Apollo 11 mission landed humans on the Moon on July 20, 1969. Neil Armstrong and Buzz Aldrin walked on the Moon.'},
+    {keys:['ancient olympics'], title:'Ancient Olympics', answer:'The ancient Olympic Games began in Greece in 776 BCE. They were held to honor Zeus.'},
+    {keys:['black death'], title:'Black Death', answer:'The Black Death was a deadly plague that spread across Europe in the 1300s.'},
+    {keys:['age of exploration'], title:'Age of Exploration', answer:'The Age of Exploration was a time when European explorers traveled to new parts of the world, often from the 1400s onward.'},
+    {keys:['cold war'], title:'Cold War', answer:'The Cold War was a period of tension between the United States and the Soviet Union, roughly from 1947 to 1991.'}
+  ];
+
+  function knowledgeAnswer(text) {
+    const lower = text.toLowerCase();
+    const item = knowledge.find(entry => entry.keys.some(key => lower.includes(key)));
+    return item ? {title:item.title, text:item.answer} : null;
+  }
 
   function normalize(value) {
     return value.toLowerCase().trim().replace(/[?.!,]/g, '').replace(/\s+/g, ' ');
@@ -285,7 +331,7 @@
     const title = document.createElement('h2'); title.textContent = 'What is your IQ?';
     const description = document.createElement('p'); description.textContent = 'Chat with IQ Chat. I will ask adaptive questions and give a fun score. This is not a real IQ test.';
     const grid = document.createElement('div'); grid.className = 'suggestions';
-    ['Start 10-question test','Quick 5','How it works'].forEach(text => {
+    ['Start 10-question test','Quick 5','What is ancient \u0047reece?'].forEach(text => {
       const button = document.createElement('button'); button.className = 'suggestion'; button.textContent = text;
       button.addEventListener('click', () => { addMessage('user', text); handleCommand(text); });
       grid.appendChild(button);
@@ -348,6 +394,11 @@
 
   function handleCommand(text) {
     const lower = text.toLowerCase();
+    const knowledge = knowledgeAnswer(text);
+    if (knowledge) {
+      addMessage('assistant', knowledge.text, {title:knowledge.title, helper:'Knowledge'});
+      return;
+    }
     if (lower.includes('how')) {
       addMessage('assistant', 'I ask a short set of questions. Correct answers make them harder; wrong answers make them easier. Type your answers in the chat. Your fun score is just for entertainment.');
       return;
@@ -375,6 +426,7 @@
     startTest,
     handleAnswer,
     questionCount:questions.length,
+    knowledgeCount:knowledge.length,
     getState:() => ({started:state.started, finished:state.finished, total:state.total, index:state.index, score:state.score, difficulty:state.difficulty, awaitingAnswer:state.awaitingAnswer, waiting:state.waiting, current:state.current ? {text:state.current.text, accept:state.current.accept} : null})
   };
   renderWelcome();
