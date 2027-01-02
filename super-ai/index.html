@@ -132,6 +132,11 @@
   .image-actions button { border: 1px solid #bdD2ce; border-radius: 11px; padding: 10px 14px; font-weight: 800; }
   #makeImage { background: var(--teal); color: white; border-color: var(--teal); }
   #closeImage { background: white; color: var(--teal-dark); }
+  #addChannel { background: var(--teal); color: white; border-color: var(--teal); }
+  #channelStatus { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  #channelList { margin-top: 10px; padding-left: 20px; }
+  #channelList li { margin: 8px 0; overflow-wrap: anywhere; }
+  #channelList a { font-weight: 700; }
   @media (max-width:600px) {
     .input-row { flex-direction: column; align-items: stretch; }
     .image-button, #send { width: 100%; min-height: 44px; }
@@ -177,6 +182,7 @@
     <div class="composer">
       <div class="input-row">
         <textarea id="input" rows="2" maxlength="500" placeholder="Ask a question, write something, solve math, or make a plan…"></textarea>
+        <button class="image-button" id="youtubeButton">▶ Channels</button>
         <button class="image-button" id="printButton">🖨️ Plan</button>
         <button class="image-button" id="imageButton">🎨 Image</button>
         <button id="send">Send ➤</button>
@@ -185,6 +191,19 @@
     </div>
   </section>
 </main>
+<div id="youtubeModal" class="image-modal" hidden>
+  <div class="image-card">
+    <h2>▶ YouTube channel watchlist</h2>
+    <p>Save channel links in this page. No videos are downloaded or recorded.</p>
+    <input id="channelUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/@channel" aria-label="YouTube channel URL">
+    <div class="image-actions">
+      <button id="addChannel">Add channel</button>
+      <button id="closeYoutube">Close</button>
+    </div>
+    <div id="channelStatus" role="status"></div>
+    <ul id="channelList"></ul>
+  </div>
+</div>
 <div id="imageModal" class="image-modal" hidden>
   <div class="image-card">
     <h2>🎨 Local image maker</h2>
@@ -639,6 +658,43 @@
   const imageModal = document.getElementById('imageModal');
   const imagePrompt = document.getElementById('imagePrompt');
   const imageCanvas = document.getElementById('imageCanvas');
+
+  const youtubeModal = document.getElementById('youtubeModal');
+  const channelUrl = document.getElementById('channelUrl');
+  const channelList = document.getElementById('channelList');
+  const channelStatus = document.getElementById('channelStatus');
+  const channels = [];
+
+  function renderChannels() {
+    channelList.replaceChildren();
+    if (!channels.length) {
+      const empty = document.createElement('li'); empty.textContent = 'No channels yet.';
+      channelList.appendChild(empty); return;
+    }
+    channels.forEach(url => {
+      const item = document.createElement('li');
+      const link = document.createElement('a'); link.href = url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = url;
+      item.appendChild(link); channelList.appendChild(item);
+    });
+  }
+
+  function addChannel() {
+    const url = channelUrl.value.trim();
+    let valid = false;
+    try {
+      const parsed = new URL(url);
+      valid = (parsed.protocol === 'https:' || parsed.protocol === 'http:') && (parsed.hostname === 'youtube.com' || parsed.hostname.endsWith('.youtube.com') || parsed.hostname === 'youtu.be');
+    } catch (error) {}
+    if (!valid) { channelStatus.textContent = 'Enter a valid YouTube channel link.'; return; }
+    if (!channels.includes(url)) channels.push(url);
+    channelUrl.value = ''; channelStatus.textContent = 'Channel added. No videos were downloaded.'; renderChannels();
+  }
+
+  document.getElementById('youtubeButton').addEventListener('click', () => { youtubeModal.hidden = false; renderChannels(); channelUrl.focus(); });
+  document.getElementById('closeYoutube').addEventListener('click', () => { youtubeModal.hidden = true; });
+  document.getElementById('addChannel').addEventListener('click', addChannel);
+  channelUrl.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addChannel(); } });
+  renderChannels();
 
   function drawLocalImage(prompt) {
     const ctx = imageCanvas.getContext('2d');
