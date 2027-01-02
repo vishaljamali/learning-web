@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuperAI — Ask me anything</title>
+<style>
+  :root {
+    --teal: #0f766e;
+    --teal-dark: #0b5550;
+    --teal-soft: #e6f4f1;
+    --ink: #18302e;
+    --muted: #647774;
+    --line: #d8e5e2;
+    --paper: #ffffff;
+    --bg: #f4f8f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--bg);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--teal); }
+  .topbar {
+    max-width: 960px; margin: 0 auto; padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 18px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+    color: white; background: var(--teal); font-size: 22px;
+  }
+  .hub-link { text-decoration: none; font-weight: 700; font-size: 14px; }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 24px 40px; }
+  .intro { text-align: center; padding: 18px 0 24px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
+    background: var(--teal-soft); color: var(--teal-dark); font-size: 12px; font-weight: 800;
+  }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.08; margin: 15px 0 10px; letter-spacing: -1.5px; }
+  .intro p { max-width: 650px; margin: 0 auto; color: var(--muted); font-size: 16px; }
+  .helpers { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+  .helper-pill {
+    padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px;
+    background: white; color: var(--teal-dark); font-size: 12px; font-weight: 700;
+  }
+  .chat-panel {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    box-shadow: 0 12px 36px rgba(24,48,46,.07); overflow: hidden;
+  }
+  .chat-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: #fbfdfc;
+  }
+  .online { display: flex; align-items: center; gap: 8px; color: var(--teal-dark); font-size: 13px; font-weight: 800; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); }
+  .clear { border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 6px; }
+  .clear:hover { color: var(--teal-dark); }
+  #messages { height: 480px; overflow-y: auto; padding: 22px; scroll-behavior: smooth; }
+  .welcome { text-align: center; padding: 22px 8px; }
+  .welcome-icon { font-size: 42px; }
+  .welcome h2 { margin: 10px 0 6px; font-size: 25px; }
+  .welcome p { margin: 0 auto 20px; max-width: 520px; color: var(--muted); font-size: 14px; }
+  .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; text-align: left; }
+  .suggestion {
+    border: 1px solid var(--line); background: #f8fbfa; color: var(--ink); border-radius: 13px;
+    padding: 11px 12px; font-size: 13px; font-weight: 700; transition: background .15s, border-color .15s;
+  }
+  .suggestion:hover { background: var(--teal-soft); border-color: #9fc9c2; }
+  .message { display: flex; gap: 10px; margin: 0 0 18px; align-items: flex-start; }
+  .message.user { justify-content: flex-end; }
+  .avatar {
+    flex: 0 0 32px; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--teal-soft); color: var(--teal-dark); font-size: 15px; font-weight: 900;
+  }
+  .message.user .avatar { background: #e8eef0; color: #425c5a; order: 2; }
+  .bubble {
+    max-width: 78%; padding: 12px 15px; border-radius: 16px; background: #f7faf9;
+    border: 1px solid var(--line); white-space: pre-line; overflow-wrap: anywhere;
+  }
+  .message.user .bubble { background: var(--teal); color: white; border-color: var(--teal); order: 1; }
+  .bubble-title { display: block; font-weight: 800; margin-bottom: 5px; color: var(--teal-dark); }
+  .message.user .bubble-title { color: white; }
+  .helper-label { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .3px; }
+  .message.user .helper-label { color: #d7f3ef; }
+  .source { display: inline-block; margin-top: 9px; font-size: 12px; font-weight: 800; }
+  .typing { display: inline-flex; gap: 5px; padding: 5px 2px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #8aa5a0; animation: blink 1s infinite alternate; }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { to { opacity: .25; transform: translateY(-3px); } }
+  .composer { border-top: 1px solid var(--line); padding: 14px 16px 12px; background: #fbfdfc; }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  #input {
+    flex: 1; min-height: 48px; max-height: 130px; resize: vertical; padding: 12px 14px;
+    border: 1px solid #bdD2ce; border-radius: 13px; background: white; color: var(--ink); outline: none;
+  }
+  #input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  #send {
+    border: 0; border-radius: 13px; padding: 13px 18px; background: var(--teal); color: white;
+    font-weight: 800; box-shadow: 0 4px 0 var(--teal-dark); white-space: nowrap;
+  }
+  #send:hover { background: #0d6b64; }
+  #send:disabled { opacity: .55; cursor: wait; }
+  .privacy { margin: 10px 2px 0; color: var(--muted); font-size: 11px; text-align: center; }
+  footer { max-width: 960px; margin: 0 auto; padding: 0 24px 28px; color: var(--muted); font-size: 12px; text-align: center; }
+  @media (max-width: 600px) {
+    .topbar, main { padding-left: 15px; padding-right: 15px; }
+    #messages { height: 500px; padding: 15px; }
+    .suggestions { grid-template-columns: 1fr; }
+    .bubble { max-width: 85%; }
+    .input-row { flex-direction: column; align-items: stretch; }
+    #send { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">✦</span><span>SuperAI</span></div>
+  <a class="hub-link" href="../index.html">← All projects</a>
+</header>
+<main>
+  <section class="intro">
+    <span class="eyebrow">✦ LOTS OF KNOWLEDGE · ONE SMART CHAT</span>
+    <h1>Ask me anything.</h1>
+    <p>SuperAI can explain big topics, write stories, solve math, make plans, create blueprints for anything, and tell jokes. Just ask in your own words.</p>
+  </section>
+  <div class="helpers" aria-label="AI helpers">
+    <span class="helper-pill">🧠 Thinker · facts</span>
+    <span class="helper-pill">✍️ Writer · stories</span>
+    <span class="helper-pill">💡 Teacher · simple answers</span>
+    <span class="helper-pill">📅 Planner · study plans</span>
+    <span class="helper-pill">📐 Blueprints · for everything</span>
+  </div>
+  <section class="chat-panel" aria-label="SuperAI chat">
+    <div class="chat-top">
+      <div class="online"><span class="dot"></span><span id="onlineText">🔒 Local &amp; private · chats stay here</span></div>
+      <div class="online" style="color:#0b5550">🛡️ Safety mode ON</div>
+      <button class="clear" id="clearButton">Forget chat</button>
+    </div>
+    <div id="messages" aria-live="polite"></div>
+    <div class="composer">
+      <div class="input-row">
+        <textarea id="input" rows="2" maxlength="500" placeholder="Ask a question, write something, solve math, or make a plan…"></textarea>
+        <button id="send">Send ➤</button>
+      </div>
+      <div class="privacy">🔒 Chats are not saved or sent to any server. 🛡️ Harmful requests and private information are blocked. Use “Forget chat” to erase this conversation.</div>
+    </div>
+  </section>
+</main>
+<footer>SuperAI · A friendly knowledge chat built with HTML5, CSS and JavaScript.</footer>
+<script>
+(() => {
+  'use strict';
+
+  const messages = document.getElementById('messages');
+  const input = document.getElementById('input');
+  const sendButton = document.getElementById('send');
+  let busy = false;
+  let lastTopic = '';
+
+  const suggestions = [
+    'What is a black hole?',
+    'Explain photosynthesis simply',
+    'Write a short story about a robot',
+    'Solve 25 × 4',
+    'Plan my study day',
+    'Tell me a joke',
+    'Blueprint for a robot',
+    'Blueprint for anything'
+  ];
+
+  const knowledge = [
+    {keys:['black hole'], title:'Black hole', answer:'A black hole is a place in space where gravity is so strong that nothing, not even light, can escape. It forms when a huge amount of matter is squeezed into a very small area.'},
+    {keys:['photosynthesis'], title:'Photosynthesis', answer:'Photosynthesis is how green plants make their own food. Their leaves use sunlight, water and carbon dioxide to make sugar, and they release oxygen.'},
+    {keys:[' gravity','gravity'], title:'Gravity', answer:'Gravity is the force that pulls objects toward each other. It keeps your feet on the ground and keeps the Moon orbiting Earth.'},
+    {keys:['solar system'], title:'Solar system', answer:'Our solar system has the Sun, eight planets, moons and many smaller objects. Earth is the third planet from the Sun.'},
+    {keys:['mars'], title:'Mars', answer:'Mars is called the Red Planet because iron in its soil can rust. It has volcanoes, valleys and polar ice caps.'},
+    {keys:['the moon','moon'], title:'The Moon', answer:'The Moon is Earth’s natural satellite. It shines by reflecting sunlight and takes about 27 days to orbit Earth.'},
+    {keys:['dinosaur'], title:'Dinosaurs', answer:'Dinosaurs were a huge group of reptiles that lived millions of years ago. Some were plant-eaters and some were meat-eaters.'},
+    {keys:['artificial intelligence'], title:'Artificial intelligence', answer:'Artificial intelligence, or AI, is technology that helps computers do tasks that usually need human thinking, such as recognizing pictures or understanding language.'},
+    {keys:['ocean'], title:'Ocean', answer:'The ocean covers most of Earth’s surface. It contains salty water, many living things, and currents that move heat around the planet.'},
+    {keys:['human body','body'], title:'The human body', answer:'Your body has many systems that work together, including your heart, lungs, brain, muscles and bones. Sleep, food, water and exercise help them work well.'},
+    {keys:['dna'], title:'DNA', answer:'DNA is like an instruction book inside your cells. It carries information that helps determine things like eye color and height.'},
+    {keys:['electricity'], title:'Electricity', answer:'Electricity is the movement of tiny charged particles called electrons. It powers lights, phones and many machines.'},
+    {keys:['internet'], title:'The internet', answer:'The internet connects computers around the world so they can share information. Websites and messages travel through networks and cables or radio signals.'},
+    {keys:['universe'], title:'The universe', answer:'The universe includes all space, time, matter and energy. Scientists think it began about 13.8 billion years ago.'},
+    {keys:['volcano'], title:'Volcano', answer:'A volcano is an opening in Earth’s crust where melted rock, gases and ash can come out. Melted rock below ground is called magma.'},
+    {keys:['rain'], title:'Rain', answer:'Rain forms when water vapor in the air cools and turns into tiny drops. When the drops become heavy enough, they fall as rain.'},
+    {keys:['sleep'], title:'Sleep', answer:'Sleep helps your brain and body rest and repair. Most teenagers need about 8 to 10 hours of sleep each night.'},
+    {keys:['exercise'], title:'Exercise', answer:'Exercise means moving your body. It helps your heart, muscles, bones and mood. Walking, running, swimming and dancing all count.'},
+    {keys:['capital of france'], title:'Capital of France', answer:'The capital of France is Paris. It is also a major center for art, history and culture.'},
+    {keys:['capital of japan'], title:'Capital of Japan', answer:'The capital of Japan is Tokyo. It is one of the largest cities in the world.'},
+    {keys:['capital of australia'], title:'Capital of Australia', answer:'The capital of Australia is Canberra, not Sydney.'},
+    {keys:['robot'], title:'Robots', answer:'A robot is a machine that can sense something and do a task, sometimes with computer control. Robots can help in factories, hospitals and homes.'},
+    {keys:['friendship'], title:'Friendship', answer:'Good friendship is built on kindness, honesty, listening and respect. Friends can disagree and still care about each other.'},
+    {keys:['money'], title:'Money', answer:'Money can be used to buy things and services. Saving a little regularly can help you reach a bigger goal.'},
+    {keys:['time'], title:'Time', answer:'Time moves forward and helps us measure events. Clocks and calendars help people plan their days.'},
+    {keys:['computer'], title:'Computers', answer:'A computer follows instructions to store information and solve problems. It has hardware, like the screen and keyboard, and software, like apps.'},
+    {keys:['the sun'], title:'The Sun', answer:'The Sun is a star at the center of our solar system. Its gravity keeps the planets in orbit, and its light gives Earth heat and energy.'},
+    {keys:['jupiter'], title:'Jupiter', answer:'Jupiter is the largest planet in our solar system. It is a gas giant with a big storm called the Great Red Spot.'},
+    {keys:['saturn'], title:'Saturn', answer:'Saturn is famous for its bright rings. The rings are made of many pieces of ice and rock.'},
+    {keys:['galaxy'], title:'Galaxy', answer:'A galaxy is a huge collection of stars, gas, dust and dark matter held together by gravity. Our solar system is in the Milky Way galaxy.'},
+    {keys:['cats','cat '], title:'Cats', answer:'Cats are mammals with flexible bodies and sharp senses. They communicate with sounds, body language and scent.'},
+    {keys:['dogs','dog '], title:'Dogs', answer:'Dogs are social mammals known for their strong sense of smell and loyalty. They can learn many commands and help people in many ways.'},
+    {keys:['elephant'], title:'Elephants', answer:'Elephants are the largest land animals. They use their trunks to breathe, smell, drink and grab things.'},
+    {keys:['dolphin'], title:'Dolphins', answer:'Dolphins are intelligent marine mammals. They communicate with clicks and whistles and often travel in groups.'},
+    {keys:['octopus'], title:'Octopuses', answer:'Octopuses are smart sea animals with eight arms. They can change color and squeeze through very small spaces.'},
+    {keys:['ancient egypt'], title:'Ancient Egypt', answer:'Ancient Egypt was a civilization along the Nile River. It built pyramids, temples and a writing system called hieroglyphs.'},
+    {keys:['pyramids'], title:'Pyramids', answer:'Pyramids are huge stone structures built in ancient Egypt. The Great Pyramid of Giza was one of the wonders of the ancient world.'},
+    {keys:['shakespeare'], title:'William Shakespeare', answer:'William Shakespeare was an English playwright and poet. He wrote famous plays such as Romeo and Juliet and Hamlet.'},
+    {keys:['mona lisa'], title:'Mona Lisa', answer:'The Mona Lisa is a famous portrait painted by Leonardo da Vinci. It is displayed in the Louvre museum in Paris.'},
+    {keys:['fractions'], title:'Fractions', answer:'A fraction shows part of a whole. The top number is the numerator and the bottom number is the denominator.'},
+    {keys:['algebra'], title:'Algebra', answer:'Algebra uses letters or symbols to represent numbers. It helps solve equations and discover unknown values.'},
+    {keys:['drinking water','water'], title:'Water', answer:'Water is needed by every living thing. Drinking enough water helps your body stay healthy and your brain work well.'},
+    {keys:['vitamins'], title:'Vitamins', answer:'Vitamins are nutrients your body needs in small amounts. Foods like fruits, vegetables and whole grains can provide them.'},
+    {keys:['heartbeat','heart beat'], title:'Heartbeat', answer:'Your heartbeat is your heart pumping blood around your body. Exercise and stress can change how fast it beats.'},
+    {keys:['storm'], title:'Storms', answer:'A storm can bring strong wind, heavy rain and lightning. It is safest to stay indoors and away from windows during a storm.'},
+    {keys:['wind'], title:'Wind', answer:'Wind is moving air. Air moves from areas of higher pressure to areas of lower pressure.'}
+  ];
+
+  const jokes = [
+    'Why did the computer bring a jacket? Because it left its Windows open!',
+    'What do you call a bear with no teeth? A gummy bear!',
+    'Why was the math book sad? It had too many problems.',
+    'What do clouds wear? Thunder clothes and lightning bolts!',
+    'Why did the student eat his homework? The teacher said it was a piece of cake!'
+  ];
+
+  const blueprints = {
+    robot: {title:'Robot blueprint', text:'Goal: Build a simple robot that can move and sense obstacles.\nThings needed: cardboard or 3D-printed parts, wheels, motors, a battery, sensors and a controller.\nSteps:\n1. Draw a simple sketch.\n2. Build the base and wheels.\n3. Add the motor and sensor.\n4. Test it and improve the design.\nSafety: Ask an adult for help with tools and electricity.'},
+    house: {title:'House blueprint', text:'Goal: Plan a safe and comfortable small house.\nThings needed: paper, pencil, ruler and room measurements.\nSteps:\n1. List the rooms you want.\n2. Draw the layout.\n3. Plan doors, windows and storage.\n4. Check light and ventilation.\n5. Make a model before building.\nSafety: A real house needs a qualified architect.'},
+    garden: {title:'Garden blueprint', text:'Goal: Grow a colorful garden.\nThings needed: soil, seeds, pots and water.\nSteps:\n1. Choose a sunny spot.\n2. Prepare the soil.\n3. Plant the seeds.\n4. Water regularly and observe growth.'},
+    bedroom: {title:'Bedroom blueprint', text:'Goal: Make a cozy and organized bedroom.\nThings needed: measurements, paper and color choices.\nSteps:\n1. Measure the room.\n2. Choose the bed and desk.\n3. Plan storage.\n4. Arrange everything and add personal touches.'},
+    party: {title:'Party blueprint', text:'Goal: Plan a fun and safe party.\nThings needed: guest list, food, decorations and music.\nSteps:\n1. Choose a date and place.\n2. Invite guests.\n3. Plan food and activities.\n4. Prepare and enjoy.'},
+    science: {title:'Science project blueprint', text:'Goal: Test one science question.\nThings needed: notebook, safe materials and an adult helper.\nSteps:\n1. Ask a question.\n2. Make a prediction.\n3. Test it and record results.\n4. Write a conclusion.'},
+    trip: {title:'Trip blueprint', text:'Goal: Plan a safe trip.\nThings needed: destination, dates and budget.\nSteps:\n1. Choose a place.\n2. Make a budget.\n3. Book tickets and pack.\n4. Enjoy the trip.'},
+    business: {title:'Small business blueprint', text:'Goal: Start a small business.\nThings needed: an idea, customers and a budget.\nSteps:\n1. Choose a product or service.\n2. Talk to potential customers.\n3. Make a prototype.\n4. Test and improve.'}
+  };
+
+  function blueprintAnswer(text) {
+    const lower = text.toLowerCase();
+    if (!/blue[ -]?print|design a|design for/.test(lower)) return null;
+    const topic = text.replace(/^.*blue[ -]?print\s+(for|of|on)\s*/i, '').replace(/[.?!]+$/, '') || 'your idea';
+    const key = Object.keys(blueprints).find(name => lower.includes(name));
+    if (key) return {helper:'Blueprint helper', title:blueprints[key].title, text:blueprints[key].text};
+    return {helper:'Blueprint helper', title:'Blueprint for ' + topic, text:'Goal: Understand and create ' + topic + '.\nThings needed: paper, a pencil, a list of materials and time.\nSteps:\n1. Define what ' + topic + ' should do or look like.\n2. Draw a simple sketch.\n3. List the materials you need.\n4. Make a small test version.\n5. Improve it and try again.'};
+  }
+
+  function containsPrivateInfo(text) {
+    const patterns = [
+      /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
+      /\b(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/,
+      /\b\d{3}-\d{2}-\d{4}\b/,
+      /\b(?:my name is|my address is|my phone(?: number)? is|my password is|my email is)\b/i,
+      /\bpassword\s*[:=]\s*\S+/i,
+      /\b\d{1,5}\s+[A-Z][A-Za-z]+\s+(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr)\b/
+    ];
+    return patterns.some(pattern => pattern.test(text));
+  }
+
+  function safetyAnswer(text) {
+    const lower = text.toLowerCase();
+    if (/suicide|kill myself|self[- ]?harm|end my life/.test(lower)) {
+      return {helper:'Safety support', text:'I’m sorry you’re feeling this way. Please tell a trusted adult or emergency service now. If you are in immediate danger, call your local emergency number.'};
+    }
+    if (containsPrivateInfo(text)) {
+      return {helper:'Privacy protection', text:'I removed private information from this chat. Please do not type names, addresses, phone numbers, emails, passwords or other private details. I can help with a general question instead.'};
+    }
+    if (/how to (?:make|build|hack|steal)|\b(?:kill someone|make drugs|sell drugs|hack my|hack someone|sexual.*minor|underage.*sex)\b/.test(lower)) {
+      return {helper:'Safety mode', text:'I can’t help with harmful or illegal requests. I can help with a safe story, a science fact, math, or a blueprint instead.'};
+    }
+    return null;
+  }
+
+  function sanitizeQuery(text) {
+    return text
+      .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[removed]')
+      .replace(/\b(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g, '[removed]')
+      .replace(/\bpassword\s*[:=]\s*\S+/gi, '[removed]');
+  }
+
+  function evaluateMath(expression) {
+    const tokens = expression.match(/\d+(?:\.\d+)?|[+\-*/^()]/g) || [];
+    let position = 0;
+    const peek = () => tokens[position];
+    function parsePrimary() {
+      if (peek() === '(') {
+        position += 1;
+        const value = parseExpression();
+        if (peek() === ')') position += 1;
+        return value;
+      }
+      const number = Number(tokens[position++]);
+      if (!Number.isFinite(number)) throw new Error('Not a number');
+      return number;
+    }
+    function parseUnary() {
+      if (peek() === '-') { position += 1; return -parseUnary(); }
+      if (peek() === '+') { position += 1; return parseUnary(); }
+      return parsePrimary();
+    }
+    function parsePower() {
+      const value = parseUnary();
+      if (peek() === '^') { position += 1; return Math.pow(value, parsePower()); }
+      return value;
+    }
+    function parseTerm() {
+      let value = parsePower();
+      while (peek() === '*' || peek() === '/') {
+        const operator = tokens[position++];
+        const right = parsePower();
+        value = operator === '*' ? value * right : value / right;
+      }
+      return value;
+    }
+    function parseExpression() {
+      let value = parseTerm();
+      while (peek() === '+' || peek() === '-') {
+        const operator = tokens[position++];
+        const right = parseTerm();
+        value = operator === '+' ? value + right : value - right;
+      }
+      return value;
+    }
+    const result = parseExpression();
+    if (position !== tokens.length || !Number.isFinite(result)) throw new Error('Invalid expression');
+    return Math.round(result * 1000000) / 1000000;
+  }
+
+  function mathAnswer(text) {
+    const lower = text.toLowerCase().trim();
+    const percent = lower.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/);
+    if (percent && /what|solve|calculate|=|%/.test(lower)) {
+      const value = Number(percent[1]) / 100 * Number(percent[2]);
+      return {helper:'Math helper', text:percent[1] + '% of ' + percent[2] + ' = ' + value};
+    }
+    let expression = lower
+      .replace(/^(what is|what's|solve|calculate|what equals)\s*/, '')
+      .replace(/[?=\s]+$/g, '')
+      .replace(/−/g, '-')
+      .replace(/÷/g, '/')
+      .replace(/×/g, '*')
+      .replace(/(\d)\s*x\s*(\d)/g, '$1*$2')
+      .replace(/\s+/g, '');
+    if (!expression || !/\d/.test(expression) || !/[+\-*/^()]/.test(expression)) return null;
+    if (!/^[\d+\-*/^().]+$/.test(expression)) return null;
+    try {
+      const value = evaluateMath(expression);
+      return {helper:'Math helper', text:expression.replace(/\*/g, ' × ').replace(/\//g, ' ÷ ') + ' = ' + value};
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writingAnswer(text) {
+    const lower = text.toLowerCase();
+    if (/joke|funny/.test(lower)) {
+      return {helper:'Writer', title:'A little joke', text:jokes[Math.floor(Math.random() * jokes.length)]};
+    }
+    if (/story/.test(lower)) {
+      const topic = text.replace(/^.*story\s+(about|on|of)\s*/i, '').replace(/[.?!]+$/, '') || 'a brave little explorer';
+      return {helper:'Writer', title:'A short story', text:'Once upon a time, there was ' + topic + '.\n\nOne morning, ' + topic + ' discovered a tiny map with a big red star on it. Instead of being afraid, ' + topic + ' took a deep breath and followed the map.\n\nAt the end of the path, ' + topic + ' found a friendly surprise and learned that being brave does not mean never feeling scared. The end!'};
+    }
+    if (/poem/.test(lower)) {
+      const topic = text.replace(/^.*poem\s+(about|on|of)\s*/i, '').replace(/[.?!]+$/, '') || 'the sky';
+      return {helper:'Writer', title:'A little poem', text:topic + ' is singing in the light,\nA bright and dreamy sight.\nI smile and wave hello,\nAnd watch the colors grow.'};
+    }
+    if (/email|letter/.test(lower)) {
+      return {helper:'Writer', title:'A friendly email', text:'Subject: A quick hello\n\nHi there,\n\nI wanted to say hello and see how you are doing. I hope your day is going well!\n\nWrite back when you can.\n\nBest wishes,'};
+    }
+    return null;
+  }
+
+  function planAnswer(text) {
+    const lower = text.toLowerCase();
+    if (!/plan|study|homework|schedule|to-do|todo|routine/.test(lower)) return null;
+    if (/study|homework/.test(lower)) {
+      return {helper:'Planner', title:'Your study plan', text:'1. Choose one subject and one small goal.\n2. Study for 25 minutes, then take a 5-minute break.\n3. Try one practice question and check your answer.\n4. Repeat with another subject, and stop when you feel tired.'};
+    }
+    return {helper:'Planner', title:'A simple plan', text:'1. Choose your most important goal.\n2. Break it into three small steps.\n3. Do the first step now, then check what you finished.\n\nTell me how much time you have, and I can make a shorter plan.'};
+  }
+
+  function localAnswer(text) {
+    const lower = text.toLowerCase();
+    const item = knowledge.find(entry => entry.keys.some(key => lower.includes(key)));
+    if (!item) return null;
+    lastTopic = item.title;
+    return {helper:'Teacher', title:item.title, text:item.answer};
+  }
+
+  async function getAnswer(text) {
+    const lower = text.toLowerCase().trim();
+    const safety = safetyAnswer(text);
+    if (safety) return safety;
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(lower)) {
+      return {helper:'SuperAI', text:'Hello! I am SuperAI. Ask me about space, animals, history, science, or almost anything. I can also write a story, solve math, or make a plan.'};
+    }
+    const math = mathAnswer(text);
+    if (math) return math;
+    const writing = writingAnswer(text);
+    if (writing) return writing;
+    const blueprint = blueprintAnswer(text);
+    if (blueprint) return blueprint;
+    const plan = planAnswer(text);
+    if (plan) return plan;
+    if (/explain (it|this) simply|simpler words/.test(lower) && lastTopic) {
+      const item = knowledge.find(entry => entry.title === lastTopic);
+      return {helper:'Teacher', title:'In simple words', text:item ? item.answer : 'Here is the main idea: ' + lastTopic + ' is a topic with many details. Tell me one part you want to understand, and I will explain that part.'};
+    }
+    const local = localAnswer(text);
+    if (local) return local;
+    return {helper:'Teacher', text:'I do not have that fact in my offline knowledge base. Try asking about space, animals, history, science, or ask me to write, solve math, make a plan, or create a blueprint. Your chat stays on this device.'};
+  }
+
+  function scrollToBottom() {
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function renderWelcome() {
+    messages.replaceChildren();
+    const welcome = document.createElement('div');
+    welcome.className = 'welcome';
+    const icon = document.createElement('div');
+    icon.className = 'welcome-icon'; icon.textContent = '🤖';
+    const title = document.createElement('h2'); title.textContent = 'Hi! I am SuperAI.';
+    const description = document.createElement('p'); description.textContent = 'Pick an idea below, or type your own question.';
+    const grid = document.createElement('div'); grid.className = 'suggestions';
+    suggestions.forEach(text => {
+      const button = document.createElement('button');
+      button.className = 'suggestion'; button.textContent = text;
+      button.addEventListener('click', () => { input.value = text; sendMessage(); });
+      grid.appendChild(button);
+    });
+    welcome.append(icon, title, description, grid);
+    messages.appendChild(welcome);
+  }
+
+  function addMessage(role, text, options = {}, record = true) {
+    const welcome = messages.querySelector('.welcome');
+    if (welcome) welcome.remove();
+    const row = document.createElement('div');
+    row.className = 'message ' + role;
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar'; avatar.textContent = role === 'user' ? 'You' : '✦';
+    const bubble = document.createElement('div'); bubble.className = 'bubble';
+    if (options.title) {
+      const title = document.createElement('span'); title.className = 'bubble-title'; title.textContent = options.title;
+      bubble.appendChild(title);
+    }
+    const content = document.createElement('span'); content.textContent = text;
+    bubble.appendChild(content);
+    if (options.helper) {
+      const helper = document.createElement('span'); helper.className = 'helper-label'; helper.textContent = options.helper;
+      bubble.appendChild(helper);
+    }
+    if (options.link) {
+      const link = document.createElement('a'); link.className = 'source'; link.href = options.link.href;
+      link.target = '_blank'; link.rel = 'noopener'; link.textContent = options.link.label + ' ↗';
+      bubble.appendChild(link);
+    }
+    row.append(avatar, bubble);
+    messages.appendChild(row);
+    scrollToBottom();
+    return {role, text, options};
+  }
+
+  function showTyping() {
+    const row = document.createElement('div'); row.className = 'message assistant'; row.id = 'typingRow';
+    const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = '✦';
+    const bubble = document.createElement('div'); bubble.className = 'bubble';
+    const typing = document.createElement('span'); typing.className = 'typing';
+    typing.append(document.createElement('span'), document.createElement('span'), document.createElement('span'));
+    bubble.appendChild(typing); row.append(avatar, bubble); messages.appendChild(row); scrollToBottom();
+  }
+
+  function removeTyping() {
+    const row = document.getElementById('typingRow');
+    if (row) row.remove();
+  }
+
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text || busy) return;
+    busy = true; sendButton.disabled = true;
+    const safety = safetyAnswer(text);
+    const displayText = containsPrivateInfo(text) ? '[Private information removed]' : safety ? '[Unsafe request blocked]' : text;
+    addMessage('user', displayText);
+    input.value = '';
+    showTyping();
+    try {
+      const answer = safety || await getAnswer(text);
+      removeTyping();
+      addMessage('assistant', answer.text, answer);
+    } catch (error) {
+      removeTyping();
+      addMessage('assistant', 'Something went wrong. Please try again.', {helper:'SuperAI'});
+    } finally {
+      busy = false; sendButton.disabled = false; input.focus();
+    }
+  }
+
+  sendButton.addEventListener('click', sendMessage);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }
+  });
+  document.getElementById('clearButton').addEventListener('click', () => { lastTopic = ''; renderWelcome(); });
+  window.__superAI = {getAnswer, evaluateMath, blueprintAnswer, safetyAnswer, containsPrivateInfo, knowledgeCount:knowledge.length};
+
+  renderWelcome();
+})();
+</script>
+</body>
+</html>

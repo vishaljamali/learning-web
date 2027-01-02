@@ -29,6 +29,8 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `yahtzee-multiplayer/index.html` | **Yahtzee with Friends** — calm, teal multiplayer dice game for up to **5 players**. Room codes, dice holding, up to 3 rolls, all 13 score boxes, upper-section bonus, extra-Yahtzee bonuses and joker rules. Uses a WebSocket room relay on the local server and BroadcastChannel for multiple tabs on GitHub Pages. |
 | `dino-animation/index.html` | **Dino Dance!** — a colorful 20-second looping canvas movie with a dancing green dinosaur, moving clouds, flowers, music notes, captions, play/pause, restart, speed control, and a scrubable timeline. |
 
+| `super-ai/index.html` | **SuperAI** — a Gemini-style knowledge chat with 40+ built-in topics and local helpers for simple explanations, stories, poems, emails, jokes, safe arithmetic (including percentages), study plans, and blueprints for robots, houses, gardens, bedrooms, parties, science projects, trips, businesses, or any idea. **Privacy:** all processing is local, there are no network requests, no chat history storage, and no external AI service. Safety mode removes private information from the display, blocks harmful requests, and provides supportive self-harm guidance. “Forget chat” clears the conversation. |
+
 ## Run ALL pages with server.js 🖥️
 One Node.js server serves **every HTML page** in this repo, plus the shared login/rental API:
 
@@ -54,6 +56,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | NASA Space Launch 3D | `http://localhost:8787/nasa-space-launch/index.html` |
 | Dino Dance! | `http://localhost:8787/dino-animation/index.html` |
 | Hex Railway Editor | `http://localhost:8787/hex-railway-editor/dist/index.html` |
+| SuperAI | `http://localhost:8787/super-ai/index.html` |
 
 Folder links like `/student-rental` also work (they open `index.html`). Any new `.html` file you add is served automatically — no server edit needed! Check `GET /api/pages` to see the live list. Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 
