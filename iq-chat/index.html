@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IQ Chat — A fun adaptive brain test</title>
+<style>
+  :root {
+    --teal: #0f766e;
+    --teal-dark: #0b5550;
+    --teal-soft: #e6f4f1;
+    --ink: #18302e;
+    --muted: #647774;
+    --line: #d8e5e2;
+    --paper: #ffffff;
+    --bg: #f4f8f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--bg);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--teal); }
+  .topbar {
+    max-width: 1180px; margin: 0 auto; padding: 18px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 18px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+    color: white; background: var(--teal); font-size: 21px;
+  }
+  .hub-link { text-decoration: none; font-weight: 700; font-size: 14px; }
+  .app {
+    max-width: 1180px; margin: 0 auto; height: calc(100vh - 110px); min-height: 480px;
+    display: grid; grid-template-columns: 240px minmax(0, 1fr);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    box-shadow: 0 12px 36px rgba(24,48,46,.07); overflow: hidden;
+  }
+  .sidebar {
+    padding: 18px 14px; background: #f0f5f4; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .new-chat, .side-item {
+    width: 100%; border: 1px solid #bdD2ce; border-radius: 12px; padding: 11px 12px;
+    background: white; color: var(--teal-dark); font-weight: 800; text-align: left;
+  }
+  .side-item { border-color: transparent; background: transparent; color: var(--ink); }
+  .new-chat:hover, .side-item:hover, .side-item.active { background: var(--teal-soft); }
+  .side-title { margin: 16px 8px 4px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .8px; }
+  .side-note { margin-top: auto; padding: 12px; border-radius: 12px; background: white; color: var(--muted); font-size: 12px; }
+  .chat { display: flex; flex-direction: column; min-width: 0; }
+  .chat-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: #fbfdfc;
+  }
+  .chat-title { font-weight: 800; }
+  .private { color: var(--teal-dark); font-size: 12px; font-weight: 800; }
+  #messages { flex: 1; overflow-y: auto; padding: 24px; }
+  .welcome { max-width: 680px; margin: 20px auto; text-align: center; }
+  .welcome-icon { font-size: 44px; }
+  .welcome h2 { margin: 10px 0 6px; font-size: 28px; }
+  .welcome p { color: var(--muted); font-size: 14px; }
+  .suggestions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 22px; text-align: left; }
+  .suggestion {
+    border: 1px solid var(--line); background: #f8fbfa; color: var(--ink); border-radius: 13px;
+    padding: 12px; font-size: 13px; font-weight: 700;
+  }
+  .suggestion:hover { background: var(--teal-soft); border-color: #9fc9c2; }
+  .message { display: flex; gap: 10px; margin: 0 0 18px; align-items: flex-start; }
+  .message.user { justify-content: flex-end; }
+  .avatar {
+    flex: 0 0 32px; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--teal-soft); color: var(--teal-dark); font-size: 14px; font-weight: 900;
+  }
+  .message.user .avatar { background: #e8eef0; color: #425c5a; order: 2; }
+  .bubble {
+    max-width: 78%; padding: 12px 15px; border-radius: 16px; background: #f7faf9;
+    border: 1px solid var(--line); white-space: pre-line; overflow-wrap: anywhere;
+  }
+  .message.user .bubble { background: var(--teal); color: white; border-color: var(--teal); order: 1; }
+  .bubble-title { display: block; font-weight: 800; margin-bottom: 5px; color: var(--teal-dark); }
+  .message.user .bubble-title { color: white; }
+  .helper-label { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; font-weight: 800; }
+  .quick-replies { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .quick-reply {
+    border: 1px solid #bdD2ce; background: white; color: var(--teal-dark); border-radius: 999px;
+    padding: 7px 11px; font-size: 12px; font-weight: 800;
+  }
+  .quick-reply:hover { background: var(--teal-soft); }
+  .typing { display: inline-flex; gap: 5px; padding: 5px 2px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #8aa5a0; animation: blink 1s infinite alternate; }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { to { opacity: .25; transform: translateY(-3px); } }
+  .composer { border-top: 1px solid var(--line); padding: 14px 16px 12px; background: #fbfdfc; }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  #input {
+    flex: 1; min-height: 48px; max-height: 130px; resize: vertical; padding: 12px 14px;
+    border: 1px solid #bdD2ce; border-radius: 13px; background: white; color: var(--ink); outline: none;
+  }
+  #input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  #send {
+    border: 0; border-radius: 13px; padding: 13px 18px; background: var(--teal); color: white;
+    font-weight: 800; box-shadow: 0 4px 0 var(--teal-dark); white-space: nowrap;
+  }
+  #send:hover { background: #0d6b64; }
+  #send:disabled { opacity: .55; cursor: wait; }
+  .privacy { margin: 10px 2px 0; color: var(--muted); font-size: 11px; text-align: center; }
+  #hud { display: none; padding: 10px 18px; border-bottom: 1px solid var(--line); background: white; }
+  #hud.visible { display: block; }
+  .hud-row { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .progress { height: 7px; margin-top: 7px; border-radius: 999px; background: #e6efed; overflow: hidden; }
+  #progressBar { height: 100%; width: 0; background: var(--teal); transition: width .25s; }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; height: calc(100vh - 90px); min-height: 560px; }
+    .sidebar { display: none; }
+    .topbar { padding-left: 15px; padding-right: 15px; }
+    #messages { padding: 16px; }
+    .suggestions { grid-template-columns: 1fr; }
+    .bubble { max-width: 85%; }
+  }
+  /* Gemini-style black theme */
+  :root { --ink:#f3f4f6; --muted:#a7b0ae; --line:#2a2a2a; --paper:#0b0b0b; --bg:#000000; --teal-soft:#0f3d3a; }
+  body { background:#000000; color:#f3f4f6; }
+  .topbar .brand { color:#f3f4f6; }
+  .hub-link { color:#5eead4; }
+  .app { background:#050505; border-color:#262626; box-shadow:0 12px 36px rgba(0,0,0,.5); }
+  .sidebar { background:#111111; border-color:#262626; }
+  .new-chat, .side-item { background:#1a1a1a; color:#f3f4f6; border-color:#333333; }
+  .side-item { background:transparent; border-color:transparent; }
+  .new-chat:hover, .side-item:hover, .side-item.active { background:#0f3d3a; color:#5eead4; }
+  .side-title, .side-note { color:#a7b0ae; }
+  .side-note { background:#1a1a1a; }
+  .chat { background:#050505; min-height:0; }
+  .chat-top, #hud, .composer { background:#111111; border-color:#262626; }
+  .chat-title { color:#f3f4f6; }
+  .private { color:#5eead4; }
+  #messages { color:#f3f4f6; }
+  .welcome p, .privacy, .hud-row { color:#a7b0ae; }
+  .suggestion, .quick-reply { background:#151515; color:#f3f4f6; border-color:#333333; }
+  .suggestion:hover, .quick-reply:hover { background:#0f3d3a; border-color:#0f766e; color:#5eead4; }
+  .bubble { background:#171717; color:#f3f4f6; border-color:#2a2a2a; }
+  .message.user .bubble { background:#0f766e; color:#ffffff; border-color:#0f766e; }
+  .avatar { background:#0f3d3a; color:#5eead4; }
+  .message.user .avatar { background:#262626; color:#d1d5db; }
+  .bubble-title { color:#5eead4; }
+  .message.user .bubble-title { color:#ffffff; }
+  .helper-label { color:#9ca3af; }
+  .typing span { background:#6b7280; }
+  #input { background:#171717; color:#f3f4f6; border-color:#333333; }
+  #input:focus { border-color:#0f766e; box-shadow:0 0 0 3px rgba(15,118,110,.25); }
+  #send { background:#0f766e; color:#ffffff; }
+  #send:hover { background:#0d6b64; }
+  .progress { background:#262626; }
+  #progressBar { background:#0f766e; }
+  @media (max-height:700px) { .app { min-height:0; height:calc(100vh - 90px); } }
+  @media (max-width:760px) { .app { grid-template-columns:1fr; } .sidebar { display:none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🧠</span><span>IQ Chat</span></div>
+  <a class="hub-link" href="../index.html">← All projects</a>
+</header>
+<main class="app">
+  <aside class="sidebar">
+    <button class="new-chat" id="newChat">＋ New chat</button>
+    <div class="side-title">BRAIN TEST</div>
+    <button class="side-item active" id="start10">Adaptive 10-question test</button>
+    <button class="side-item" id="start5">Quick 5-question test</button>
+    <div class="side-note">Questions get easier or harder based on your answers. Everything stays in this page.</div>
+  </aside>
+  <section class="chat">
+    <div class="chat-top">
+      <div class="chat-title">Adaptive brain test</div>
+      <div class="private">🔒 Local &amp; private</div>
+    </div>
+    <div id="hud">
+      <div class="hud-row"><span id="hudText">Question 1</span><span id="scoreText">Score 0</span></div>
+      <div class="progress"><div id="progressBar"></div></div>
+    </div>
+    <div id="messages" aria-live="polite"></div>
+    <div class="composer">
+      <div class="input-row">
+        <textarea id="input" rows="2" maxlength="300" placeholder="Type your answer or say “start”"></textarea>
+        <button id="send">Send ➤</button>
+      </div>
+      <div class="privacy">Fun game only · Not a real IQ measurement · Answers are not saved or sent anywhere.</div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const messages = document.getElementById('messages');
+  const input = document.getElementById('input');
+  const sendButton = document.getElementById('send');
+  const state = {started:false, finished:false, total:10, index:0, score:0, difficulty:'medium', used:new Set(), current:null, awaitingAnswer:false, waiting:false};
+
+  const questions = [
+    {id:1, level:'easy', category:'Patterns', text:'What comes next: 2, 4, 6, ...?', accept:['8'], explanation:'Add 2 each time, so the answer is 8.'},
+    {id:2, level:'easy', category:'Patterns', text:'What comes next: 1, 3, 5, 7, ...?', accept:['9'], explanation:'Add 2 each time, so the answer is 9.'},
+    {id:3, level:'easy', category:'Letters', text:'What comes next: A, C, E, ...?', accept:['G','g'], explanation:'Skip one letter each time: A, C, E, G.'},
+    {id:4, level:'easy', category:'Math', text:'How many legs do 3 cats have altogether?', accept:['12','twelve'], explanation:'Each cat has 4 legs: 3 × 4 = 12.'},
+    {id:5, level:'easy', category:'Odd one out', text:'Which does not belong: apple, banana, orange, carrot?', accept:['carrot'], explanation:'Carrot is a vegetable; the others are fruits.'},
+    {id:6, level:'easy', category:'Fractions', text:'Which is bigger: 1/2 or 1/3?', accept:['1/2','one half','half'], explanation:'A half is bigger than one third.'},
+    {id:7, level:'easy', category:'Logic', text:'If all bloops are raspberries and all raspberries are lapps, are all bloops lapps?', accept:['yes','yes, all bloops are lapps'], explanation:'Yes. The rule connects every bloop to a lapp.'},
+    {id:8, level:'easy', category:'Math', text:'What is 5 + 7?', accept:['12','twelve'], explanation:'5 + 7 = 12.'},
+    {id:9, level:'easy', category:'Math', text:'What is 10 − 3?', accept:['7','seven'], explanation:'10 − 3 = 7.'},
+    {id:10, level:'easy', category:'Math', text:'What is 2 + 2?', accept:['4','four'], explanation:'2 + 2 = 4.'},
+    {id:11, level:'medium', category:'Patterns', text:'What comes next: 1, 3, 6, 10, ...?', accept:['15','fifteen'], explanation:'The gaps grow by 1: +2, +3, +4, then +5. 10 + 5 = 15.'},
+    {id:12, level:'medium', category:'Logic', text:'A bat and a ball cost $1.10. The bat costs $1 more than the ball. How much does the ball cost?', accept:['0.05','$0.05','5 cents','five cents','0.05 dollars'], explanation:'The ball is 5 cents and the bat is $1.05, so together they cost $1.10.'},
+    {id:13, level:'medium', category:'Time', text:'If today is Monday, what day is 100 days later?', accept:['wednesday'], explanation:'100 ÷ 7 leaves a remainder of 2. Monday + 2 days = Wednesday.'},
+    {id:14, level:'medium', category:'Patterns', text:'What comes next: 2, 6, 12, 20, ...?', accept:['30','thirty'], explanation:'The gaps are +4, +6, +8, then +10. 20 + 10 = 30.'},
+    {id:15, level:'medium', category:'Logic', text:'Five machines make five widgets in five minutes. How long do 100 machines make 100 widgets?', accept:['5','5 minutes','five minutes'], explanation:'Each machine makes one widget in five minutes, so 100 machines make 100 widgets in five minutes.'},
+    {id:16, level:'medium', category:'Odd one out', text:'Which does not belong: dog, cat, rabbit, carrot?', accept:['carrot'], explanation:'Carrot is a vegetable; the others are animals.'},
+    {id:17, level:'medium', category:'Logic', text:'All roses are flowers. Some flowers fade quickly. Can you conclude that all roses fade quickly?', accept:['no'], explanation:'No. Some flowers fading quickly does not prove every rose does.'},
+    {id:18, level:'medium', category:'Logic', text:'A farmer has 17 sheep. All but 9 run away. How many sheep are left?', accept:['9','nine'], explanation:'“All but 9” means 9 remain.'},
+    {id:19, level:'medium', category:'Math', text:'Which is heavier: a kilogram of feathers or a kilogram of stones?', accept:['same','equal','neither','they are the same'], explanation:'Both weigh one kilogram, so they are equal.'},
+    {id:20, level:'medium', category:'Analogy', text:'A book is to reading as a fork is to ...?', accept:['eating','food','to eat'], explanation:'You use a book for reading and a fork for eating.'},
+    {id:21, level:'hard', category:'Patterns', text:'What comes next: 1, 2, 6, 24, 120, ...?', accept:['720','seven hundred twenty'], explanation:'Multiply by 2, 3, 4, 5, then 6: 120 × 6 = 720.'},
+    {id:22, level:'hard', category:'Patterns', text:'What comes next: 8, 27, 64, 125, ...?', accept:['216'], explanation:'These are cubes: 2³, 3³, 4³, 5³, then 6³ = 216.'},
+    {id:23, level:'hard', category:'Patterns', text:'What comes next: 11, 13, 17, 19, ...?', accept:['23','twenty three'], explanation:'These are prime numbers. The next prime is 23.'},
+    {id:24, level:'hard', category:'Patterns', text:'What comes next: 1, 1, 2, 3, 5, 8, ...?', accept:['13','thirteen'], explanation:'Each number is the sum of the previous two: 5 + 8 = 13.'},
+    {id:25, level:'hard', category:'Patterns', text:'What comes next: 3, 9, 27, 81, ...?', accept:['243'], explanation:'Multiply by 3 each time: 81 × 3 = 243.'},
+    {id:26, level:'hard', category:'Odd one out', text:'Which does not belong: 2, 3, 5, 7, 9?', accept:['9','nine'], explanation:'2, 3, 5 and 7 are prime. 9 = 3 × 3.'},
+    {id:27, level:'hard', category:'Logic', text:'Three boxes are labeled Apples, Oranges and Mixed. Every label is wrong. You pick one apple from the box labeled Mixed. Which box must contain only oranges?', accept:['box labeled apples','the apples box','apples box','apples'], explanation:'The Mixed box has apples. The Oranges box cannot be oranges or apples, so it is Mixed. The Apples box must be oranges.'},
+    {id:28, level:'hard', category:'Letters', text:'What comes next: A, C, F, J, ...?', accept:['O','o','15','15th','O 15th'], explanation:'The letter gaps grow: +2, +3, +4, then +5. J + 5 = O.'},
+    {id:29, level:'hard', category:'Patterns', text:'What comes next: 2, 5, 11, 23, 47, ...?', accept:['95'], explanation:'The gaps double: +3, +6, +12, +24, then +48. 47 + 48 = 95.'},
+    {id:30, level:'hard', category:'Patterns', text:'What comes next: 1, 3, 7, 15, 31, ...?', accept:['63','sixty three'], explanation:'Each number is one less than a power of 2. The next is 63.'}
+  ];
+
+  function normalize(value) {
+    return value.toLowerCase().trim().replace(/[?.!,]/g, '').replace(/\s+/g, ' ');
+  }
+
+  function pickQuestion() {
+    let pool = questions.filter(q => q.level === state.difficulty && !state.used.has(q.id));
+    if (!pool.length) pool = questions.filter(q => !state.used.has(q.id));
+    const question = pool[Math.floor(Math.random() * pool.length)];
+    state.used.add(question.id);
+    return question;
+  }
+
+  function scrollToBottom() { messages.scrollTop = messages.scrollHeight; }
+
+  function addMessage(role, text, options = {}) {
+    const welcome = messages.querySelector('.welcome');
+    if (welcome) welcome.remove();
+    const row = document.createElement('div');
+    row.className = 'message ' + role;
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar'; avatar.textContent = role === 'user' ? 'You' : '🧠';
+    const bubble = document.createElement('div'); bubble.className = 'bubble';
+    if (options.title) {
+      const title = document.createElement('span'); title.className = 'bubble-title'; title.textContent = options.title;
+      bubble.appendChild(title);
+    }
+    const content = document.createElement('span'); content.textContent = text;
+    bubble.appendChild(content);
+    if (options.helper) {
+      const helper = document.createElement('span'); helper.className = 'helper-label'; helper.textContent = options.helper;
+      bubble.appendChild(helper);
+    }
+    if (options.replies) {
+      const replies = document.createElement('div'); replies.className = 'quick-replies';
+      options.replies.forEach(text => {
+        const button = document.createElement('button'); button.className = 'quick-reply'; button.textContent = text;
+        button.addEventListener('click', () => { addMessage('user', text); handleCommand(text); });
+        replies.appendChild(button);
+      });
+      bubble.appendChild(replies);
+    }
+    row.append(avatar, bubble); messages.appendChild(row); scrollToBottom();
+  }
+
+  function renderWelcome() {
+    messages.replaceChildren();
+    const welcome = document.createElement('div'); welcome.className = 'welcome';
+    const icon = document.createElement('div'); icon.className = 'welcome-icon'; icon.textContent = '🧠';
+    const title = document.createElement('h2'); title.textContent = 'What is your IQ?';
+    const description = document.createElement('p'); description.textContent = 'Chat with IQ Chat. I will ask adaptive questions and give a fun score. This is not a real IQ test.';
+    const grid = document.createElement('div'); grid.className = 'suggestions';
+    ['Start 10-question test','Quick 5','How it works'].forEach(text => {
+      const button = document.createElement('button'); button.className = 'suggestion'; button.textContent = text;
+      button.addEventListener('click', () => { addMessage('user', text); handleCommand(text); });
+      grid.appendChild(button);
+    });
+    welcome.append(icon, title, description, grid); messages.appendChild(welcome);
+    document.getElementById('hud').classList.remove('visible');
+  }
+
+  function updateHUD() {
+    const current = state.awaitingAnswer ? state.index + 1 : state.index;
+    document.getElementById('hudText').textContent = state.started ? 'Question ' + Math.min(current, state.total) + ' of ' + state.total : 'Answered ' + state.index + ' of ' + state.total;
+    document.getElementById('scoreText').textContent = 'Score ' + state.score;
+    document.getElementById('progressBar').style.width = (state.index / state.total * 100) + '%';
+  }
+
+  function askQuestion() {
+    if (state.index >= state.total) { finishTest(); return; }
+    const question = pickQuestion();
+    state.current = question; state.awaitingAnswer = true; state.waiting = false;
+    addMessage('assistant', 'Question ' + (state.index + 1) + ' of ' + state.total + '\n' + question.text, {helper:question.category + ' · ' + question.level});
+    updateHUD();
+  }
+
+  function finishTest() {
+    state.started = false; state.finished = true; state.awaitingAnswer = false; state.waiting = false;
+    const percent = Math.round(state.score / state.total * 100);
+    const label = percent >= 90 ? 'Amazing brain! 🌟' : percent >= 70 ? 'Great thinking! 👍' : percent >= 50 ? 'Good effort! 💪' : 'Keep practicing! 🌱';
+    addMessage('assistant', 'You finished!\nFun score: ' + state.score + ' of ' + state.total + ' (' + percent + '/100)\n' + label + '\n\nThis is just a game, not a real IQ measurement. Real IQ tests need trained professionals.', {replies:['Play again','How it works']});
+    updateHUD();
+  }
+
+  function handleAnswer(text) {
+    if (!state.started) { handleCommand(text); return; }
+    if (state.waiting) { addMessage('assistant', 'Please wait for the next question.'); return; }
+    if (!state.awaitingAnswer || !state.current) { handleCommand(text); return; }
+    const question = state.current;
+    const correct = question.accept.some(answer => normalize(answer) === normalize(text));
+    state.awaitingAnswer = false; state.waiting = true;
+    if (correct) {
+      state.score += 1;
+      state.difficulty = state.difficulty === 'easy' ? 'medium' : 'hard';
+    } else {
+      state.difficulty = state.difficulty === 'hard' ? 'medium' : 'easy';
+    }
+    state.index += 1;
+    updateHUD();
+    addMessage('assistant', (correct ? '✅ Correct! ' : '❌ Not quite. The answer is ' + question.accept[0] + '. ') + question.explanation);
+    setTimeout(() => {
+      state.waiting = false;
+      if (state.index >= state.total) finishTest(); else askQuestion();
+    }, 650);
+  }
+
+  function startTest(total) {
+    state.started = true; state.finished = false; state.total = total; state.index = 0; state.score = 0;
+    state.difficulty = 'medium'; state.used = new Set(); state.current = null; state.awaitingAnswer = false; state.waiting = false;
+    document.getElementById('hud').classList.add('visible');
+    updateHUD(); askQuestion();
+  }
+
+  function handleCommand(text) {
+    const lower = text.toLowerCase();
+    if (lower.includes('how')) {
+      addMessage('assistant', 'I ask a short set of questions. Correct answers make them harder; wrong answers make them easier. Type your answers in the chat. Your fun score is just for entertainment.');
+      return;
+    }
+    if (lower.includes('quick') || lower === '5') { startTest(5); return; }
+    if (lower.includes('start') || lower.includes('ready') || lower.includes('yes') || lower.includes('play again') || lower.includes('restart')) { startTest(10); return; }
+    addMessage('assistant', 'Type “start” for the 10-question test, “quick 5” for a short test, or answer the current question.');
+  }
+
+  function sendMessage() {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addMessage('user', text);
+    if (state.waiting) { addMessage('assistant', 'Please wait for the next question.'); return; }
+    if (state.awaitingAnswer) handleAnswer(text); else handleCommand(text);
+  }
+
+  sendButton.addEventListener('click', sendMessage);
+  input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); } });
+  document.getElementById('newChat').addEventListener('click', renderWelcome);
+  document.getElementById('start10').addEventListener('click', () => startTest(10));
+  document.getElementById('start5').addEventListener('click', () => startTest(5));
+  window.__iqChat = {
+    startTest,
+    handleAnswer,
+    questionCount:questions.length,
+    getState:() => ({started:state.started, finished:state.finished, total:state.total, index:state.index, score:state.score, difficulty:state.difficulty, awaitingAnswer:state.awaitingAnswer, waiting:state.waiting, current:state.current ? {text:state.current.text, accept:state.current.accept} : null})
+  };
+  renderWelcome();
+})();
+</script>
+</body>
+</html>

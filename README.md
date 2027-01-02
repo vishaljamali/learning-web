@@ -30,6 +30,7 @@ Fun HTML5 + JavaScript + CSS projects. Open `index.html` (or visit the GitHub Pa
 | `dino-animation/index.html` | **Dino Dance!** — a colorful 20-second looping canvas movie with a dancing green dinosaur, moving clouds, flowers, music notes, captions, play/pause, restart, speed control, and a scrubable timeline. |
 
 | `super-ai/index.html` | **SuperAI** — a Gemini-style knowledge chat with 40+ built-in topics and local helpers for simple explanations, stories, poems, emails, jokes, safe arithmetic (including percentages), study plans, and blueprints for robots, houses, gardens, bedrooms, parties, science projects, trips, businesses, or any idea. **Privacy:** all processing is local, there are no network requests, no chat history storage, and no external AI service. Safety mode removes private information from the display, blocks harmful requests, and provides supportive self-harm guidance. “Forget chat” clears the conversation. |
+| `iq-chat/index.html` | **IQ Chat** — a Gemini-style adaptive brain-test chat with **30 questions** across patterns, logic, math, letters and odd-one-out categories. Start a 10-question test or quick 5, type answers in natural chat, receive correct/incorrect explanations, adapt difficulty after every answer, track progress and score, and restart. Includes a fun score with a clear disclaimer that it is not a real IQ measurement. Fully local: no network requests, chat storage or external AI service. |
 
 ## Run ALL pages with server.js 🖥️
 One Node.js server serves **every HTML page** in this repo, plus the shared login/rental API:
@@ -57,6 +58,7 @@ Then open **http://localhost:8787** — every link on the hub works! Direct page
 | Dino Dance! | `http://localhost:8787/dino-animation/index.html` |
 | Hex Railway Editor | `http://localhost:8787/hex-railway-editor/dist/index.html` |
 | SuperAI | `http://localhost:8787/super-ai/index.html` |
+| IQ Chat | `http://localhost:8787/iq-chat/index.html` |
 
 Folder links like `/student-rental` also work (they open `index.html`). Any new `.html` file you add is served automatically — no server edit needed! Check `GET /api/pages` to see the live list. Accounts are saved in `server/data.json` (ignored by git). Both apps show a green **🟢 Server (all accounts)** badge when connected, and fall back to browser `localStorage` on GitHub Pages.
 
